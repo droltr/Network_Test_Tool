@@ -12,6 +12,7 @@ from utils.i18n import _, N_
 from gui.styles.modern_theme import Colors, fill_color
 from gui.pages.diagnose import PingThread
 from gui.widgets.charts import LatencyChart, SpeedGauge, ThroughputChart
+from gui.widgets.responsive import ReflowRow
 from gui.widgets.common import (Card, Label, EmptyPane, ErrorCard, StatStrip, section_label, button, hbox,
                                 set_prop, relative_time)
 from network import targets
@@ -173,9 +174,17 @@ class SpeedTestPage(Page):
         self.bar_latency.clicked.connect(self.start_latency_test)
         self.start_btn = button(_("Start speed test"), "primary", 34)
         self.start_btn.clicked.connect(self.start_full_test)
-        self.bar.body.addLayout(hbox(Label(_("Download, upload and ping · best server is picked automatically"),
-                                           12.5, color=Colors.TEXT_MUTED), "stretch", self.bar_latency,
-                                     self.start_btn))
+        bar_text = Label(_("Download, upload and ping · best server is picked automatically"), 12.5,
+                         color=Colors.TEXT_MUTED)
+        bar_text.setWordWrap(True)
+        bar_text.setMinimumWidth(260)
+        # The buttons go under the text when the window is too narrow for both on one line
+        bar_buttons = QWidget()
+        bar_buttons.setLayout(hbox(self.bar_latency, self.start_btn))
+        bar_row = ReflowRow(12)
+        bar_row.add(bar_text, 1)
+        bar_row.add(bar_buttons)
+        self.bar.body.addWidget(bar_row)
         self.body.addWidget(self.bar)
 
         self.views = QStackedWidget()
@@ -199,19 +208,18 @@ class SpeedTestPage(Page):
             self.steps[key] = cell
         steps_card.body.addLayout(steps_row)
         rl.addWidget(steps_card)
-        panes = QHBoxLayout()
-        panes.setSpacing(12)
+        # Gauge and live chart side by side; stacked on a narrow (portrait) window
+        panes = ReflowRow(12)
         gauge_card = Card(margins=(10, 10, 10, 10))
-        gauge_card.setFixedWidth(320)
         self.gauge = SpeedGauge()
         gauge_card.body.addWidget(self.gauge, 1)
-        panes.addWidget(gauge_card)
+        panes.add(gauge_card, width=320, stacked_height=300)
         live_card = Card(margins=(16, 14, 16, 12))
         live_card.body.addWidget(section_label(_("Throughput")))
         self.live_chart = ThroughputChart(Colors.SERIES_DOWN)
         live_card.body.addWidget(self.live_chart, 1)
-        panes.addWidget(live_card, 1)
-        rl.addLayout(panes, 1)
+        panes.add(live_card, 1, stacked_height=260)
+        rl.addWidget(panes, 1)
         self.views.addWidget(running)
         self.running_view = running
 
@@ -238,8 +246,7 @@ class SpeedTestPage(Page):
         charts.addWidget(self.up_chart, 1)
         sl.addWidget(self.charts_row, 1)
         self.server_row = Card(margins=(0, 0, 0, 0), spacing=0)
-        server_layout = QHBoxLayout()
-        server_layout.setSpacing(0)
+        server_layout = ReflowRow(0)   # the four cells stack on a narrow window
         self.server_values = {}
         for index, (key, title) in enumerate((("name", _("Server")), ("sponsor", _("Sponsor")),
                                              ("country", _("Location")), ("distance", _("Distance")))):
@@ -249,9 +256,9 @@ class SpeedTestPage(Page):
             value = Label("—", 12.5, color=Colors.TEXT_STRONG, mono=key == "distance")
             cell.setLayout(hbox(Label(title, 12.5, color=Colors.TEXT_MUTED), "stretch", value,
                                 margins=(16, 9, 16, 9)))
-            server_layout.addWidget(cell, 1)
+            server_layout.add(cell, 1)
             self.server_values[key] = value
-        self.server_row.body.addLayout(server_layout)
+        self.server_row.body.addWidget(server_layout)
         sl.addWidget(self.server_row)
         self.bloat_row = Card(margins=(16, 9, 16, 9), spacing=0)
         self.bloat_grade = Label("—", 15, 600, Colors.TEXT_FAINT, mono=True)

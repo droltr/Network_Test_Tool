@@ -18,6 +18,7 @@ from utils.i18n import _, N_, language
 from utils import i18n
 from gui.styles.modern_theme import Colors, mono_font, ui_font
 from gui.widgets.charts import ThroughputChart, SpeedGauge
+from gui.widgets.responsive import FlowLayout, ReflowRow
 from gui.widgets.common import (Card, Label, LineInput, LogPane, EmptyPane, StatusDot, PulseDot, section_label,
                                 button, link_button, hbox, make_table, clear_layout, set_prop, chip_group,
                                 selected_key)
@@ -271,14 +272,11 @@ class IperfPage(Page):
 
     # ================================================================ client
     def build_client(self):
-        page = QWidget()
-        layout = QHBoxLayout(page)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        # Server list beside the test column; on a narrow (portrait) window the list goes on top
+        page = ReflowRow(12)
 
         # Server list
         servers = Card(margins=(0, 0, 0, 0), spacing=0)
-        servers.setFixedWidth(410)
         head = QVBoxLayout()
         head.setContentsMargins(14, 12, 14, 10)
         head.setSpacing(8)
@@ -309,9 +307,11 @@ class IperfPage(Page):
         self.list_source.setWordWrap(True)
         self.list_source.setContentsMargins(14, 8, 14, 10)
         servers.body.addWidget(self.list_source)
-        layout.addWidget(servers)
+        page.add(servers, width=410, stacked_height=360)
 
-        right = QVBoxLayout()
+        right_panel = QWidget()
+        right = QVBoxLayout(right_panel)
+        right.setContentsMargins(0, 0, 0, 0)
         right.setSpacing(12)
 
         # Test settings
@@ -364,14 +364,21 @@ class IperfPage(Page):
         form.body.addLayout(hbox(Label(_("Server"), 12, color=Colors.TEXT_MUTED), self.host_input, 6,
                                  Label(_("Port"), 12, color=Colors.TEXT_MUTED), self.port_input, 6,
                                  self.run_btn, self.stop_btn, spacing=8))
-        form.body.addLayout(hbox(Label(_("Direction"), 12, color=Colors.TEXT_MUTED), direction_row, 18,
-                                 Label(_("Protocol"), 12, color=Colors.TEXT_MUTED), protocol_row, 18,
-                                 Label(_("Streams"), 12, color=Colors.TEXT_MUTED), self.streams_combo, "stretch",
-                                 spacing=6))
-        form.body.addLayout(hbox(Label(_("Duration"), 12, color=Colors.TEXT_MUTED), self.duration_combo, 18,
-                                 self.bitrate_label, self.bitrate_input, "stretch", spacing=6))
-        self.bitrate_label.setVisible(saved_protocol == "udp")
-        self.bitrate_input.setVisible(saved_protocol == "udp")
+        # Each label stays with its control; the groups wrap onto more lines when the column is narrow
+        options_host = QWidget()
+        options = FlowLayout(options_host, spacing=18, line_spacing=10)
+        self.bitrate_box = QWidget()
+        for widget, layout_items in (
+                (QWidget(), (Label(_("Direction"), 12, color=Colors.TEXT_MUTED), direction_row)),
+                (QWidget(), (Label(_("Protocol"), 12, color=Colors.TEXT_MUTED), protocol_row)),
+                (QWidget(), (Label(_("Streams"), 12, color=Colors.TEXT_MUTED), self.streams_combo)),
+                (QWidget(), (Label(_("Duration"), 12, color=Colors.TEXT_MUTED), self.duration_combo)),
+                (self.bitrate_box, (self.bitrate_label, self.bitrate_input))):
+            widget.setLayout(hbox(*layout_items, spacing=6))
+            options.addWidget(widget)
+        form.body.addWidget(options_host)
+        for widget in (self.bitrate_box, self.bitrate_label, self.bitrate_input):
+            widget.setVisible(saved_protocol == "udp")
         # The commands get their own full-width row so arguments are never split across lines
         self.command_label = CommandLabel()
         copy_cmd = link_button(_("Copy command"))
@@ -389,21 +396,17 @@ class IperfPage(Page):
                                         "time; busy ports are skipped automatically."))
         self.client_views.addWidget(self.client_empty)
 
-        live = QWidget()
-        ll = QHBoxLayout(live)
-        ll.setContentsMargins(0, 0, 0, 0)
-        ll.setSpacing(12)
+        live = ReflowRow(12)
         gauge_card = Card(margins=(8, 8, 8, 8))
-        gauge_card.setFixedWidth(270)
         self.gauge = SpeedGauge()
         gauge_card.body.addWidget(self.gauge, 1)
-        ll.addWidget(gauge_card)
+        live.add(gauge_card, width=270, stacked_height=280)
         chart_card = Card(margins=(16, 12, 16, 10))
         self.live_title = section_label(_("Throughput"))
         chart_card.body.addWidget(self.live_title)
         self.live_chart = ThroughputChart(Colors.SERIES_DOWN)
         chart_card.body.addWidget(self.live_chart, 1)
-        ll.addWidget(chart_card, 1)
+        live.add(chart_card, 1, stacked_height=240)
         self.client_views.addWidget(live)
         self.live_view = live
 
@@ -436,7 +439,7 @@ class IperfPage(Page):
         self.client_log = LogPane(_("Log"))
         self.client_log.setFixedHeight(150)
         right.addWidget(self.client_log)
-        layout.addLayout(right, 1)
+        page.add(right_panel, 1)
         self.update_command()
         return page
 
@@ -525,8 +528,8 @@ class IperfPage(Page):
 
     def on_protocol_changed(self, *_args):
         udp = self.udp_settings()[0] == "udp"
-        self.bitrate_label.setVisible(udp)
-        self.bitrate_input.setVisible(udp)
+        for widget in (self.bitrate_box, self.bitrate_label, self.bitrate_input):
+            widget.setVisible(udp)
         self.update_command()
 
     def update_command(self, *_):
@@ -684,10 +687,9 @@ class IperfPage(Page):
                                     self.server_btn, spacing=8))
         layout.addWidget(control)
 
-        row = QHBoxLayout()
-        row.setSpacing(12)
+        # Help beside the live chart; stacked on a narrow (portrait) window
+        row = ReflowRow(12)
         help_card = Card(margins=(16, 12, 16, 12), spacing=8)
-        help_card.setFixedWidth(470)
         help_card.body.addWidget(section_label(_("Connect from another device")))
         self.connect_rows = QVBoxLayout()
         self.connect_rows.setSpacing(6)
@@ -703,15 +705,15 @@ class IperfPage(Page):
         udp_note.setWordWrap(True)
         help_card.body.addWidget(udp_note)
         help_card.body.addStretch(1)
-        row.addWidget(help_card)
+        row.add(help_card, width=470)
 
         live_card = Card(margins=(16, 12, 16, 10))
         self.server_live_title = section_label(_("Live throughput"))
         live_card.body.addWidget(self.server_live_title)
         self.server_chart = ThroughputChart(Colors.SERIES_DOWN)
         live_card.body.addWidget(self.server_chart, 1)
-        row.addWidget(live_card, 1)
-        layout.addLayout(row, 1)
+        row.add(live_card, 1, stacked_height=240)
+        layout.addWidget(row, 1)
 
         self.session_table = make_table([_("Time"), _("Client"), _("Protocol"), _("Direction"), _("Streams"), "Mbps"],
                                         stretch_column=3)

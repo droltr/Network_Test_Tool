@@ -40,8 +40,9 @@ See [Reports, exports and log files](Reporting.md) and the file table in
 [Installation and setup](Installation.md).
 
 **The window does not fit my screen.**
-The minimum window size is 1200 × 760 pixels; on a smaller or portrait screen, use a
-landscape monitor or a higher screen resolution.
+The minimum window size is 720 × 760 pixels, so the app also fits a portrait
+(vertical) monitor. On a narrow window, side-by-side panels stack, toolbars wrap and
+each page scrolls. If a screen is still too small, lower the display scaling.
 
 **Is there a log file?**
 Yes. The app writes `network-test-tool.log` (rotating, 1 MB with three backups) to its state folder. It does not record MAC addresses. Set the environment variable `NTT_DEBUG=1` before starting the app to add debug detail.

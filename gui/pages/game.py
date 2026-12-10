@@ -21,6 +21,7 @@ from gui.pages.base import Page, finish_thread
 from gui.styles import modern_theme
 from gui.styles.modern_theme import Colors, mono_font, ui_font, rgba
 from utils.i18n import _, N_
+from gui.widgets.responsive import ReflowRow
 from gui.widgets.common import (Card, Label, LineInput, StatusDot, PulseDot, Badge, StatStrip, section_label,
                                 button, link_button, hbox, make_table, set_prop, cell_widget, fmt_ms)
 from network import game_server
@@ -335,11 +336,11 @@ class GamePage(Page):
         vac = Label(_(VAC_NOTE), 11.5, color=Colors.TEXT_MUTED)
         vac.setWordWrap(True)
         self.body.addWidget(vac)
-        top = QHBoxLayout()
-        top.setSpacing(12)
-        top.addWidget(self.build_game_card(), 1)
-        top.addWidget(self.build_scan_card(), 1)
-        self.body.addLayout(top)
+        # The two cards stack on a narrow (portrait) window
+        top = ReflowRow(12)
+        top.add(self.build_game_card(), 1)
+        top.add(self.build_scan_card(), 1)
+        self.body.addWidget(top)
         self.body.addWidget(self.build_diagnosis_card())
         self.body.addStretch(1)
         self.apply_profile_texts()

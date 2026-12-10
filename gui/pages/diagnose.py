@@ -14,6 +14,7 @@ from gui.styles.modern_theme import Colors
 from gui.widgets.charts import LatencyChart
 from gui.widgets.common import (Card, Label, LineInput, ToggleChip, StatStrip, EmptyPane, ErrorCard,
                                 section_label, button, link_button, hbox, clear_layout, relative_time, fmt_ms)
+from gui.widgets.responsive import FlowLayout, ReflowRow
 from gui.widgets.route import HopList
 from network import targets
 from network.detector import NetworkDetector
@@ -198,9 +199,9 @@ class DiagnosePage(Page):
         idle_layout.setSpacing(12)
         self.quick_label = section_label(_("Ready targets"))
         idle_layout.addWidget(self.quick_label)
-        self.quick_row = QHBoxLayout()
-        self.quick_row.setSpacing(8)
-        idle_layout.addLayout(self.quick_row)
+        quick_host = QWidget()   # the ready targets wrap onto more lines on a narrow window
+        self.quick_row = FlowLayout(quick_host, spacing=8)
+        idle_layout.addWidget(quick_host)
         self.recent_label = section_label(_("Recent targets"))
         idle_layout.addWidget(self.recent_label)
         self.recent_grid = QGridLayout()
@@ -223,8 +224,9 @@ class DiagnosePage(Page):
                                         ("min", _("Min")), ("avg", _("Avg")), ("max", _("Max")),
                                         ("hops", _("Hops")), ("noreply", _("Silent hops"))])
         result_layout.addWidget(self.results_strip)
-        panes = QHBoxLayout()
-        panes.setSpacing(12)
+        # Chart and route side by side; stacked on a narrow (portrait) window
+        panes = ReflowRow(12)
+        self.result_panes = panes
 
         self.latency_card = Card(margins=(0, 0, 0, 12), spacing=0)
         self.live_strip = StatStrip([("sent", _("Sent")), ("received", _("Received")), ("lost", _("Lost")),
@@ -239,10 +241,9 @@ class DiagnosePage(Page):
         self.legend.setContentsMargins(46, 0, 14, 0)
         self.legend.setSpacing(16)
         self.latency_card.body.addLayout(self.legend)
-        panes.addWidget(self.latency_card, 1)
+        panes.add(self.latency_card, 1, stacked_height=300)
 
         self.route_card = Card(margins=(16, 12, 14, 12), spacing=8)
-        self.route_card.setFixedWidth(400)
         self.route_title = section_label(_("Route"))
         self.route_card.body.addWidget(self.route_title)
         self.hop_list = HopList()
@@ -259,8 +260,8 @@ class DiagnosePage(Page):
         self.route_note_text.setWordWrap(True)
         self.route_note.body.addWidget(self.route_note_text)
         self.route_card.body.addWidget(self.route_note)
-        panes.addWidget(self.route_card)
-        result_layout.addLayout(panes, 1)
+        panes.add(self.route_card, width=400, stacked_height=280)
+        result_layout.addWidget(panes, 1)
         self.views.addWidget(result)
         self.result_view = result
 

@@ -1,4 +1,4 @@
-"""Page shell: a 48px header (title, subtitle, actions) above the page body."""
+"""Page shell: a 48px header (title, subtitle, actions) above the page body, which scrolls."""
 import atexit
 import html
 import logging
@@ -6,7 +6,7 @@ import os
 import sys
 import time
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QSize, Signal
 from PySide6.QtWidgets import QWidget, QFrame, QHBoxLayout, QVBoxLayout, QScrollArea, QMessageBox
 
 from gui.file_dialogs import get_save_file_name
@@ -92,26 +92,113 @@ def leave_process(code):
     os._exit(code)
 
 
+class _ShrinkLabel(Label):
+    """Header subtitle: shown in full when there is room, cut at the right edge when the window is narrow,
+    so it never makes the page wider."""
+
+    def minimumSizeHint(self):
+        return QSize(0, super().minimumSizeHint().height())
+
+
 class PageHeader(QFrame):
+    """Title, optional underline tabs, subtitle and action buttons on one 48px row.
+
+    When the window is too narrow for the tabs next to the title and actions (portrait monitors, high
+    display scaling), the tabs move to a second row under the title instead of being cut off."""
+
+    ROW_H = 48
+    TAB_ROW_H = 47
+    INLINE_TAB_SPACING = 18
+    WRAPPED_TAB_SPACING = 8
+
     def __init__(self, title, subtitle="", parent=None):
         super().__init__(parent)
         self.setObjectName("pageHeader")
-        self.setFixedHeight(48)
-        layout = QHBoxLayout(self)
+        self.setFixedHeight(self.ROW_H)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        self._row = QWidget()
+        self._row.setFixedHeight(self.ROW_H)
+        layout = QHBoxLayout(self._row)
         layout.setContentsMargins(20, 0, 20, 0)
         layout.setSpacing(10)
+        self._row_layout = layout
         self.title = Label(title, 15, 600, Colors.TEXT_STRONG)
-        self.subtitle = Label(subtitle, 12.5, color=Colors.TEXT_MUTED)
+        self.subtitle = _ShrinkLabel(subtitle, 12.5, color=Colors.TEXT_MUTED)
         layout.addWidget(self.title)
         layout.addSpacing(2)
-        self.tabs = QHBoxLayout()
-        self.tabs.setSpacing(18)
-        layout.addLayout(self.tabs)
+        self._tabs_holder = QWidget()
+        self.tabs = QHBoxLayout(self._tabs_holder)
+        self.tabs.setContentsMargins(0, 0, 0, 0)
+        self.tabs.setSpacing(self.INLINE_TAB_SPACING)
+        layout.addWidget(self._tabs_holder)
         layout.addWidget(self.subtitle)
         layout.addStretch(1)
         self.actions = QHBoxLayout()
         self.actions.setSpacing(8)
         layout.addLayout(self.actions)
+        outer.addWidget(self._row)
+
+        # Second row, used only when the tabs do not fit next to the title
+        self._tab_row = QWidget()
+        self._tab_row.setFixedHeight(self.TAB_ROW_H)
+        self._tab_row_layout = QHBoxLayout(self._tab_row)
+        self._tab_row_layout.setContentsMargins(20, 0, 20, 0)
+        self._tab_row_layout.addStretch(1)
+        self._tab_row.hide()
+        outer.addWidget(self._tab_row)
+        self._tabs_wrapped = False
+
+    @property
+    def tabs_wrapped(self):
+        return self._tabs_wrapped
+
+    def _has_tabs(self):
+        return self.tabs.count() > 0
+
+    def _base_width(self):
+        """Width of the first row without tabs and subtitle: margins, title and action buttons."""
+        margins = self._row_layout.contentsMargins()
+        return (margins.left() + margins.right() + self.title.sizeHint().width() + 12
+                + self.actions.sizeHint().width() + 10)
+
+    def _tabs_width(self, spacing):
+        tabs = [self.tabs.itemAt(i).widget() for i in range(self.tabs.count())]
+        tabs = [tab for tab in tabs if tab is not None and not tab.isHidden()]
+        return sum(tab.sizeHint().width() for tab in tabs) + spacing * max(len(tabs) - 1, 0)
+
+    def _inline_width(self):
+        if not self._has_tabs():
+            return self._base_width()
+        return self._base_width() + self._tabs_width(self.INLINE_TAB_SPACING) + 10
+
+    def minimumSizeHint(self):
+        width = self._base_width()
+        if self._has_tabs():
+            width = max(width, self._tabs_width(self.WRAPPED_TAB_SPACING) + 40)
+        return QSize(width, self.height())
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_tabs(event.size().width())
+
+    def _fit_tabs(self, width):
+        wrap = self._has_tabs() and width < self._inline_width()
+        if wrap == self._tabs_wrapped:
+            return
+        self._tabs_wrapped = wrap
+        # Closer tabs on their own row, so six of them fit a portrait window at 125 % scaling
+        self.tabs.setSpacing(self.WRAPPED_TAB_SPACING if wrap else self.INLINE_TAB_SPACING)
+        if wrap:
+            self._row_layout.removeWidget(self._tabs_holder)
+            self._tab_row_layout.insertWidget(0, self._tabs_holder)
+        else:
+            self._tab_row_layout.removeWidget(self._tabs_holder)
+            self._row_layout.insertWidget(2, self._tabs_holder)
+        self._tab_row.setVisible(wrap)
+        self.setFixedHeight(self.ROW_H + (self.TAB_ROW_H if wrap else 0))
 
     def set_subtitle(self, text, mono=False):
         self.subtitle.setFont(mono_font(12) if mono else ui_font(12.5))
@@ -133,10 +220,14 @@ class PageHeader(QFrame):
             if self.actions.indexOf(btn) < 0:
                 self.actions.addWidget(btn)
             btn.setVisible(True)
+        if self.width() > 0:
+            self._fit_tabs(self.width())   # other buttons may leave more or less room for the tabs
+        self.updateGeometry()
 
 
 class Page(QWidget):
-    """Base class for sidebar pages."""
+    """Base class for sidebar pages. The body always scrolls; scroll=True is kept for callers and means the
+    page is a long document."""
 
     running_changed = Signal(bool)
     navigate = Signal(str, object)   # page key, payload
@@ -155,15 +246,19 @@ class Page(QWidget):
         self.body = QVBoxLayout(self.body_widget)
         self.body.setContentsMargins(20, 18, 20, 18)
         self.body.setSpacing(12)
-        if scroll:
-            area = QScrollArea()
-            area.setWidgetResizable(True)
-            area.setFrameShape(QFrame.NoFrame)
-            area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-            area.setWidget(self.body_widget)
-            outer.addWidget(area, 1)
-        else:
-            outer.addWidget(self.body_widget, 1)
+        # Every page body sits in a scroll area, so a page never forces its minimum size on the window:
+        # the pages share one QStackedWidget, whose minimum is the largest minimum of all pages. On a
+        # narrow or portrait screen (1080 px wide, or less with display scaling) the window could not
+        # shrink to the screen and the right side was cut off. Pages that reflow (ResponsiveRow) fit the
+        # width; anything that still does not fit scrolls instead of being clipped.
+        area = QScrollArea()
+        area.setObjectName("pageScroll")
+        area.setWidgetResizable(True)
+        area.setFrameShape(QFrame.NoFrame)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        area.setWidget(self.body_widget)
+        outer.addWidget(area, 1)
+        self.scroll_area = area
         self._running = False
 
     def set_running(self, running):

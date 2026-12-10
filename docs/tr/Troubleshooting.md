@@ -41,8 +41,9 @@ olduğunu görmek için sorun yaşanırken bir izleme oturumu kaydedin.
 [Kurulum ve ayarlar](Installation.md) sayfasındaki dosya tablosuna bakın.
 
 **Pencere ekranıma sığmıyor.**
-En küçük pencere boyutu 1200 × 760 pikseldir; daha küçük veya dikey bir ekranda yatay bir monitör
-veya daha yüksek bir ekran çözünürlüğü kullanın.
+En küçük pencere boyutu 720 × 760 pikseldir; uygulama dikey bir monitöre de sığar.
+Dar bir pencerede yan yana paneller alt alta geçer, araç çubukları alt satıra kayar ve
+her sayfa kaydırılabilir. Ekran yine de küçükse ekran ölçeklendirmesini düşürün.
 
 **Günlük dosyası var mı?**
 Evet. Uygulama, durum klasörüne `network-test-tool.log` yazar (döner, 1 MB ve üç yedek). MAC adreslerini kaydetmez. Hata ayıklama ayrıntısı eklemek için uygulamayı başlatmadan önce `NTT_DEBUG=1` ortam değişkenini ayarlayın.

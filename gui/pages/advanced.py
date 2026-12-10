@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QApplication, QWidget, QHBoxLayout, QVBoxLayout, 
 from gui.pages.base import Page, finish_thread
 from gui.workers import FuncThread
 from gui.styles.modern_theme import Colors, mono_font, ui_font
+from gui.widgets.responsive import ReflowRow
 from gui.widgets.common import (Card, Label, LineInput, LogPane, StatusDot, Badge, EmptyPane, button, link_button,
                                 hbox, make_table, cell_widget, section_label)
 from network import dns_compare, internet_address, lan_scan, vpn_compare
@@ -166,7 +167,8 @@ class AdvancedPage(Page):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(10)
         self.arp_filter = LineInput(_("Filter IP or MAC"), height=32, mono=False)
-        self.arp_filter.setFixedWidth(300)
+        self.arp_filter.setMinimumWidth(160)   # narrower on a narrow window
+        self.arp_filter.setMaximumWidth(300)
         self.arp_filter.textChanged.connect(self.filter_arp)
         self.arp_count = Label("", 12.5, color=Colors.TEXT_MUTED)
         self.arp_refresh = button(_("Refresh"), "secondary", 32)
@@ -379,7 +381,8 @@ class AdvancedPage(Page):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(10)
         self.conn_filter_input = LineInput(_("Filter process, address or port"), height=32, mono=False)
-        self.conn_filter_input.setFixedWidth(300)
+        self.conn_filter_input.setMinimumWidth(160)   # narrower on a narrow window
+        self.conn_filter_input.setMaximumWidth(300)
         self.conn_filter_input.textChanged.connect(self.apply_conn_filter)
         self.chips = {}
         chip_group = QButtonGroup(self)
@@ -456,7 +459,8 @@ class AdvancedPage(Page):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(10)
         self.nbt_input = LineInput(_("Enter IP address"), height=32)
-        self.nbt_input.setFixedWidth(300)
+        self.nbt_input.setMinimumWidth(160)   # narrower on a narrow window
+        self.nbt_input.setMaximumWidth(300)
         self.nbt_input.returnPressed.connect(self.run_nbt_lookup)
         self.nbt_btn = button(_("Lookup"), "primary", 32)
         self.nbt_btn.clicked.connect(self.run_nbt_lookup)
@@ -958,13 +962,12 @@ class AdvancedPage(Page):
         hint = Label(_("Connect your VPN, then measure again."), 12.5, color=Colors.TEXT_MUTED)
         hint.setWordWrap(True)
         hint.setAlignment(Qt.AlignCenter)
-        hint.setFixedWidth(150)
-        row = QHBoxLayout()
-        row.setSpacing(12)
-        row.addWidget(cards[0], 1)
-        row.addWidget(hint)
-        row.addWidget(cards[1], 1)
-        col.addLayout(row)
+        # Before / hint / after side by side; stacked on a narrow (portrait) window
+        row = ReflowRow(12)
+        row.add(cards[0], 1)
+        row.add(hint, width=150)
+        row.add(cards[1], 1)
+        col.addWidget(row)
 
         self.vpn_result_card = Card()
         self.vpn_result_card.body.addWidget(section_label(_("What the VPN changes")))

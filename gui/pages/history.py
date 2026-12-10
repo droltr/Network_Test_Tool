@@ -12,7 +12,8 @@ from gui.pages.base import Page
 from gui.recent import recent_store, history_store, KIND_TITLES
 from gui.styles.modern_theme import Colors, mono_font, ui_font
 from gui.widgets.charts import nice_ceiling, axis_label
-from gui.widgets.common import Card, Label, EmptyPane, button, chip_group, selected_key, make_table
+from gui.widgets.common import Card, Label, EmptyPane, button, chip_group, selected_key, make_table, hbox
+from gui.widgets.responsive import ReflowRow
 from utils.i18n import _, N_
 
 KIND_CHOICES = [(None, N_("All")), ('speed', N_("Speed test")), ('diagnose', N_("Diagnose host")),
@@ -134,19 +135,20 @@ class HistoryPage(Page):
         for group in (self.kind_group, self.range_group):
             group.buttonClicked.connect(lambda _b: self.refresh())
         self.metric_combo.currentIndexChanged.connect(lambda _i: self.update_chart())
-        row1 = QHBoxLayout()
-        row1.setSpacing(10)
-        row1.addWidget(Label(_("Type"), 12.5, color=Colors.TEXT_MUTED))
-        row1.addLayout(kind_row)
-        row1.addStretch(1)
-        row1.addWidget(Label(_("Range"), 12.5, color=Colors.TEXT_MUTED))
-        row1.addLayout(range_row)
+        # Type and Range share a line when they fit and stack on a narrow window
+        row1 = ReflowRow(10)
+        type_box = QWidget()
+        type_box.setLayout(hbox(Label(_("Type"), 12.5, color=Colors.TEXT_MUTED), kind_row, "stretch", spacing=10))
+        range_box = QWidget()
+        range_box.setLayout(hbox(Label(_("Range"), 12.5, color=Colors.TEXT_MUTED), range_row, spacing=10))
+        row1.add(type_box, 1)
+        row1.add(range_box)
         row2 = QHBoxLayout()
         row2.setSpacing(10)
         row2.addWidget(Label(_("Trend"), 12.5, color=Colors.TEXT_MUTED))
         row2.addWidget(self.metric_combo)
         row2.addStretch(1)
-        controls.body.addLayout(row1)
+        controls.body.addWidget(row1)
         controls.body.addLayout(row2)
         self.body.addWidget(controls)
 

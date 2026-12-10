@@ -2,7 +2,7 @@
 import re
 from datetime import datetime
 
-from PySide6.QtCore import Qt, QPropertyAnimation, QEasingCurve, Signal, QRectF, QTimer, QPointF
+from PySide6.QtCore import Qt, QPropertyAnimation, QEasingCurve, Signal, QRectF, QTimer, QPointF, QSize
 from PySide6.QtGui import (QPainter, QPen, QColor, QTextCharFormat, QTextBlockFormat, QTextCursor, QFontMetrics,
                          QPolygonF)
 from PySide6.QtWidgets import (QWidget, QFrame, QLabel, QPushButton, QHBoxLayout, QVBoxLayout,
@@ -124,7 +124,11 @@ def button(text, variant="secondary", height=30, width=None, weight=None):
     btn.setFont(ui_font(12.5, weight))
     btn.setFixedHeight(height)
     if width:
-        btn.setFixedWidth(width)
+        # At least this wide, wider when the text needs it: translated labels are often longer
+        # ("Run" -> "Çalıştır"), and the theme's font and padding are only known once it is styled.
+        # A fixed policy keeps the button from stretching; its width follows later setText calls.
+        btn.setMinimumWidth(width)
+        btn.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
     btn.setFocusPolicy(Qt.TabFocus)
     return btn
 
@@ -402,7 +406,10 @@ class EmptyPane(Card):
 
 
 class ErrorCard(QWidget):
-    """Centred error card (560-580px) with optional checks box, help text and actions."""
+    """Centred error card (620px, narrower on a narrow window) with optional checks box, help text and
+    actions."""
+
+    CARD_W = 620
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -412,7 +419,7 @@ class ErrorCard(QWidget):
         row = QHBoxLayout()
         row.addStretch(1)
         self.card = Card("error", margins=(28, 26, 28, 26), spacing=12)
-        self.card.setFixedWidth(620)
+        self.card.setFixedWidth(self.CARD_W)
         row.addWidget(self.card)
         row.addStretch(1)
         outer.addLayout(row)
@@ -429,6 +436,14 @@ class ErrorCard(QWidget):
         for widget in (self.kicker, self.message, self.checks, self.help):
             self.card.body.addWidget(widget)
         self.card.body.addLayout(self.actions)
+
+    def minimumSizeHint(self):
+        # The card narrows with a narrow window (see resizeEvent), so it never forces the page wider
+        return QSize(min(self.CARD_W, 320), super().minimumSizeHint().height())
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.card.setFixedWidth(max(1, min(self.CARD_W, event.size().width())))
 
     def show_error(self, kicker, message, checks=None, help_text="", actions=()):
         self.kicker.setText(i18n.upper(kicker))
@@ -611,9 +626,23 @@ def header_caps(text):
     return re.sub(r"[^\s()\[\],·]+", caps, text)
 
 
+class _TableHeader(QHeaderView):
+    """Horizontal table header whose sections are never set narrower than their caption, so a longer
+    translation ("Hop" -> "ATLAMA") is not cut off by a width chosen for English."""
+
+    def resizeSection(self, index, size):
+        model = self.model()
+        caption = model.headerData(index, Qt.Horizontal) if model is not None else None
+        if caption:
+            size = max(size, QFontMetrics(self.font()).horizontalAdvance(str(caption)) + 30)
+        super().resizeSection(index, size)
+
+
 def make_table(columns, stretch_column=None, row_height=32, embedded=False):
-    """Design table: section-label header, fixed 32px rows, no grid or vertical header."""
+    """Design table: section-label header, fixed 32px rows, no grid or vertical header. Columns that do
+    not fit the width (narrow window, long translations) scroll sideways."""
     table = QTableWidget(0, len(columns))
+    table.setHorizontalHeader(_TableHeader(Qt.Horizontal, table))
     table.setHorizontalHeaderLabels([header_caps(c) for c in columns])
     table.verticalHeader().setVisible(False)
     table.verticalHeader().setDefaultSectionSize(row_height)
@@ -623,7 +652,7 @@ def make_table(columns, stretch_column=None, row_height=32, embedded=False):
     table.setEditTriggers(QAbstractItemView.NoEditTriggers)
     table.setFocusPolicy(Qt.NoFocus)
     table.setWordWrap(False)
-    table.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    table.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
     header = table.horizontalHeader()
     header.setFont(section_font())
     header.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)

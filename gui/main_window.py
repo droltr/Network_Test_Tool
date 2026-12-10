@@ -39,6 +39,10 @@ def _settings():
 
 
 class MainWindow(QMainWindow):
+    # Narrow enough for a portrait 1080 px monitor, also at 125 % display scaling (864 logical px): the
+    # pages reflow or scroll below their comfortable width instead of forcing a wider window. The height
+    # keeps the whole sidebar (navigation, Ask AI and status card) visible.
+    MIN_SIZE = (720, 760)
     # The window that is currently shown; switching the theme replaces it in the same process
     current = None
     _update_thread = None   # worker of the manual update check (Help menu)
@@ -59,7 +63,7 @@ class MainWindow(QMainWindow):
         self.language_choice = values.get("language", "system")
         self.setWindowTitle("Network Test Tool")
         self.resize(1280, 800)
-        self.setMinimumSize(1200, 760)
+        self.setMinimumSize(*self.MIN_SIZE)
         self.setWindowIcon(self.app_icon())
         self.create_menu_bar()
         self.setup_ui()

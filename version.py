@@ -1,4 +1,4 @@
-__version__ = "0.10.0"
+__version__ = "0.10.1"
 
 # _build_info.py is written only by the build workflow for untagged builds; it is
 # git-ignored and absent in source checkouts and tagged releases.

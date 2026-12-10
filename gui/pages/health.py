@@ -23,6 +23,7 @@ from utils import i18n
 from gui.widgets.common import (Card, Label, LineInput, EmptyPane, StatusDot, PulseDot, section_label, button,
                                 link_button, hbox, make_table, clear_layout, set_prop, cell_widget)
 from gui.widgets.charts import _dashed_pen
+from gui.widgets.responsive import FlowLayout, ReflowRow
 from network import health, wifi, wifi_walk
 from network.monitor import ConnectionMonitor, SessionRecorder, session_markdown, write_session_report_files
 from network.system_tools import SystemTools
@@ -435,9 +436,14 @@ class HealthPage(Page):
         self.export_scan_btn.clicked.connect(self.export_scan_report)
         self.copy_scan_btn.setEnabled(False)
         self.export_scan_btn.setEnabled(False)
-        scan_row = hbox(intro, 12, self.copy_scan_btn, self.export_scan_btn, self.scan_btn, spacing=8)
-        scan_row.setStretchFactor(intro, 1)
-        bar.body.addLayout(scan_row)
+        # The buttons go under the text when the window is too narrow for both on one line
+        intro.setMinimumWidth(320)
+        scan_buttons = QWidget()
+        scan_buttons.setLayout(hbox(self.copy_scan_btn, self.export_scan_btn, self.scan_btn, spacing=8))
+        scan_row = ReflowRow(12)
+        scan_row.add(intro, 1)
+        scan_row.add(scan_buttons)
+        bar.body.addWidget(scan_row)
         layout.addWidget(bar)
 
         self.scan_views = QStackedWidget()
@@ -618,10 +624,19 @@ class HealthPage(Page):
         self.extra_host.setFixedWidth(260)
         self.monitor_btn = button(_("Start monitor"), "primary", 32)
         self.monitor_btn.clicked.connect(self.toggle_monitor)
-        control.body.addLayout(hbox(Label(_("Probe every"), 12, color=Colors.TEXT_MUTED), self.interval_combo, 10,
-                                    Label(_("Outage after"), 12, color=Colors.TEXT_MUTED), self.threshold_combo, 10,
-                                    Label(_("Extra host"), 12, color=Colors.TEXT_MUTED), self.extra_host, "stretch",
-                                    self.monitor_btn, spacing=6))
+        # Each label stays with its control; the groups wrap onto more lines on a narrow window
+        settings_host = QWidget()
+        settings_row = FlowLayout(settings_host, spacing=16, line_spacing=8)
+        for items in ((Label(_("Probe every"), 12, color=Colors.TEXT_MUTED), self.interval_combo),
+                      (Label(_("Outage after"), 12, color=Colors.TEXT_MUTED), self.threshold_combo),
+                      (Label(_("Extra host"), 12, color=Colors.TEXT_MUTED), self.extra_host)):
+            group = QWidget()
+            group.setLayout(hbox(*items, spacing=6))
+            settings_row.addWidget(group)
+        settings_line = hbox(settings_host, self.monitor_btn, spacing=6)
+        settings_line.setStretchFactor(settings_host, 1)
+        settings_line.setAlignment(self.monitor_btn, Qt.AlignTop)
+        control.body.addLayout(settings_line)
         documents = QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation) or os.path.expanduser("~")
         self.log_folder = LineInput(_("Log folder"), height=30)
         self.log_folder.setText(self.settings.value("log_folder", os.path.join(documents, "network-test-tool"),
@@ -637,21 +652,27 @@ class HealthPage(Page):
         self.monitor_pulse.setVisible(False)
         self.monitor_status = Label(_("Stopped. The monitor keeps running when you switch pages."), 12,
                                     color=Colors.TEXT_MUTED)
+        self.monitor_status.setWordWrap(True)
         control.body.addLayout(hbox(self.monitor_pulse, self.monitor_status, "stretch", spacing=6))
         layout.addWidget(control)
 
         record = Card(margins=(14, 10, 14, 10))
         self.session_label = LineInput(_("Session label (optional), e.g. \"video call\" or \"evening drops\""),
                                        height=30, mono=False)
-        self.session_label.setFixedWidth(330)
+        self.session_label.setMinimumWidth(180)
+        self.session_label.setMaximumWidth(330)
         self.record_dot = PulseDot(Colors.RED, 9)
         self.record_dot.setVisible(False)
         self.record_status = Label(_("Record a session to get a report for just that time window. The monitor keeps "
                                      "logging either way."), 12, color=Colors.TEXT_MUTED)
+        self.record_status.setWordWrap(True)   # wraps instead of widening the page on a narrow window
         self.record_btn = button(_("Start recording"), "secondary", 32)
         self.record_btn.clicked.connect(self.toggle_recording)
-        record.body.addLayout(hbox(section_label(_("Session")), 6, self.session_label, 8, self.record_dot,
-                                   self.record_status, "stretch", self.record_btn, spacing=6))
+        record_row = hbox(section_label(_("Session")), 6, self.session_label, 8, self.record_dot,
+                          self.record_status, self.record_btn, spacing=6)
+        record_row.setStretchFactor(self.session_label, 1)
+        record_row.setStretchFactor(self.record_status, 2)
+        record.body.addLayout(record_row)
         layout.addWidget(record)
 
         cards = QHBoxLayout()
@@ -921,8 +942,12 @@ class HealthPage(Page):
         self.export_walk_btn.clicked.connect(self.export_walk_csv)
         self.copy_walk_btn.setEnabled(False)
         self.export_walk_btn.setEnabled(False)
-        control.body.addLayout(hbox(self.spot_input, self.mark_btn, "stretch", self.copy_walk_btn,
-                                    self.export_walk_btn, spacing=8))
+        # Wraps onto a second line on a narrow window
+        walk_host = QWidget()
+        walk_row = FlowLayout(walk_host, spacing=8)
+        for widget in (self.spot_input, self.mark_btn, self.copy_walk_btn, self.export_walk_btn):
+            walk_row.addWidget(widget)
+        control.body.addWidget(walk_host)
         self.walk_pulse = PulseDot(Colors.GREEN, 8)
         self.walk_pulse.setVisible(False)
         self.walk_status = Label(_("Not started."), 12, color=Colors.TEXT_MUTED)

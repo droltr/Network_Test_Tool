@@ -5,7 +5,7 @@ import time
 from datetime import datetime
 
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
-from PySide6.QtWidgets import (QGridLayout, QHBoxLayout, QVBoxLayout, QWidget, QFrame, QComboBox,
+from PySide6.QtWidgets import (QHBoxLayout, QVBoxLayout, QWidget, QFrame, QComboBox,
                              QMessageBox, QApplication)
 
 from gui.file_actions import open_local_file
@@ -17,6 +17,7 @@ from utils import i18n
 from gui.recent import recent_store, KIND_TITLES
 from gui.styles.modern_theme import Colors, ui_font
 from gui.widgets.charts import ConnectionPath, Sparkline
+from gui.widgets.responsive import ElidedLabel, ReflowRow
 from gui.widgets.common import (Card, Label, section_label, button, link_button, hbox, clear_layout,
                                 StatusDot, relative_time)
 from network.detector import NetworkDetector
@@ -109,19 +110,20 @@ class DashboardPage(Page):
         self.history_btn.clicked.connect(lambda: self.navigate.emit('history', {}))
         self.header.set_actions(self.history_btn, self.refresh_btn, self.report_btn)
 
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(12)
-        grid.setVerticalSpacing(12)
-        for column in range(12):
-            grid.setColumnStretch(column, 1)
+        # One column of blocks; the two-card rows sit side by side when they fit and stack on a narrow
+        # (portrait) window
+        grid = QVBoxLayout()
+        grid.setSpacing(12)
         self.body.addLayout(grid)
         self.body.addStretch(1)
+        self.top_row = ReflowRow(12)
+        self.middle_row = ReflowRow(12)
 
         # Connection path
         path_card = Card(margins=(20, 14, 20, 14))
         self.path = ConnectionPath()
         path_card.body.addWidget(self.path)
-        grid.addWidget(path_card, 0, 0, 1, 12)
+        grid.addWidget(path_card)
 
         # Issues
         self.issues_card = Card("issues", margins=(0, 0, 0, 0), spacing=0)
@@ -133,7 +135,7 @@ class DashboardPage(Page):
         self.issues_rows.setSpacing(0)
         self.issues_card.body.addLayout(self.issues_rows)
         self.issues_card.setVisible(False)
-        grid.addWidget(self.issues_card, 1, 0, 1, 12)
+        grid.addWidget(self.issues_card)
 
         # Gateway latency
         latency_card = Card(margins=(16, 14, 16, 12))
@@ -143,7 +145,7 @@ class DashboardPage(Page):
                                          self.latency_now, self.latency_stats))
         self.sparkline = Sparkline(capacity=int(600 / GATEWAY_PING_INTERVAL))
         latency_card.body.addWidget(self.sparkline, 1)
-        grid.addWidget(latency_card, 2, 0, 1, 7)
+        self.top_row.add(latency_card, 7)
 
         # Last speed test
         speed_card = Card(margins=(16, 14, 16, 14))
@@ -155,7 +157,8 @@ class DashboardPage(Page):
         self.speed_values.setSpacing(12)
         speed_card.body.addLayout(self.speed_values)
         speed_card.body.addStretch(1)
-        grid.addWidget(speed_card, 2, 7, 1, 5)
+        self.top_row.add(speed_card, 5)
+        grid.addWidget(self.top_row)
 
         # Adapters
         adapters_card = Card(margins=(0, 0, 0, 0), spacing=0)
@@ -166,7 +169,7 @@ class DashboardPage(Page):
         self.adapter_rows.setSpacing(0)
         adapters_card.body.addLayout(self.adapter_rows)
         adapters_card.body.addStretch(1)
-        grid.addWidget(adapters_card, 3, 0, 1, 7)
+        self.middle_row.add(adapters_card, 7)
 
         # Quick actions
         actions_card = Card(margins=(16, 14, 16, 14))
@@ -189,7 +192,8 @@ class DashboardPage(Page):
         actions_card.body.addLayout(row)
         actions_card.body.addWidget(Label(self.system_tools.privilege_note(), 11.5, color=Colors.TEXT_MUTED))
         actions_card.body.addStretch(1)
-        grid.addWidget(actions_card, 3, 7, 1, 5)
+        self.middle_row.add(actions_card, 5)
+        grid.addWidget(self.middle_row)
 
         # Recent tests
         recent_card = Card(margins=(0, 0, 0, 0), spacing=0)
@@ -199,7 +203,7 @@ class DashboardPage(Page):
         self.recent_rows = QVBoxLayout()
         self.recent_rows.setSpacing(0)
         recent_card.body.addLayout(self.recent_rows)
-        grid.addWidget(recent_card, 4, 0, 1, 12)
+        grid.addWidget(recent_card)
 
         # Timers and threads
         self.timer = QTimer(self)
@@ -374,7 +378,7 @@ class DashboardPage(Page):
             ip = Label(ipv4 if state != 'inactive' else "—", 12.5, color=ip_color, mono=True)
             ip.setTextInteractionFlags(Qt.TextSelectableByMouse)
             ip.setFixedWidth(150)
-            mac = Label(iface.get('mac', 'N/A').upper(), 11.5, color=Colors.TEXT_MUTED, mono=True)
+            mac = ElidedLabel(iface.get('mac', 'N/A').upper(), 11.5, color=Colors.TEXT_MUTED, mono=True)
             mac.setTextInteractionFlags(Qt.TextSelectableByMouse)
             for widget in (name, status, ip):
                 layout.addWidget(widget)
@@ -448,14 +452,15 @@ class DashboardPage(Page):
             layout.setSpacing(10)
             kind = Label(_(KIND_TITLES.get(entry_kind, entry_kind)), 12.5, color=Colors.TEXT_STRONG)
             kind.setFixedWidth(130)
-            target = Label(str(entry.get('target') or ''), 12, color=Colors.TEXT, mono=True)
-            target.setFixedWidth(220)
-            summary = Label(str(entry.get('summary') or ''), 12, color=Colors.TEXT_MUTED, mono=True)
+            # Target and summary shorten with "…" on a narrow window (full text in the tooltip)
+            target = ElidedLabel(str(entry.get('target') or ''), 12, color=Colors.TEXT, mono=True, min_chars=9)
+            target.setMaximumWidth(220)
+            summary = ElidedLabel(str(entry.get('summary') or ''), 12, color=Colors.TEXT_MUTED, mono=True)
             when = Label(relative_time(entry['time']) if entry.get('time') else '', 12, color=Colors.TEXT_MUTED)
             when.setFixedWidth(90)
             layout.addWidget(kind)
-            layout.addWidget(target)
-            layout.addWidget(summary, 1)
+            layout.addWidget(target, 2)
+            layout.addWidget(summary, 3)
             layout.addWidget(when)
             page = {'diagnose': 'diagnose', 'port': 'port', 'speed': 'speed', 'iperf': 'iperf',
                     'monitor': 'health'}.get(entry_kind)

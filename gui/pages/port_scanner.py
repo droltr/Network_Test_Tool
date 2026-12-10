@@ -15,6 +15,7 @@ from gui.styles.modern_theme import Colors, mono_font, ui_font
 from gui.widgets.common import (Card, Label, LineInput, EmptyPane, ErrorCard, section_label, button,
                                 link_button, hbox, make_table, cell_widget, StatusDot, clear_layout)
 from gui.widgets.port_map import PortMap
+from gui.widgets.responsive import FlowLayout
 from network.quick_targets import KIND_PORT, detect_gateways, quick_targets
 from network.scanner import PortScanner
 from utils.i18n import _, N_
@@ -81,8 +82,9 @@ class PortScannerPage(Page):
 
         # Settings bar
         self.form = Card(margins=(12, 12, 12, 12))
-        row = QHBoxLayout()
-        row.setSpacing(10)
+        # The settings wrap onto a second line on a narrow (portrait) window
+        row_host = QWidget()
+        row = FlowLayout(row_host, spacing=10)
         self.host_input = LineInput(_("Target host"))
         self.host_input.setText("127.0.0.1")
         self.host_input.setFixedWidth(220)
@@ -117,17 +119,18 @@ class PortScannerPage(Page):
         self.timeout_input.setButtonSymbols(QDoubleSpinBox.NoButtons)
         self.scan_btn = button(_("Scan"), "primary", 34, width=66)
         self.scan_btn.clicked.connect(self.start_scan)
-        for widget in (self.host_input, self.preset_combo, self.range_start, self.range_to, self.range_end,
-                       self.timeout_input):
+        range_box = QWidget()   # start "to" end stay together on one line
+        range_box.setLayout(hbox(self.range_start, self.range_to, self.range_end, spacing=10))
+        for widget in (self.host_input, self.preset_combo, range_box, self.timeout_input, self.scan_btn):
             row.addWidget(widget)
-        row.addStretch(1)
-        row.addWidget(self.scan_btn)
-        self.form.body.addLayout(row)
+        self.form.body.addWidget(row_host)
         self.default_placeholder = self.host_input.placeholderText()
-        self.quick_row = QHBoxLayout()
-        self.quick_row.setSpacing(8)
+        quick_host = QWidget()   # the ready targets wrap onto more lines on a narrow window
+        self.quick_row = FlowLayout(quick_host, spacing=8)
         self.quick_label = section_label(_("Ready targets"))
-        self.form.body.addLayout(hbox(self.quick_label, self.quick_row, "stretch", spacing=12))
+        quick_line = hbox(self.quick_label, quick_host, spacing=12)
+        quick_line.setStretchFactor(quick_host, 1)
+        self.form.body.addLayout(quick_line)
         self.body.addWidget(self.form)
 
         # Running bar

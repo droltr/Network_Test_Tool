@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1] - 2026-12-10
+
+### Fixed
+- **Portrait and narrow screens:** the window no longer needs 1200 px; it fits a portrait 1080 px monitor, also at 125 % display scaling (minimum 720 x 760). Side-by-side cards stack, toolbars and ready targets wrap onto more lines, page tabs move to a second row, long values shorten with "…" (full text in the tooltip), and anything that still does not fit scrolls instead of being cut off.
+- Buttons with a set width are never narrower than their translated text (Diagnose host's Run button and Game connection's Scan Valve servers button were cut in Turkish), table captions are never cut, and tables whose columns do not fit scroll sideways.
+
 ## [0.10.0] - 2026-12-06
 
 ### Added
