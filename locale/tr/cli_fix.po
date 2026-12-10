@@ -1,0 +1,4 @@
+# Turkish catalog: ping to a host name that does not resolve.
+
+msgid "Could not resolve host {host}"
+msgstr "{host} ana bilgisayarı çözümlenemedi"

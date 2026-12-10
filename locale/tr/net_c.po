@@ -1,0 +1,450 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Windows is blocking Wi-Fi details because location access is off. Turn on Settings > Privacy & security > Location > 'Let desktop apps access your location' and try again."
+msgstr "Konum erişimi kapalı olduğu için Windows Wi-Fi ayrıntılarını engelliyor. Ayarlar > Gizlilik ve güvenlik > Konum > 'Masaüstü uygulamalarının konumunuza erişmesine izin ver' seçeneğini açıp yeniden deneyin."
+
+msgid ". The signal is weak; move closer to the access point."
+msgstr ". Sinyal zayıf; erişim noktasına yaklaşın."
+
+msgid "No Wi-Fi adapter (the WLAN AutoConfig service is not running)."
+msgstr "Wi-Fi bağdaştırıcısı yok (WLAN AutoConfig hizmeti çalışmıyor)."
+
+msgid "No Wi-Fi adapter found. The computer may be on Ethernet only."
+msgstr "Wi-Fi bağdaştırıcısı bulunamadı. Bilgisayar yalnızca Ethernet kullanıyor olabilir."
+
+msgid "The Wi-Fi adapter is not connected to a network."
+msgstr "Wi-Fi bağdaştırıcısı bir ağa bağlı değil."
+
+msgid "system_profiler did not return Wi-Fi information."
+msgstr "system_profiler Wi-Fi bilgisi döndürmedi."
+
+msgid "No Wi-Fi adapter found."
+msgstr "Wi-Fi bağdaştırıcısı bulunamadı."
+
+msgid " Signal strength and channel are still shown."
+msgstr " Sinyal gücü ve kanal yine de gösteriliyor."
+
+msgid "Neither nmcli nor iw is available to read the Wi-Fi link."
+msgstr "Wi-Fi bağlantısını okumak için nmcli de iw de yok."
+
+msgid "Connected to {ssid}"
+msgstr "{ssid} ağına bağlı"
+
+msgid "The Windows Wi-Fi API failed (error {error})."
+msgstr "Windows Wi-Fi API'si başarısız oldu (hata {error})."
+
+msgid "a hidden network"
+msgstr "gizli bir ağ"
+
+msgid "Wi-Fi diagnostics are not supported on {platform}."
+msgstr "Wi-Fi tanılama {platform} üzerinde desteklenmiyor."
+
+msgid "netsh failed: {error}"
+msgstr "netsh başarısız oldu: {error}"
+
+msgid "{band} channel {channel}"
+msgstr "{band} kanal {channel}"
+
+msgid "Could not read the Wi-Fi status: {error}"
+msgstr "Wi-Fi durumu okunamadı: {error}"
+
+msgid "Wi-Fi reconnected to {ssid}"
+msgstr "Wi-Fi yeniden {ssid} ağına bağlandı"
+
+msgid "Wi-Fi disconnected from {ssid}"
+msgstr "Wi-Fi {ssid} ağından ayrıldı"
+
+msgid "a network"
+msgstr "bir ağ"
+
+msgid "the network"
+msgstr "ağ"
+
+msgid "Wi-Fi network changed from {old} to {new}"
+msgstr "Wi-Fi ağı {old} yerine {new} oldu"
+
+msgid "Wi-Fi band changed from {old} to {new}"
+msgstr "Wi-Fi bandı {old} bandından {new} bandına değişti"
+
+msgid "Wi-Fi signal is weak ({rssi} dBm)"
+msgstr "Wi-Fi sinyali zayıf ({rssi} dBm)"
+
+msgid "Roamed to another access point ({old} -> {new})"
+msgstr "Başka bir erişim noktasına dolaşıldı ({old} -> {new})"
+
+msgid "Wi-Fi signal recovered ({rssi} dBm)"
+msgstr "Wi-Fi sinyali düzeldi ({rssi} dBm)"
+
+msgid "Wi-Fi signal dropped by {drop:g} dB to {rssi} dBm"
+msgstr "Wi-Fi sinyali {drop:g} dB düşerek {rssi} dBm oldu"
+
+msgid "Wi-Fi receive rate dropped to {rate:g} Mbps (usually {median:g} Mbps)"
+msgstr "Wi-Fi alma hızı {rate:g} Mbps'ye düştü (genelde {median:g} Mbps)"
+
+msgid "good"
+msgstr "iyi"
+
+msgid "fair"
+msgstr "orta"
+
+msgid "weak"
+msgstr "zayıf"
+
+msgid "Spots"
+msgstr "Noktalar"
+
+msgid "no signal reading"
+msgstr "sinyal ölçümü yok"
+
+msgid "- none: the PC stayed on one access point"
+msgstr "- yok: bilgisayar tek bir erişim noktasında kaldı"
+
+msgid "Spot {number}"
+msgstr "Nokta {number}"
+
+msgid "Started: {time}"
+msgstr "Başlangıç: {time}"
+
+msgid "Duration: {duration}, {samples} samples, {spots} spot(s), {roams} roam(s)"
+msgstr "Süre: {duration}, {samples} örnek, {spots} nokta, {roams} dolaşma"
+
+msgid "Quality: good at or above {good} dBm, fair at or above {fair} dBm, weak below that (average of the spot)"
+msgstr "Kalite: {good} dBm ve üzeri iyi, {fair} dBm ve üzeri orta, altı zayıf (noktanın ortalaması)"
+
+msgid "- {name} ({start} to {end}): {quality}, {signal}, {samples} samples"
+msgstr "- {name} ({start} - {end}): {quality}, {signal}, {samples} örnek"
+
+msgid ", access points "
+msgstr ", erişim noktaları "
+
+msgid "Without a connection: {seconds:g} s"
+msgstr "Bağlantısız süre: {seconds:g} sn"
+
+msgid "Weakest spot: {name} ({dbm:g} dBm)"
+msgstr "En zayıf nokta: {name} ({dbm:g} dBm)"
+
+msgid "Strongest spot: {name} ({dbm:g} dBm)"
+msgstr "En güçlü nokta: {name} ({dbm:g} dBm)"
+
+msgid "average {avg:g} dBm, weakest {low} dBm, strongest {high} dBm"
+msgstr "ortalama {avg:g} dBm, en zayıf {low} dBm, en güçlü {high} dBm"
+
+msgid ", {count} without a connection"
+msgstr ", {count} bağlantısız"
+
+msgid "- {time} at {spot}: {old} -> {new}"
+msgstr "- {time}, {spot}: {old} -> {new}"
+
+msgid "Another packet capture (pktmon) is already in use; stop it and try again."
+msgstr "Başka bir paket yakalama (pktmon) zaten kullanımda; durdurup yeniden deneyin."
+
+msgid "No loss"
+msgstr "Kayıp yok"
+
+msgid "Home network"
+msgstr "Ev ağı"
+
+msgid "Transit network"
+msgstr "Geçiş ağı"
+
+msgid "Valve server"
+msgstr "Valve sunucusu"
+
+msgid "Routers often answer ping slowly or not at all because they handle it at low priority. Loss at a hop that does not continue to the later hops is not a problem; only loss that starts at a hop and persists to the server counts."
+msgstr "Yönlendiriciler ping'e düşük öncelikle baktıkları için çoğu zaman yavaş yanıt verir ya da hiç yanıt vermez. Sonraki atlamalara devam etmeyen bir atlamadaki kayıp sorun değildir; yalnızca bir atlamada başlayıp sunucuya kadar süren kayıp sayılır."
+
+msgid "The tick rate must be a positive number."
+msgstr "Tick hızı pozitif bir sayı olmalıdır."
+
+msgid "The Valve relay list has an unexpected format."
+msgstr "Valve aktarma sunucusu listesi beklenmeyen bir biçimde."
+
+msgid "Cannot start the capture (no process handle)."
+msgstr "Yakalama başlatılamadı (işlem tanıtıcısı yok)."
+
+msgid "No hop answered, so the loss cannot be located."
+msgstr "Hiçbir atlama yanıt vermedi; bu yüzden kaybın yeri belirlenemiyor."
+
+msgid "The server does not answer pings, so loss cannot be located; use Detect server's game-stream stats instead."
+msgstr "Sunucu ping'lere yanıt vermiyor; kaybın yeri belirlenemiyor. Bunun yerine Sunucuyu bul bölümündeki oyun akışı istatistiklerini kullanın."
+
+msgid "{loss:.1f}% of packets to the server are lost"
+msgstr "Sunucuya giden paketlerin %{loss:.1f} kadarı kayıp"
+
+msgid "hop {index} ({address})"
+msgstr "{index}. atlama ({address})"
+
+msgid "Game connection diagnosis"
+msgstr "Oyun bağlantısı tanılaması"
+
+msgid " (router)"
+msgstr " (yönlendirici)"
+
+msgid " (server)"
+msgstr " (sunucu)"
+
+msgid "The game profile needs an app id and process names."
+msgstr "Oyun profili için uygulama kimliği ve işlem adları gerekir."
+
+msgid "The Valve relay list is empty."
+msgstr "Valve aktarma sunucusu listesi boş."
+
+msgid "Cannot download Valve's relay list and no saved copy exists ({error}). Check the internet connection and try again."
+msgstr "Valve aktarma sunucusu listesi indirilemedi ve kayıtlı kopya yok ({error}). İnternet bağlantısını kontrol edip yeniden deneyin."
+
+msgid "Administrator permission was declined. The capture needs it to see which server the game talks to."
+msgstr "Yönetici izni reddedildi. Yakalama, oyunun hangi sunucuyla konuştuğunu görmek için buna ihtiyaç duyar."
+
+msgid "The capture was cancelled."
+msgstr "Yakalama iptal edildi."
+
+msgid "Stopped during the route trace; no hop was probed."
+msgstr "Rota izleme sırasında durduruldu; hiçbir atlama ölçülmedi."
+
+msgid "stopped by the user"
+msgstr "kullanıcı tarafından durduruldu"
+
+msgid "planned duration reached"
+msgstr "planlanan süreye ulaşıldı"
+
+msgid "{target} (Valve relay {pop}, {desc})"
+msgstr "{target} (Valve aktarma sunucusu {pop}, {desc})"
+
+msgid "- Target: {target}"
+msgstr "- Hedef: {target}"
+
+msgid "- Started: {time}"
+msgstr "- Başlangıç: {time}"
+
+msgid "Loss"
+msgstr "Kayıp"
+
+msgid "- Duration: {seconds} s (one ping per hop every {interval:g} s)"
+msgstr "- Süre: {seconds} sn (her {interval:g} sn'de atlama başına bir ping)"
+
+msgid "- Verdict: **{zone}**: {summary}"
+msgstr "- Sonuç: **{zone}**: {summary}"
+
+msgid "private"
+msgstr "özel"
+
+msgid "Unknown game profile: {profile}"
+msgstr "Bilinmeyen oyun profili: {profile}"
+
+msgid "Cannot start the capture (Windows error {error})."
+msgstr "Yakalama başlatılamadı (Windows hatası {error})."
+
+msgid "Only {sent} probe(s) reached the measurement; at least {min_probes} are needed to judge packet loss. Run the diagnosis longer."
+msgstr "Ölçüme yalnızca {sent} yoklama ulaştı; paket kaybını değerlendirmek için en az {min_probes} gerekir. Tanılamayı daha uzun çalıştırın."
+
+msgid "No notable packet loss to the server ({loss:.1f}%)."
+msgstr "Sunucuya belirgin bir paket kaybı yok (%{loss:.1f})."
+
+msgid "{loss:.1f}% of packets to the server are lost, but no router on the way answered pings, so the loss cannot be located."
+msgstr "Sunucuya giden paketlerin %{loss:.1f} kadarı kayıp ancak yoldaki hiçbir yönlendirici ping'e yanıt vermedi; bu yüzden kaybın yeri belirlenemiyor."
+
+msgid "{loss_text}, starting at your router ({address}): the problem is in your home network (cable, Wi-Fi, network adapter or router)."
+msgstr "{loss_text}; kayıp yönlendiricinizde ({address}) başlıyor: sorun ev ağınızda (kablo, Wi-Fi, ağ bağdaştırıcısı veya yönlendirici)."
+
+msgid "Traceroute to {target} finished: {hops} hops listed, {answered} answered the trace."
+msgstr "{target} hedefine rota izleme tamamlandı: {hops} atlama listelendi, {answered} atlama izlemeye yanıt verdi."
+
+msgid "Probing started: {hops} hop(s) and {targets} comparison target(s), one ping each every {interval:g} s."
+msgstr "Ölçüm başladı: {hops} atlama ve {targets} karşılaştırma hedefi, her {interval:g} sn'de her birine bir ping."
+
+msgid "Probing started: {hops} hop(s), one ping each every {interval:g} s."
+msgstr "Ölçüm başladı: {hops} atlama, her {interval:g} sn'de her birine bir ping."
+
+msgid "The capture did not finish in time. Run 'pktmon stop' in an administrator terminal if a capture is still running."
+msgstr "Yakalama zamanında tamamlanmadı. Yakalama hâlâ çalışıyorsa yönetici terminalinde 'pktmon stop' komutunu çalıştırın."
+
+msgid "The capture failed ({reason})."
+msgstr "Yakalama başarısız oldu ({reason})."
+
+msgid "{loss_text}, and the loss appears only at the server itself: the problem is at Valve's relay or on its link."
+msgstr "{loss_text}; kayıp yalnızca sunucunun kendisinde görülüyor: sorun Valve'in aktarma sunucusunda veya bağlantısında."
+
+msgid "Probing ended after {rounds} round(s), {how}."
+msgstr "Ölçüm {rounds} tur sonra bitti, {how}."
+
+msgid "Cannot read the capture output ({error})."
+msgstr "Yakalama çıktısı okunamadı ({error})."
+
+msgid "{loss_text}, starting at {where} inside your internet provider's network ({asn})."
+msgstr "{loss_text}; kayıp internet sağlayıcınızın ağındaki {where} noktasında başlıyor ({asn})."
+
+msgid "Cannot resolve {target}."
+msgstr "{target} çözümlenemedi."
+
+msgid "{loss_text}, starting at {where} inside Valve's network: the problem is on Valve's side."
+msgstr "{loss_text}; kayıp Valve'in ağındaki {where} noktasında başlıyor: sorun Valve tarafında."
+
+msgid "Loss at the server: {lost} of {sent} pings lost."
+msgstr "Sunucuda kayıp: {sent} ping'in {lost} tanesi kayıp."
+
+msgid "{loss_text}, starting at {where}, a private address behind your router: the problem is in your internet provider's network."
+msgstr "{loss_text}; kayıp yönlendiricinizin arkasındaki özel bir adres olan {where} noktasında başlıyor: sorun internet sağlayıcınızın ağında."
+
+msgid "{loss_text}, starting at {where} in a transit network between your provider and Valve ({asn})."
+msgstr "{loss_text}; kayıp sağlayıcınız ile Valve arasındaki bir geçiş ağında, {where} noktasında başlıyor ({asn})."
+
+msgid "{loss_text}, starting at {where} between your provider and Valve; the owner of that router is unknown."
+msgstr "{loss_text}; kayıp sağlayıcınız ile Valve arasındaki {where} noktasında başlıyor; bu yönlendiricinin sahibi bilinmiyor."
+
+msgid "{loss_text}, starting at {where}. Network ownership is unknown, so it is probably a transit network between your provider and Valve."
+msgstr "{loss_text}; kayıp {where} noktasında başlıyor. Ağ sahipliği bilinmiyor; büyük olasılıkla sağlayıcınız ile Valve arasındaki bir geçiş ağı."
+
+msgid "The test was stopped."
+msgstr "Test durduruldu."
+
+msgid "invalid test duration"
+msgstr "geçersiz test süresi"
+
+msgid "number of parallel streams must be 1 to {max_streams}"
+msgstr "paralel akış sayısı 1 ile {max_streams} arasında olmalıdır"
+
+msgid "block size must be 1 to {max_blksize} bytes"
+msgstr "blok boyutu 1 ile {max_blksize} bayt arasında olmalıdır"
+
+msgid "an option you are trying to set is not implemented yet"
+msgstr "ayarlamaya çalıştığınız bir seçenek henüz desteklenmiyor"
+
+msgid "the server could not open a UDP socket for the next stream"
+msgstr "sunucu sonraki akış için bir UDP soketi açamadı"
+
+msgid "the client has terminated"
+msgstr "istemci sonlandı"
+
+msgid "the server has terminated"
+msgstr "sunucu sonlandı"
+
+msgid "the server is busy running a test. try again later"
+msgstr "sunucu meşgul, bir test çalıştırıyor. Daha sonra yeniden deneyin"
+
+msgid "The UDP bitrate must be a number."
+msgstr "UDP bit hızı bir sayı olmalıdır."
+
+msgid "the client did not open its data streams"
+msgstr "istemci veri akışlarını açmadı"
+
+msgid "the connection was closed by the other side"
+msgstr "bağlantı karşı taraf tarafından kapatıldı"
+
+msgid "Server error: {text}"
+msgstr "Sunucu hatası: {text}"
+
+msgid "The server terminated the test."
+msgstr "Sunucu testi sonlandırdı."
+
+msgid "The server did not respond in time."
+msgstr "Sunucu zamanında yanıt vermedi."
+
+msgid "server error {code}"
+msgstr "sunucu hatası {code}"
+
+msgid "unexpected JSON message size {size}"
+msgstr "beklenmeyen JSON ileti boyutu {size}"
+
+msgid " (errno {errno})"
+msgstr " (errno {errno})"
+
+msgid "The UDP bitrate must be above 0 and at most {max} Mbit/s."
+msgstr "UDP bit hızı 0'dan büyük ve en çok {max} Mbit/sn olmalıdır."
+
+msgid "The UDP datagram length must be {min} to {max} bytes."
+msgstr "UDP datagram uzunluğu {min} ile {max} bayt arasında olmalıdır."
+
+msgid "the client did not open its UDP data streams"
+msgstr "istemci UDP veri akışlarını açmadı"
+
+msgid "server sent (client download)"
+msgstr "sunucu gönderdi (istemci indirmesi)"
+
+msgid "server received (client upload)"
+msgstr "sunucu aldı (istemci yüklemesi)"
+
+msgid "Could not resolve {host}."
+msgstr "{host} çözümlenemedi."
+
+msgid "Connecting to {host} port {port}"
+msgstr "{host} sunucusuna bağlanılıyor, port {port}"
+
+msgid "Connection refused by {host}:{port}. No iperf3 server is listening there."
+msgstr "{host}:{port} bağlantıyı reddetti. Orada dinleyen bir iperf3 sunucusu yok."
+
+msgid "{client} sent invalid test parameters"
+msgstr "{client} geçersiz test parametreleri gönderdi"
+
+msgid "{client} asked for a {kind} test, which this server does not support yet"
+msgstr "{client} bu sunucunun henüz desteklemediği bir {kind} testi istedi"
+
+msgid "{client} asked for an invalid number of streams"
+msgstr "{client} geçersiz sayıda akış istedi"
+
+msgid "{client} asked for an invalid block size"
+msgstr "{client} geçersiz bir blok boyutu istedi"
+
+msgid "{client} asked for an invalid test duration"
+msgstr "{client} geçersiz bir test süresi istedi"
+
+msgid "{client} asked for an invalid byte or block count"
+msgstr "{client} geçersiz bir bayt veya blok sayısı istedi"
+
+msgid "{client}: test limited to the server maximum of {seconds:.0f} s"
+msgstr "{client}: test, sunucu üst sınırı olan {seconds:.0f} sn ile sınırlandı"
+
+msgid "the server was stopped"
+msgstr "sunucu durduruldu"
+
+msgid "server sends (download)"
+msgstr "sunucu gönderir (indirme)"
+
+msgid "client sends (upload)"
+msgstr "istemci gönderir (yükleme)"
+
+msgid "Could not listen on port {port}: {error}"
+msgstr "{port} portu dinlenemedi: {error}"
+
+msgid "could not set up the UDP socket for stream {number}: {error}"
+msgstr "{number}. akış için UDP soketi kurulamadı: {error}"
+
+msgid "{client} asked for a UDP bitrate above {max} Mbit/s or an invalid one"
+msgstr "{client}, {max} Mbit/sn üzerinde veya geçersiz bir UDP bit hızı istedi"
+
+msgid "the client did not end the test in time"
+msgstr "istemci testi zamanında bitirmedi"
+
+msgid "the client terminated the test"
+msgstr "istemci testi sonlandırdı"
+
+msgid "the client ended the session early"
+msgstr "istemci oturumu erken bitirdi"
+
+msgid "UDP port {port} on {host} refused the connection."
+msgstr "{host} üzerindeki UDP portu {port} bağlantıyı reddetti."
+
+msgid "Connected {streams} stream(s), {direction}"
+msgstr "{streams} akış bağlandı, {direction}"
+
+msgid "Test from {client} failed: {error}"
+msgstr "{client} istemcisinden gelen test başarısız oldu: {error}"
+
+msgid "the test reached the server's maximum of {seconds:.0f} s"
+msgstr "test, sunucu üst sınırı olan {seconds:.0f} sn değerine ulaştı"
+
+msgid "No UDP reply from {host}:{port}. A firewall may block UDP, or the server does not support UDP tests."
+msgstr "{host}:{port} adresinden UDP yanıtı gelmedi. Bir güvenlik duvarı UDP'yi engelliyor olabilir veya sunucu UDP testlerini desteklemiyor."
+
+msgid "The server is busy running a test. Try again later or pick another server."
+msgstr "Sunucu şu anda bir test çalıştırıyor (meşgul). Daha sonra yeniden deneyin veya başka bir sunucu seçin."
+
+msgid "Unexpected message {state} from the server."
+msgstr "Sunucudan beklenmeyen ileti {state}."
+
+msgid "unexpected server list format"
+msgstr "beklenmeyen sunucu listesi biçimi"
+
+msgid "the downloaded server list is empty"
+msgstr "indirilen sunucu listesi boş"

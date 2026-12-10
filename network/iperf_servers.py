@@ -10,6 +10,7 @@ import os
 import urllib.request
 from datetime import date
 
+from utils.i18n import _
 from utils.paths import resource_path, state_dir
 
 EXPORT_URL = "https://export.iperf3serverlist.net/listed_iperf3_servers.json"
@@ -80,10 +81,10 @@ def refresh(timeout=15):
     with urllib.request.urlopen(request, timeout=timeout) as response:
         raw = json.loads(response.read().decode("utf-8"))
     if not isinstance(raw, list):
-        raise ValueError("unexpected server list format")
+        raise ValueError(_("unexpected server list format"))
     data = _wrap(normalize(raw))
     if not data["servers"]:
-        raise ValueError("the downloaded server list is empty")
+        raise ValueError(_("the downloaded server list is empty"))
     with open(_cache_path(), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
     return data

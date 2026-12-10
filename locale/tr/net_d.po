@@ -1,0 +1,838 @@
+# Turkish catalog: network modules (internet address, DNS and VPN comparison, local network scan, update check, reports).
+
+msgid "DNS comparison (milliseconds)"
+msgstr "DNS karşılaştırması (milisaniye)"
+
+msgid "DNS name too long"
+msgstr "DNS adı çok uzun"
+
+msgid "invalid DNS name"
+msgstr "geçersiz DNS adı"
+
+msgid "{provider} ({server}) answered in a median of {ms} ms, while the system DNS ({system_server}) took {system_ms} ms. {note}"
+msgstr "{provider} ({server}) ortanca {ms} ms içinde yanıt verdi; sistem DNS ({system_server}) ise {system_ms} ms sürdü. {note}"
+
+msgid "OK/Sent"
+msgstr "Başarılı/Gönderilen"
+
+msgid "unsupported query type {qtype}"
+msgstr "desteklenmeyen sorgu türü {qtype}"
+
+msgid "{reason}; {provider} ({server}) answered in a median of {ms} ms. {note}"
+msgstr "{reason}; {provider} ({server}) ortanca {ms} ms içinde yanıt verdi. {note}"
+
+msgid "The system DNS ({server}, median {system_ms} ms) is close to the fastest ({fastest_ms} ms), so there is no clear gain from changing it. {note}"
+msgstr "Sistem DNS ({server}, ortanca {system_ms} ms) en hızlıya ({fastest_ms} ms) yakın; değiştirmekle belirgin bir kazanç yok. {note}"
+
+msgid "DNS error code {code}"
+msgstr "DNS hata kodu {code}"
+
+msgid "Loss"
+msgstr "Kayıp"
+
+msgid "No global IPv6 address on this machine; IPv4 is used."
+msgstr "Bu bilgisayarda genel IPv6 adresi yok; IPv4 kullanılıyor."
+
+msgid "No carrier-grade or second private address was seen in the first hops."
+msgstr "İlk atlamalarda operatör düzeyinde NAT veya ikinci bir özel adres görülmedi."
+
+msgid "This device has no usable IPv4 address to compare with."
+msgstr "Karşılaştırılacak kullanılabilir bir IPv4 adresi bu cihazda yok."
+
+msgid "No public IPv4 address was reported."
+msgstr "Genel IPv4 adresi bildirilmedi."
+
+msgid "The check was cancelled before it started."
+msgstr "Denetim başlamadan iptal edildi."
+
+msgid "This device has the private address {local}, the internet sees {public}."
+msgstr "Bu cihazın özel adresi {local}, internet {public} adresini görüyor."
+
+msgid "This device's addresses differ from the public address {public}."
+msgstr "Bu cihazın adresleri {public} genel adresinden farklı."
+
+msgid "Internet address check: {label}"
+msgstr "İnternet adresi denetimi: {label}"
+
+msgid "Local addresses: {addresses}"
+msgstr "Yerel adresler: {addresses}"
+
+msgid "IPv6: {detail}"
+msgstr "IPv6: {detail}"
+
+msgid "Internet address check: summary unavailable ({error})"
+msgstr "İnternet adresi denetimi: özet kullanılamıyor ({error})"
+
+msgid "The public address {address} is assigned to this device."
+msgstr "{address} genel adresi bu cihaza atanmış."
+
+msgid "Unexpected error: {error}"
+msgstr "Beklenmeyen hata: {error}"
+
+msgid "Public IP: {address}"
+msgstr "Genel IP: {address}"
+
+msgid "Note: {note}"
+msgstr "Not: {note}"
+
+msgid "This device's address {address} is inside the carrier-grade NAT range 100.64.0.0/10."
+msgstr "Bu cihazın {address} adresi operatör düzeyinde NAT aralığında (100.64.0.0/10)."
+
+msgid "Hop {number} is {address}, inside the carrier-grade NAT range 100.64.0.0/10."
+msgstr "{number}. atlama {address}, operatör düzeyinde NAT aralığında (100.64.0.0/10)."
+
+msgid "Hop {number} is {address}, a private address behind the gateway{gateway}: a second router translates addresses."
+msgstr "{number}. atlama {address}, ağ geçidinin{gateway} arkasında özel bir adres: ikinci bir yönlendirici adresleri çeviriyor."
+
+msgid "A global IPv6 address exists but IPv6 does not reach the internet ({error})."
+msgstr "Genel bir IPv6 adresi var ama IPv6 internete ulaşmıyor ({error})."
+
+msgid "Local addresses: {error}"
+msgstr "Yerel adresler: {error}"
+
+msgid "Public address: {error}"
+msgstr "Genel adres: {error}"
+
+msgid "Classification: {error}"
+msgstr "Sınıflandırma: {error}"
+
+msgid " (port {port})"
+msgstr " (port {port})"
+
+msgid "no answer from the STUN server"
+msgstr "STUN sunucusundan yanıt gelmedi"
+
+msgid "Trace: {error}"
+msgstr "İzleme: {error}"
+
+msgid "IPv6: {error}"
+msgstr "IPv6: {error}"
+
+msgid "Provider: {error}"
+msgstr "Sağlayıcı: {error}"
+
+msgid "Provider: AS{asn} {owner}"
+msgstr "Sağlayıcı: AS{asn} {owner}"
+
+msgid "Only private IPv4 networks (10.x, 172.16-31.x, 192.168.x) can be scanned."
+msgstr "Yalnızca özel IPv4 ağları (10.x, 172.16-31.x, 192.168.x) taranabilir."
+
+msgid "Note"
+msgstr "Not"
+
+msgid "Local network scan: {network}"
+msgstr "Yerel ağ taraması: {network}"
+
+msgid "{devices} devices found, {scanned} addresses scanned in {seconds:.1f} s{cancelled}"
+msgstr "{devices} cihaz bulundu, {scanned} adres {seconds:.1f} sn içinde tarandı{cancelled}"
+
+msgid "The network has {count} addresses; at most {maximum} can be scanned."
+msgstr "Ağda {count} adres var; en fazla {maximum} adres taranabilir."
+
+msgid " (cancelled)"
+msgstr " (iptal edildi)"
+
+msgid "Not a valid network: {network}"
+msgstr "Geçerli bir ağ değil: {network}"
+
+msgid "yes"
+msgstr "evet"
+
+msgid "no"
+msgstr "hayır"
+
+msgid "{service} media"
+msgstr "{service} medya"
+
+msgid "Office apps recording"
+msgstr "Ofis uygulamaları kaydı"
+
+msgid "Office apps quick test"
+msgstr "Ofis uygulamaları hızlı testi"
+
+msgid "Service checks"
+msgstr "Hizmet denetimleri"
+
+msgid "still down at the end"
+msgstr "sonunda hâlâ çalışmıyor"
+
+msgid "{service} media relay (STUN)"
+msgstr "{service} medya aktarma sunucusu (STUN)"
+
+msgid "does not answer ping (normal for many routers); the path beyond it is fine"
+msgstr "ping yanıtlamıyor (birçok yönlendirici için normaldir); ötesindeki yol sorunsuz"
+
+msgid "DNS server"
+msgstr "DNS sunucusu"
+
+msgid "Network health report"
+msgstr "Ağ sağlığı raporu"
+
+msgid "problem"
+msgstr "sorun"
+
+msgid "warning"
+msgstr "uyarı"
+
+msgid "information"
+msgstr "bilgi"
+
+msgid "Each square is one ping."
+msgstr "Her kare bir ping demektir."
+
+msgid "No loss reached the server during this run. If the game still stutters, run the diagnosis while it happens: loss that comes in waves only shows up when it is measured at that moment."
+msgstr "Bu çalıştırmada sunucuya giden pakette kayıp olmadı. Oyun yine de takılıyorsa, takılma sırasında tanılamayı çalıştırın: dalgalar hâlinde gelen kayıp yalnızca o anda ölçülürse görünür."
+
+msgid "Compare with Detect server's game-stream figures: close to 64 bursts per second and no gaps over 40 ms means the game traffic itself arrived smoothly."
+msgstr "Sunucu algılama sayfasındaki oyun akışı değerleriyle karşılaştırın: saniyede 64'e yakın patlama ve 40 ms üzerinde boşluk olmaması, oyun trafiğinin kendisinin düzgün geldiği anlamına gelir."
+
+msgid "The loss starts at your router, so it is inside your home: try a cable instead of Wi-Fi, another cable or port, and restart the router."
+msgstr "Kayıp yönlendiricinizde başlıyor, yani evinizin içinde: Wi-Fi yerine kablo, başka bir kablo veya port deneyin ve yönlendiriciyi yeniden başlatın."
+
+msgid "Check whether another device is uploading or downloading heavily during the game."
+msgstr "Oyun sırasında başka bir cihazın yoğun yükleme veya indirme yapıp yapmadığını kontrol edin."
+
+msgid "Run the diagnosis again after each change to see whether the loss is gone."
+msgstr "Kaybın geçip geçmediğini görmek için her değişiklikten sonra tanılamayı yeniden çalıştırın."
+
+msgid "The loss starts inside your internet provider's network. Send this page and the raw files to the provider's support, with the times of the loss."
+msgstr "Kayıp internet sağlayıcınızın ağında başlıyor. Bu sayfayı ve ham dosyaları, kayıp zamanlarıyla birlikte sağlayıcının destek birimine gönderin."
+
+msgid "Repeat the diagnosis at a different time of day; loss only in the evening points to congestion."
+msgstr "Tanılamayı günün farklı bir saatinde tekrarlayın; yalnızca akşam görülen kayıp yoğunluğa işaret eder."
+
+msgid "The loss starts between your provider and Valve. Your provider can sometimes route around a bad transit network; send them this page."
+msgstr "Kayıp sağlayıcınız ile Valve arasında başlıyor. Sağlayıcınız bazen kötü bir geçiş ağını atlayacak yönlendirme yapabilir; bu sayfayı ona gönderin."
+
+msgid "A different Valve region may take another path: compare the relay scan and pick a region without loss in the game's matchmaking settings."
+msgstr "Farklı bir Valve bölgesi başka bir yol izleyebilir: aktarma sunucusu taramasını karşılaştırın ve oyunun eşleştirme ayarlarından kayıpsız bir bölge seçin."
+
+msgid "The loss appears only at Valve's relay, so there is nothing to fix at home or at your provider."
+msgstr "Kayıp yalnızca Valve'ın aktarma sunucusunda görülüyor; evde veya sağlayıcınızda düzeltilecek bir şey yok."
+
+msgid "Try another Valve region or play later; send this page to your provider only if other relays also lose packets."
+msgstr "Başka bir Valve bölgesi deneyin veya daha sonra oynayın; bu sayfayı yalnızca diğer aktarma sunucuları da paket kaybediyorsa sağlayıcınıza gönderin."
+
+msgid "Run the diagnosis for at least two minutes, while the problem is noticeable."
+msgstr "Tanılamayı sorun fark edilirken en az iki dakika çalıştırın."
+
+msgid "Use Detect server's game-stream figures: they measure the game traffic itself and do not depend on ping answers."
+msgstr "Sunucu algılama sayfasındaki oyun akışı değerlerini kullanın: oyun trafiğinin kendisini ölçerler ve ping yanıtlarına bağlı değildir."
+
+msgid "If the relay ignores ping, use the relay scan to compare other Valve relays."
+msgstr "Aktarma sunucusu ping yanıtlamıyorsa, diğer Valve aktarma sunucularını karşılaştırmak için aktarma sunucusu taramasını kullanın."
+
+msgid "Measured by Network Test Tool"
+msgstr "Network Test Tool ile ölçüldü"
+
+msgid "Game connection report"
+msgstr "Oyun bağlantısı raporu"
+
+msgid "Record again after any change to confirm the problem is gone."
+msgstr "Sorunun geçtiğini doğrulamak için her değişiklikten sonra yeniden kayıt yapın."
+
+msgid "bundled copy"
+msgstr "uygulamayla gelen kopya"
+
+msgid "Loss over time"
+msgstr "Zamana göre kayıp"
+
+msgid "same folder as this page"
+msgstr "bu sayfayla aynı klasör"
+
+msgid "Ping loss stands in for game-traffic loss: routers and servers may handle ping at a lower priority, so the two can differ."
+msgstr "Ping kaybı oyun trafiği kaybının yerine kullanılır: yönlendiriciler ve sunucular ping’i daha düşük öncelikle işleyebilir, bu yüzden ikisi farklı olabilir."
+
+msgid "{rounds} round(s) over {seconds} s, one ping per hop every {interval} s."
+msgstr "{seconds} sn boyunca {rounds} tur; her atlamaya {interval} sn’de bir ping."
+
+msgid "Detected game server"
+msgstr "Algılanan oyun sunucusu"
+
+msgid "Valve location"
+msgstr "Valve konumu"
+
+msgid "Server loss"
+msgstr "Sunucu kaybı"
+
+msgid "Server latency"
+msgstr "Sunucu gecikmesi"
+
+msgid "Game stream"
+msgstr "Oyun akışı"
+
+msgid "no game traffic was seen"
+msgstr "oyun trafiği görülmedi"
+
+msgid "Timeline"
+msgstr "Zaman çizelgesi"
+
+msgid " (game server)"
+msgstr " (oyun sunucusu)"
+
+msgid "Path to the server"
+msgstr "Sunucuya giden yol"
+
+msgid "What we know, what we don't"
+msgstr "Bildiklerimiz ve bilmediklerimiz"
+
+msgid "Next steps"
+msgstr "Sonraki adımlar"
+
+msgid "The connection was stable while recording. If problems come back, record a session while they happen; the times in the report make them easy to match."
+msgstr "Kayıt sırasında bağlantı kararlıydı. Sorunlar geri gelirse, olurken bir oturum kaydedin; rapordaki zamanlar eşleştirmeyi kolaylaştırır."
+
+msgid "For problems in one game only, use the Game connection page: it measures the path to the game server, which this monitor does not watch."
+msgstr "Yalnızca tek bir oyundaki sorunlar için Oyun bağlantısı sayfasını kullanın: bu izleyicinin görmediği oyun sunucusuna giden yolu ölçer."
+
+msgid "The router stopped answering: check the cable or Wi-Fi signal, the network adapter and the router's power; restart the router if it happens again."
+msgstr "Yönlendirici yanıt vermeyi bıraktı: kabloyu veya Wi-Fi sinyalini, ağ bağdaştırıcısını ve yönlendiricinin gücünü kontrol edin; tekrar olursa yönlendiriciyi yeniden başlatın."
+
+msgid "The router answered but the internet did not: the problem is at or beyond your provider. Send this page with the outage times to the provider's support."
+msgstr "Yönlendirici yanıt verdi ama internet vermedi: sorun sağlayıcınızda veya ötesinde. Bu sayfayı kesinti zamanlarıyla birlikte sağlayıcının destek birimine gönderin."
+
+msgid "Name lookups failed while the internet answered: try another DNS server (for example 1.1.1.1 or 8.8.8.8)."
+msgstr "İnternet yanıt verirken ad sorguları başarısız oldu: başka bir DNS sunucusu deneyin (örneğin 1.1.1.1 veya 8.8.8.8)."
+
+msgid "Some probes were lost without full outages. Record a longer session to see whether the loss repeats at certain times."
+msgstr "Tam kesinti olmadan bazı yoklamalar kayboldu. Kaybın belirli zamanlarda tekrar edip etmediğini görmek için daha uzun bir oturum kaydedin."
+
+msgid "{rounds} rounds over {minutes} min {seconds} s; an outage is counted after {probes} failed probe(s) in a row."
+msgstr "{minutes} dk {seconds} sn boyunca {rounds} tur; art arda {probes} başarısız yoklamadan sonra kesinti sayılır."
+
+msgid "{minutes} min {seconds} s"
+msgstr "{minutes} dk {seconds} sn"
+
+msgid "Recording started."
+msgstr "Kayıt başladı."
+
+msgid "still down when the recording ended"
+msgstr "kayıt bittiğinde hâlâ kapalıydı"
+
+msgid "Recording ended."
+msgstr "Kayıt bitti."
+
+msgid "Targets"
+msgstr "Hedefler"
+
+msgid "Game servers and other paths: the monitor probes the router, DNS and internet test hosts only."
+msgstr "Oyun sunucuları ve diğer yollar: izleyici yalnızca yönlendiriciyi, DNS’i ve internet test sunucularını yoklar."
+
+msgid "{loss}% loss · {avg} avg"
+msgstr "%{loss} kayıp · ort. {avg}"
+
+msgid "downloaded"
+msgstr "indirildi"
+
+msgid "Connection"
+msgstr "Bağlantı"
+
+msgid "Est. MOS"
+msgstr "Tah. MOS"
+
+msgid "Kind"
+msgstr "Tür"
+
+msgid "The MOS value is an estimate from network numbers only (simplified ITU-T G.107 E-model); codec, CPU load and audio devices also affect calls."
+msgstr "MOS değeri yalnızca ağ ölçümlerinden yapılan bir tahmindir (basitleştirilmiş ITU-T G.107 E-modeli); codec, işlemci yükü ve ses aygıtları da görüşmeleri etkiler."
+
+msgid "Real calls may use other relays and ports than the probed ones; the probes show the path quality at the time of the test only."
+msgstr "Gerçek görüşmeler yoklananlardan farklı aktarma sunucuları ve portlar kullanabilir; yoklamalar yalnızca test anındaki yol kalitesini gösterir."
+
+msgid "Nothing to fix from these measurements. If calls or apps still misbehave, record a session while the problem happens; the times in the report then match the problem."
+msgstr "Bu ölçümlere göre düzeltilecek bir şey yok. Görüşmeler veya uygulamalar yine de sorun çıkarırsa, sorun olurken bir oturum kaydedin; raporun zamanları sorunla eşleşir."
+
+msgid "Run the quick test again on another network (for example a phone hotspot) to compare."
+msgstr "Karşılaştırmak için hızlı testi başka bir ağda (örneğin telefon hotspot’u) yeniden çalıştırın."
+
+msgid "Test again after each change to confirm the problem is gone."
+msgstr "Sorunun geçtiğini doğrulamak için her değişiklikten sonra yeniden test edin."
+
+msgid "Measurements"
+msgstr "Ölçümler"
+
+msgid "answered"
+msgstr "yanıtlandı"
+
+msgid "Each square is {count} consecutive pings."
+msgstr "Her kare art arda {count} ping demektir."
+
+msgid "Raw data ({what}, local only): {names}"
+msgstr "Ham veri ({what}, yalnızca yerel): {names}"
+
+msgid "Computer: {name}"
+msgstr "Bilgisayar: {name}"
+
+msgid "Passive capture ({seconds} s): "
+msgstr "Pasif yakalama ({seconds} sn): "
+
+msgid "private network"
+msgstr "özel ağ"
+
+msgid "Routers often answer ping slowly or not at all because they handle it at low priority. Loss at one hop that does not continue to the later hops is not a problem; only loss that starts at a hop and persists to the server counts."
+msgstr "Yönlendiriciler ping’i düşük öncelikle işlediği için sık sık yavaş yanıtlar veya hiç yanıtlamaz. Sonraki atlamalara devam etmeyen tek bir atlamadaki kayıp sorun değildir; yalnızca bir atlamada başlayıp sunucuya kadar süren kayıp sayılır."
+
+msgid "Valve relay scan"
+msgstr "Valve aktarma sunucusu taraması"
+
+msgid "Layers: Local network = the router did not answer (cable, Wi-Fi, adapter or router); Internet provider = the router answered but the internet did not; DNS = the internet answered but name lookups failed."
+msgstr "Katmanlar: Yerel ağ = yönlendirici yanıt vermedi (kablo, Wi-Fi, bağdaştırıcı veya yönlendirici); İnternet sağlayıcısı = yönlendirici yanıt verdi ama internet vermedi; DNS = internet yanıt verdi ama ad sorguları başarısız oldu."
+
+msgid "How long the outage that was still running at the end lasted."
+msgstr "Sonunda hâlâ süren kesintinin ne kadar sürdüğü."
+
+msgid "Where inside the provider's network the outages happened: the monitor only sees that the router answered and the internet did not."
+msgstr "Kesintilerin sağlayıcının ağında nerede olduğu: izleyici yalnızca yönlendiricinin yanıt verdiğini ve internetin vermediğini görür."
+
+msgid " · {jitter} jitter"
+msgstr " · {jitter} jitter"
+
+msgid " (download failed: {error})"
+msgstr " (indirme başarısız: {error})"
+
+msgid "cached copy"
+msgstr "önbellekteki kopya"
+
+msgid "Wi-Fi network"
+msgstr "Wi-Fi ağı"
+
+msgid "Default gateway"
+msgstr "Varsayılan ağ geçidi"
+
+msgid "not measurable"
+msgstr "ölçülemiyor"
+
+msgid "Proxy"
+msgstr "Proxy"
+
+msgid "Microsoft 365 address list"
+msgstr "Microsoft 365 adres listesi"
+
+msgid "Recorded"
+msgstr "Kaydedilen"
+
+msgid "through the VPN"
+msgstr "VPN üzerinden"
+
+msgid "through the proxy"
+msgstr "proxy üzerinden"
+
+msgid "Optimize endpoint"
+msgstr "Optimize uç noktası"
+
+msgid "Wi-Fi details hidden by the Windows Location permission: network name (SSID), access point (BSSID), link rates and nearby networks. Roaming and channel congestion could not be checked."
+msgstr "Wi-Fi ayrıntıları Windows Konum izni nedeniyle gizli: ağ adı (SSID), erişim noktası (BSSID), bağlantı hızları ve yakındaki ağlar. Dolaşım ve kanal yoğunluğu denetlenemedi."
+
+msgid "Your own SharePoint and OneDrive sites: not tested (no tenant name given)."
+msgstr "Kendi SharePoint ve OneDrive siteleriniz: test edilmedi (kiracı adı verilmedi)."
+
+msgid "{rounds} rounds over {minutes} min {seconds} s, one probe per target every {interval} s; service checks every {checks} s."
+msgstr "{minutes} dk {seconds} sn boyunca {rounds} tur, her hedefe {interval} sn’de bir yoklama; hizmet denetimleri {checks} sn’de bir."
+
+msgid "{probes} probes per target, one every {interval} s, plus one pass of the service checks."
+msgstr "Hedef başına {probes} yoklama, her {interval} sn’de bir, ayrıca hizmet denetimlerinin bir turu."
+
+msgid "Loss and Wi-Fi events"
+msgstr "Kayıp ve Wi-Fi olayları"
+
+msgid "Router and internet: ICMP echo. Media relays: STUN Binding Requests over UDP, the way Teams checks its media path. Est. MOS is a 1-4.5 call-quality estimate."
+msgstr "Yönlendirici ve internet: ICMP yankı. Medya aktarma sunucuları: Teams’in medya yolunu denetlediği gibi UDP üzerinden STUN Binding istekleri. Tah. MOS, 1-4,5 aralığında bir görüşme kalitesi tahminidir."
+
+msgid "{lost}/{sent} lost"
+msgstr "{lost}/{sent} kayıp"
+
+msgid "Hover a square for its time."
+msgstr "Zamanını görmek için bir kareyle üzerine gelin."
+
+msgid "all answered"
+msgstr "hepsi yanıtlandı"
+
+msgid "some lost"
+msgstr "bazıları kayıp"
+
+msgid "all lost"
+msgstr "hepsi kayıp"
+
+msgid " (Valve relay {pop} · {desc})"
+msgstr " (Valve aktarma sunucusu {pop} · {desc})"
+
+msgid "Result · {zone}"
+msgstr "Sonuç · {zone}"
+
+msgid "none seen"
+msgstr "hiçbiri görülmedi"
+
+msgid "game traffic went to {address}"
+msgstr "oyun trafiği {address} adresine gitti"
+
+msgid "not in the ASN database"
+msgstr "ASN veritabanında yok"
+
+msgid " · current"
+msgstr " · geçerli"
+
+msgid "One address per Valve location, pinged in parallel. A relay that ignores ping shows 100% loss without being down."
+msgstr "Her Valve konumu için bir adres, paralel olarak ping’lendi. Ping’i yok sayan bir aktarma sunucusu çalışıyor olsa da %100 kayıp gösterir."
+
+msgid "Session: {label}"
+msgstr "Oturum: {label}"
+
+msgid "Rounds"
+msgstr "Turlar"
+
+msgid "Internet loss"
+msgstr "İnternet kaybı"
+
+msgid "Internet jitter"
+msgstr "İnternet jitter"
+
+msgid "Router loss"
+msgstr "Yönlendirici kaybı"
+
+msgid "down for {seconds} s"
+msgstr "{seconds} sn kapalıydı"
+
+msgid "Downtime"
+msgstr "Kesinti süresi"
+
+msgid "Band · channel"
+msgstr "Bant · kanal"
+
+msgid "changed during the recording"
+msgstr "kayıt sırasında değişti"
+
+msgid "configured"
+msgstr "yapılandırılmış"
+
+msgid "; the router figures cover the current gateway only."
+msgstr "; yönlendirici değerleri yalnızca geçerli ağ geçidini kapsar."
+
+msgid "Tenant: {tenant}"
+msgstr "Kiracı: {tenant}"
+
+msgid "A loss burst is linked to a Wi-Fi event or a weak signal within 5 seconds of it."
+msgstr "Bir kayıp patlaması, 5 saniye içindeki bir Wi-Fi olayına veya zayıf sinyale bağlanır."
+
+msgid "An outage is two or more lost probes in a row."
+msgstr "Kesinti, art arda iki veya daha fazla kayıp yoklamadır."
+
+msgid "Each check is one name lookup, TCP connect, TLS handshake, HTTPS request or STUN request; no sign-in and no user data. In a recording, a check that failed at least once shows its last failure."
+msgstr "Her denetim bir ad sorgusu, TCP bağlantısı, TLS el sıkışması, HTTPS isteği veya STUN isteğidir; oturum açma ve kullanıcı verisi yoktur. Kayıtta, en az bir kez başarısız olan denetim son hatasını gösterir."
+
+msgid "live log: {name} (in the app's office-logs folder)"
+msgstr "canlı günlük: {name} (uygulamanın office-logs klasöründe)"
+
+msgid "No events."
+msgstr "Olay yok."
+
+msgid "The game exchanged packets with {ip}:{port}{where} during a {seconds} s passive capture."
+msgstr "Oyun, {seconds} sn’lik pasif yakalama sırasında {ip}:{port}{where} ile paket alışverişi yaptı."
+
+msgid "Game stream from the server: {bursts} bursts/s (expected {expected}), longest gap {gap}, {count} gap(s) over {late} ms."
+msgstr "Sunucudan oyun akışı: {bursts} patlama/sn (beklenen {expected}), en uzun boşluk {gap}, {late} ms üzerinde {count} boşluk."
+
+msgid "Home network: your router ({address}) lost {lost} of {sent} pings ({percent}%)."
+msgstr "Ev ağı: yönlendiriciniz ({address}) {sent} ping’in {lost} tanesini kaybetti (%{percent})."
+
+msgid "Your provider's routers that answer ping ({count}) lost at most {worst}% of pings."
+msgstr "Sağlayıcınızın ping yanıtlayan yönlendiricileri ({count}) ping’lerin en fazla %{worst} kadarını kaybetti."
+
+msgid "The server ({address}) lost {lost} of {sent} pings ({percent}%), average {avg}."
+msgstr "Sunucu ({address}) {sent} ping’in {lost} tanesini kaybetti (%{percent}), ortalama {avg}."
+
+msgid "Owner of {addresses}: not found in the ASN database, so it is not verified which network it belongs to."
+msgstr "{addresses} sahibi: ASN veritabanında bulunamadı, bu yüzden hangi ağa ait olduğu doğrulanmadı."
+
+msgid "{addresses} answered the traceroute but not ping, so their loss cannot be measured."
+msgstr "{addresses} traceroute’a yanıt verdi ama ping’e vermedi, bu yüzden kayıpları ölçülemez."
+
+msgid "{count} hop(s) answered neither the traceroute nor ping."
+msgstr "{count} atlama ne traceroute’a ne de ping’e yanıt verdi."
+
+msgid "{avg} avg, {jitter} jitter"
+msgstr "ort. {avg}, {jitter} jitter"
+
+msgid "{bursts}/{expected} bursts/s, max gap {gap}"
+msgstr "{bursts}/{expected} patlama/sn, en büyük boşluk {gap}"
+
+msgid ", not the diagnosed target {target}"
+msgstr ", tanılanan hedef {target} değil"
+
+msgid "unknown owner"
+msgstr "bilinmeyen sahip"
+
+msgid "{label} (comparison)"
+msgstr "{label} (karşılaştırma)"
+
+msgid "Relay"
+msgstr "Aktarma sunucusu"
+
+msgid "{name} {state} (layer: {layer})."
+msgstr "{name} {state} (katman: {layer})."
+
+msgid "No outages in {rounds} rounds."
+msgstr "{rounds} turda kesinti olmadı."
+
+msgid "{name} ({address}): {lost} of {probes} probes lost ({percent}%), {outages} outage(s)."
+msgstr "{name} ({address}): {probes} yoklamanın {lost} tanesi kayıp (%{percent}), {outages} kesinti."
+
+msgid "No findings: nothing was measured that the rules could judge."
+msgstr "Bulgu yok: kuralların değerlendirebileceği bir şey ölçülmedi."
+
+msgid "hidden by Windows (Location permission)"
+msgstr "Windows tarafından gizlendi (Konum izni)"
+
+msgid "changed during the recording: "
+msgstr "kayıt sırasında değişti: "
+
+msgid "{service} call quality"
+msgstr "{service} görüşme kalitesi"
+
+msgid "no answer from the relay"
+msgstr "aktarma sunucusundan yanıt yok"
+
+msgid "{minutes} min {seconds} s · {rounds} rounds"
+msgstr "{minutes} dk {seconds} sn · {rounds} tur"
+
+msgid "The default gateway changed during the recording"
+msgstr "Varsayılan ağ geçidi kayıt sırasında değişti"
+
+msgid "{count} service check(s) ran, {failed} failed."
+msgstr "{count} hizmet denetimi çalıştı, {failed} tanesi başarısız."
+
+msgid "No loss bursts were recorded."
+msgstr "Kayıp patlaması kaydedilmedi."
+
+msgid "Likely layer"
+msgstr "Olası katman"
+
+msgid "Verified"
+msgstr "Doğrulandı"
+
+msgid "Whether the diagnosed target {target} carries the game: the capture saw {ip} instead."
+msgstr "Tanılanan hedefin {target} oyunu taşıyıp taşımadığı: yakalama bunun yerine {ip} adresini gördü."
+
+msgid "{address} (not the diagnosed target)"
+msgstr "{address} (tanılanan hedef değil)"
+
+msgid ", inbound {bursts} bursts/s, longest gap {gap}"
+msgstr ", gelen {bursts} patlama/sn, en uzun boşluk {gap}"
+
+msgid "… and {count} more event(s) in the JSON file."
+msgstr "… ve JSON dosyasında {count} olay daha."
+
+msgid "Server {address}"
+msgstr "Sunucu {address}"
+
+msgid "Router {address}"
+msgstr "Yönlendirici {address}"
+
+msgid "Hop {index} {address}"
+msgstr "Atlama {index} {address}"
+
+msgid "{rounds} · every {interval} s"
+msgstr "{rounds} · her {interval} sn"
+
+msgid "uncertain"
+msgstr "belirsiz"
+
+msgid " from {day}"
+msgstr " ({day} tarihli)"
+
+msgid "{band} · channel {channel}"
+msgstr "{band} · kanal {channel}"
+
+msgid "{level} ({count} on the same channel)"
+msgstr "{level} (aynı kanalda {count})"
+
+msgid "Router ({address}): {lost} of {sent} pings lost; the router {note}."
+msgstr "Yönlendirici ({address}): {sent} ping’in {lost} tanesi kayıp; yönlendirici {note}."
+
+msgid "{service} media relay:{lost} of {sent} STUN probes on UDP {port} lost."
+msgstr "{service} medya aktarma sunucusu: UDP {port} üzerinde {sent} STUN yoklamasının {lost} tanesi kayıp."
+
+msgid "{service} {name}: not verifiable, no public server is known to answer this probe."
+msgstr "{service} {name}: doğrulanamıyor, bu yoklamaya yanıt verdiği bilinen genel bir sunucu yok."
+
+msgid "{service} call quality: no media relay to probe."
+msgstr "{service} görüşme kalitesi: yoklanacak medya aktarma sunucusu yok."
+
+msgid "{lost}/{sent} (no ping reply)"
+msgstr "{lost}/{sent} (ping yanıtı yok)"
+
+msgid "{name} ({address}): {lost} of {sent} pings lost ({percent}%)."
+msgstr "{name} ({address}): {sent} ping’in {lost} tanesi kayıp (%{percent})."
+
+msgid "{name}: not measured."
+msgstr "{name}: ölçülmedi."
+
+msgid "silent"
+msgstr "sessiz"
+
+msgid "does not answer ping"
+msgstr "ping yanıtlamıyor"
+
+msgid "              NETWORK DIAGNOSTIC REPORT           "
+msgstr "               AĞ TANILAMA RAPORU                 "
+
+msgid "1. NETWORK STATUS"
+msgstr "1. AĞ DURUMU"
+
+msgid "Network Interfaces:"
+msgstr "Ağ bağdaştırıcıları:"
+
+msgid "2. ARP TABLE (First 10 entries)"
+msgstr "2. ARP TABLOSU (İlk 10 kayıt)"
+
+msgid "End of Report"
+msgstr "Rapor sonu"
+
+msgid "Detected Issues:"
+msgstr "Algılanan sorunlar:"
+
+msgid "No issues detected."
+msgstr "Sorun algılanmadı."
+
+msgid "IP Address"
+msgstr "IP adresi"
+
+msgid "MAC Address"
+msgstr "MAC adresi"
+
+msgid "Date/Time: {value}"
+msgstr "Tarih/saat: {value}"
+
+msgid "Hostname:  {value}"
+msgstr "Ana bilgisayar adı: {value}"
+
+msgid "OS:        {value}"
+msgstr "İşletim sistemi: {value}"
+
+msgid "Overall Status: {status}"
+msgstr "Genel durum: {status}"
+
+msgid "Gateway: {value}"
+msgstr "Ağ geçidi: {value}"
+
+msgid "DNS:     {value}"
+msgstr "DNS: {value}"
+
+msgid "Total Active Connections: {count}"
+msgstr "Toplam etkin bağlantı: {count}"
+
+msgid "Network information could not be collected: {error}"
+msgstr "Ağ bilgileri toplanamadı: {error}"
+
+msgid "... and {count} more entries."
+msgstr "... ve {count} kayıt daha."
+
+msgid "  Name: {value}"
+msgstr "  Ad: {value}"
+
+msgid "  IP:   {value}"
+msgstr "  IP: {value}"
+
+msgid "  MAC:  {value}"
+msgstr "  MAC: {value}"
+
+msgid "  Status: {value}"
+msgstr "  Durum: {value}"
+
+msgid "    Solution: {solution}"
+msgstr "    Çözüm: {solution}"
+
+msgid "Could not read the version number."
+msgstr "Sürüm numarası okunamadı."
+
+msgid "The answer was too large."
+msgstr "Yanıt çok büyüktü."
+
+msgid "Unexpected answer from the server."
+msgstr "Sunucudan beklenmeyen yanıt geldi."
+
+msgid "No release was found (HTTP 404)."
+msgstr "Sürüm bulunamadı (HTTP 404)."
+
+msgid "The server refused the request (HTTP 403, rate limit?)."
+msgstr "Sunucu isteği reddetti (HTTP 403, istek sınırı mı?)."
+
+msgid "HTTP error {code}."
+msgstr "HTTP hatası {code}."
+
+msgid "No system DNS server was found."
+msgstr "Sistem DNS sunucusu bulunamadı."
+
+msgid "No system DNS server answered."
+msgstr "Hiçbir sistem DNS sunucusu yanıt vermedi."
+
+msgid "  Time: {value}"
+msgstr "  Zaman: {value}"
+
+msgid "  Public IP: {value}"
+msgstr "  Genel IP: {value}"
+
+msgid "  Provider: {value}"
+msgstr "  Sağlayıcı: {value}"
+
+msgid "  VPN adapters: {value}"
+msgstr "  VPN bağdaştırıcıları: {value}"
+
+msgid "  Latency: {avg} (min {min}, max {max})"
+msgstr "  Gecikme: {avg} (en az {min}, en çok {max})"
+
+msgid "  Packet loss: {value}"
+msgstr "  Paket kaybı: {value}"
+
+msgid "  Jitter: {value}"
+msgstr "  Jitter: {value}"
+
+msgid "Public address: not found."
+msgstr "Genel adres: bulunamadı."
+
+msgid "  DNS: {value}"
+msgstr "  DNS: {value}"
+
+msgid "Verdict: {verdict}"
+msgstr "Sonuç: {verdict}"
+
+msgid "Latency change: {value}"
+msgstr "Gecikme değişimi: {value}"
+
+msgid "Packet loss change: {value}"
+msgstr "Paket kaybı değişimi: {value}"
+
+msgid "Jitter change: {value}"
+msgstr "Jitter değişimi: {value}"
+
+msgid "DNS change: {value}"
+msgstr "DNS değişimi: {value}"
+
+msgid "Public address changed: {value}"
+msgstr "Genel adres değişti: {value}"
+
+msgid "Provider changed: {value}"
+msgstr "Sağlayıcı değişti: {value}"
+
+msgid "VPN comparison: summary unavailable ({error})"
+msgstr "VPN karşılaştırması: özet kullanılamıyor ({error})"
+
+msgid "  not measured"
+msgstr "  ölçülmedi"
+
+msgid "percentage points"
+msgstr "yüzde puanı"
+
+msgid "VPN adapters: {error}"
+msgstr "VPN bağdaştırıcıları: {error}"
+
+msgid "Latency: no ping reply from {target}."
+msgstr "Gecikme: {target} adresinden ping yanıtı gelmedi."
+
+msgid "Latency: {error}"
+msgstr "Gecikme: {error}"
+
+msgid "DNS: {error}"
+msgstr "DNS: {error}"
+
+msgid "Note ({label}): {note}"
+msgstr "Not ({label}): {note}"

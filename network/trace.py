@@ -6,6 +6,7 @@ import logging
 import socket
 import threading
 
+from utils.i18n import _
 from utils.paths import NO_WINDOW, command_env, decode_output
 
 
@@ -113,7 +114,7 @@ class TraceRoute:
 
         except FileNotFoundError:
             logging.error("Trace route failed: command not found")
-            callback({"error": "Traceroute command not found."})
+            callback({"error": _("Traceroute command not found.")})
         except Exception as e:
             logging.error(f"Trace route failed: {e}")
             callback({"error": str(e)})
@@ -159,7 +160,7 @@ class TraceRoute:
                     "time": "*",
                     "ms": None,
                     # An address here is a router reporting the destination as unreachable
-                    "ip": f"Unreachable (reported by {ip})" if ip else "Request timed out",
+                    "ip": _("Unreachable (reported by {ip})").format(ip=ip) if ip else _("Request timed out"),
                     "status": "timeout"
                 }
 

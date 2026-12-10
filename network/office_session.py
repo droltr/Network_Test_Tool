@@ -37,6 +37,7 @@ from network import office_quality as oq
 from network import office_services as svc
 from network import wifi as wifi_mod
 from network.office_services import _cancelled
+from utils.i18n import _, N_
 from utils.paths import state_dir
 
 INTERNET_HOSTS = ("1.1.1.1", "8.8.8.8")
@@ -56,7 +57,7 @@ MIN_SERVICE_CHECK_S = 10.0
 STOP_POLL = 0.1
 WINDOWS_IF_TYPE_ETHERNET = 6
 WINDOWS_IF_TYPE_WIFI = 71
-TARGET_NAMES = {"gateway": "Router", "internet": "Internet"}
+TARGET_NAMES = {"gateway": N_("Router"), "internet": N_("Internet")}
 _CURRENT = object()              # default for _probe_jobs: probe self.gateway; None means "no gateway"
 
 
@@ -82,7 +83,7 @@ def _safe(errors, what, func, *args, default=None, **kwargs):
         return func(*args, **kwargs)
     except Exception as e:  # noqa: BLE001 (the contract is to never raise)
         logging.debug(f"office {what} failed: {e}")
-        errors.append(f"{what} failed: {e}")
+        errors.append(_("{what} failed: {error}").format(what=_(what), error=e))
         return default
 
 
@@ -98,8 +99,8 @@ def _sleep_until(deadline, cancel=None):
 def target_label(target):
     """'gateway' -> 'Router', 'media:teams' -> 'Teams media relay'."""
     if target.startswith("media:"):
-        return f"{oq.SERVICE_LABELS.get(target[6:], target[6:])} media relay"
-    return TARGET_NAMES.get(target, target)
+        return _("{service} media relay").format(service=oq.SERVICE_LABELS.get(target[6:], target[6:]))
+    return _(TARGET_NAMES.get(target, target))
 
 
 def default_gateway():
@@ -288,9 +289,9 @@ def _diagnose(snapshot, errors):
         return findings, oq.localize(snapshot, findings)
     except Exception as e:  # noqa: BLE001
         logging.exception("office diagnosis failed")
-        errors.append(f"Diagnosis failed: {e}")
-        return [], {"layer": "inconclusive", "headline": oq.LAYER_LABELS["inconclusive"],
-                    "text": "The diagnosis could not run.", "tone": "neutral", "finding_ids": []}
+        errors.append(_("Diagnosis failed: {error}").format(error=e))
+        return [], {"layer": "inconclusive", "headline": _(oq.LAYER_LABELS["inconclusive"]),
+                    "text": _("The diagnosis could not run."), "tone": "neutral", "finding_ids": []}
 
 
 # ---------------------------------------------------------------------------- Microsoft 365 address list
@@ -336,36 +337,36 @@ def quick_test(tenant=None, probes=20, interval=0.5, cancel=None, progress=None,
     count = max(1, int(probes or 1))
     interval = max(MIN_QUICK_INTERVAL, float(interval or MIN_QUICK_INTERVAL))
     tenant = svc.normalize_tenant(tenant) if tenant else None
-    _notify(progress, "Reading the Wi-Fi and connection type", 0)
+    _notify(progress, _("Reading the Wi-Fi and connection type"), 0)
 
     if services is None:
         services = _load_services(errors)
     media = media_targets(services)
-    status, nearby, congestion = _safe(errors, "Wi-Fi status", read_wifi, default=(None, [], None))
-    route = _safe(errors, "Route lookup", svc.route_interface, INTERNET_HOSTS[0], default={}) or {}
+    status, nearby, congestion = _safe(errors, N_("Wi-Fi status"), read_wifi, default=(None, [], None))
+    route = _safe(errors, N_("Route lookup"), svc.route_interface, INTERNET_HOSTS[0], default={}) or {}
     connection = detect_connection(status or {}, route)
     gateway = default_gateway()
     if not gateway:
-        errors.append("No default gateway found; the router was not measured.")
+        errors.append(_("No default gateway found; the router was not measured."))
     servers = dns_servers()
     server = servers[0] if servers else None
 
     m365 = {}
     parts = {}
     if gateway:
-        parts["gateway"] = ("Pinging the router", icmp_series, (gateway, count, interval, cancel))
-    parts["internet"] = ("Pinging the internet", _internet_series, (count, interval, cancel))
-    parts["dns"] = ("Timing name lookups", dns_timing, (DNS_TEST_HOST, server))
-    parts["health"] = ("Running the network health scan", _health_scan, ())
-    parts["services"] = ("Checking Microsoft 365, Teams and Zoom", _quick_services, (services, tenant, cancel, m365))
-    parts["proxy"] = ("Reading the proxy settings", svc.proxy_settings, ())
+        parts["gateway"] = (_("Pinging the router"), icmp_series, (gateway, count, interval, cancel))
+    parts["internet"] = (_("Pinging the internet"), _internet_series, (count, interval, cancel))
+    parts["dns"] = (_("Timing name lookups"), dns_timing, (DNS_TEST_HOST, server))
+    parts["health"] = (_("Running the network health scan"), _health_scan, ())
+    parts["services"] = (_("Checking Microsoft 365, Teams and Zoom"), _quick_services, (services, tenant, cancel, m365))
+    parts["proxy"] = (_("Reading the proxy settings"), svc.proxy_settings, ())
     for sid, target in media.items():
-        parts[f"media:{sid}"] = (f"Probing the {oq.SERVICE_LABELS.get(sid, sid)} media relay", media_series,
+        parts[f"media:{sid}"] = (_("Probing the {service} media relay").format(service=oq.SERVICE_LABELS.get(sid, sid)), media_series,
                                  (target["host"], target["port"], count, interval, cancel))
     total = len(parts) + 1
     done = [1]
     lock = threading.Lock()
-    _notify(progress, "Measuring", int(100 / total))
+    _notify(progress, _("Measuring"), int(100 / total))
 
     def run(name, stage, func, args):
         with lock:
@@ -398,7 +399,7 @@ def quick_test(tenant=None, probes=20, interval=0.5, cancel=None, progress=None,
     # Abandoned workers may still append to the shared list: report from a copy taken here.
     final_errors = list(errors)
     if cancelled:
-        final_errors.append("Cancelled by the user; parts that had not finished are missing.")
+        final_errors.append(_("Cancelled by the user; parts that had not finished are missing."))
 
     internet = results.get("internet")
     snapshot = {"time": started, "connection": connection, "wifi": status, "congestion": congestion,
@@ -525,7 +526,7 @@ class OfficeSession:
                 if check is not None and check is not current:
                     check.join(timeout=max(0.0, deadline - time.monotonic()))
                 if any(t is not None and t is not current and t.is_alive() for t in (thread, check)):
-                    self.errors.append("A recording worker did not stop in time; the report contains collected data.")
+                    self.errors.append(_("A recording worker did not stop in time; the report contains collected data."))
                     logging.warning(self.errors[-1])
                 self._finish(datetime.now())     # closes the logs
                 self._report = self.report()
@@ -576,7 +577,7 @@ class OfficeSession:
                     self._poll_gateway(datetime.now())
         except Exception as e:  # noqa: BLE001 (the recording ends but the report still works)
             logging.exception("office session loop failed")
-            self.errors.append(f"Recording stopped by an error: {e}")
+            self.errors.append(_("Recording stopped by an error: {error}").format(error=e))
         finally:
             if pool is not None:
                 pool.shutdown(wait=False, cancel_futures=True)
@@ -586,13 +587,13 @@ class OfficeSession:
         if self.services is None:
             self.services = _load_services(self.errors)
         status = wifi_mod.wifi_status()
-        self.route = _safe(self.errors, "Route lookup", svc.route_interface, INTERNET_HOSTS[0], default={}) or {}
+        self.route = _safe(self.errors, N_("Route lookup"), svc.route_interface, INTERNET_HOSTS[0], default={}) or {}
         self.connection = detect_connection(status, self.route)
         self.wifi = status
         self.gateway = default_gateway()
         self._next_gateway_poll = time.monotonic() + GATEWAY_POLL_S
         if not self.gateway:
-            self.errors.append("No default gateway found; the router is not probed.")
+            self.errors.append(_("No default gateway found; the router is not probed."))
         servers = dns_servers()
         self.dns_server = servers[0] if servers else None
         self.internet_host = pick_internet_host()
@@ -721,8 +722,8 @@ class OfficeSession:
                     outage["end"] = now
                     outage["duration_s"] = round((now - outage["start"]).total_seconds(), 1)
                     self.outages.append(outage)
-                    self._event(now, "restore", f"{target_label(target)} answers again after "
-                                                f"{outage['duration_s']:g} s", outage["layer"],
+                    self._event(now, "restore", _("{target} answers again after {seconds:g} s").format(
+                                    target=target_label(target), seconds=outage['duration_s']), outage["layer"],
                                 {"target": target, "duration_s": outage["duration_s"]})
                 continue
             self._streak[target] = self._streak.get(target, 0) + 1
@@ -732,7 +733,8 @@ class OfficeSession:
                 start = self._first_fail[target]
                 self._open[target] = {"target": target, "name": target_label(target), "layer": layer,
                                       "start": start, "end": None, "duration_s": None, "ongoing": False}
-                self._event(start, "outage", f"{target_label(target)} stopped answering", layer, {"target": target})
+                self._event(start, "outage", _("{target} stopped answering").format(target=target_label(target)), layer,
+                            {"target": target})
 
     def _close_gateway_outage(self, now):
         """The old gateway is no longer the default gateway: end its open outage and start counting anew."""
@@ -780,7 +782,8 @@ class OfficeSession:
                 if self._stop.is_set() or not gateway or gateway == self.gateway:
                     return
                 if self.gateway:
-                    self._event(now, "gateway_change", f"Default gateway changed from {self.gateway} to {gateway}",
+                    self._event(now, "gateway_change", _("Default gateway changed from {old} to {new}").format(
+                        old=self.gateway, new=gateway),
                                 "local", {"old": self.gateway, "new": gateway})
                     self._close_gateway_outage(now)
                 self.gateway = gateway
@@ -796,12 +799,12 @@ class OfficeSession:
             info, sets = _m365_list(self._stop)
             if info is not None:
                 self.m365_endpoints, self._m365_sets, self._m365_done = info, sets, True
-        results = _safe(errors, "Service checks", svc.run_checks, self.services, self.tenant, self._stop,
+        results = _safe(errors, N_("Service checks"), svc.run_checks, self.services, self.tenant, self._stop,
                         endpoint_sets=self._m365_sets, default=[]) or []
-        dns = _safe(errors, "DNS timing", dns_timing, DNS_TEST_HOST, self.dns_server)
+        dns = _safe(errors, N_("DNS timing"), dns_timing, DNS_TEST_HOST, self.dns_server)
         first = self.check_passes == 0
-        health = _safe(errors, "Health scan", _health_scan) if first else None
-        proxy = _safe(errors, "Proxy settings", svc.proxy_settings) if first else None
+        health = _safe(errors, N_("Health scan"), _health_scan) if first else None
+        proxy = _safe(errors, N_("Proxy settings"), svc.proxy_settings) if first else None
         wifi = _safe(errors, "Wi-Fi status", read_wifi, default=None)
         ended = now + timedelta(seconds=max(0.0, time.monotonic() - started))
         self._refresh_gateway(ended)         # fallback; the probe loop normally notices first
@@ -824,10 +827,10 @@ class OfficeSession:
                 if len(self.dns_results) > MAX_DNS_RESULTS:
                     del self.dns_results[:len(self.dns_results) - MAX_DNS_RESULTS]
                 if dns.get("ok") is False and (previous is None or previous.get("ok") is not False):
-                    self._event(now, "dns_failed", f"Name lookup of {dns.get('host')} failed",
+                    self._event(now, "dns_failed", _("Name lookup of {host} failed").format(host=dns.get('host')),
                                 "local" if oq._is_private(dns.get("server")) else "isp", {"error": dns.get("error")})
                 elif dns.get("ok") and previous is not None and previous.get("ok") is False:
-                    self._event(now, "dns_restored", "Name lookups work again", "local", {})
+                    self._event(now, "dns_restored", _("Name lookups work again"), "local", {})
             internet_down = "internet" in self._open
             for result in results:
                 self._merge_check(now, result, internet_down, ended=ended)
@@ -853,12 +856,14 @@ class OfficeSession:
                 layer = ("isp" if internet_down else
                          "corporate" if result.get("kind") in ("tls", "https") and "certif" in error.lower()
                          else "service")
-                self._event(now, "service_failed", f"{what} failed ({result.get('name')})"
+                self._event(now, "service_failed",
+                            _("{what} failed ({name})").format(what=what, name=result.get('name'))
                             + (f": {error}" if error else ""), layer,
                             {"service_id": result.get("service_id"), "check_id": result.get("check_id"),
                              "host": result.get("host"), "port": result.get("port"), "error": error})
         elif previous is not None and previous.get("ok") is False:
-            self._event(now, "service_restored", f"{what} works again ({result.get('name')})", "service",
+            self._event(now, "service_restored",
+                        _("{what} works again ({name})").format(what=what, name=result.get('name')), "service",
                         {"service_id": result.get("service_id"), "check_id": result.get("check_id")})
 
     # ---------------------------------------------------------------- report
@@ -889,7 +894,7 @@ class OfficeSession:
             if state["failed"]:
                 result = {**state["failure"], "details": dict(state["failure"].get("details") or {})}
                 if state["runs"] > 1:
-                    note = f"failed in {state['failed']} of {state['runs']} checks"
+                    note = _("failed in {failed} of {runs} checks").format(failed=state['failed'], runs=state['runs'])
                     result["error"] = f"{result.get('error')} ({note})" if result.get("error") else note
                 result["failed_runs"], result["runs"] = state["failed"], state["runs"]
                 merged.append(result)
@@ -986,7 +991,7 @@ class OfficeSession:
         try:
             correlations = oq.correlate(snapshot["wifi_events"], timeline)
         except Exception as e:  # noqa: BLE001
-            errors.append(f"Correlation failed: {e}")
+            errors.append(_("Correlation failed: {error}").format(error=e))
             correlations = []
         end = self.ended or datetime.now()
         start = self.started or end
@@ -1087,29 +1092,29 @@ def _fmt_ms(value):
 
 def _series_row(name, series):
     if not series or not series.get("sent"):
-        return f"| {name} | — | not measured | — | — | — | — |"
+        return _("| {name} | — | not measured | — | — | — | — |").format(name=name)
     mos = oq.series_mos(series)
     return (f"| {name} | {series.get('address') or '—'} | {series.get('loss_pct', 0):.1f}% "
             f"({series.get('lost', 0)}/{series.get('sent', 0)}) | {_fmt_ms(series.get('avg_ms'))} | "
             f"{_fmt_ms(series.get('jitter_ms'))} | {_fmt_ms(series.get('p95_ms'))} | "
-            f"{f'{mos:.2f} ({oq.mos_label(mos)})' if mos is not None else '—'} |")
+            f"{f'{mos:.2f} ({_(oq.mos_label(mos))})' if mos is not None else '—'} |")
 
 
 def wifi_text(wifi, connection=None):
     """One-line description of a Wi-Fi status for reports."""
     if not wifi:
-        return "not read"
+        return _("not read")
     if not wifi.get("connected"):
-        return wifi.get("message") or wifi.get("reason") or "not connected"
-    parts = [f"'{wifi['ssid']}'" if wifi.get("ssid") else "network name hidden"]
+        return wifi.get("message") or wifi.get("reason") or _("not connected")
+    parts = [f"'{wifi['ssid']}'" if wifi.get("ssid") else _("network name hidden")]
     if wifi.get("rssi_dbm") is not None:
         parts.append(f"{wifi['rssi_dbm']} dBm" + (f" ({wifi['signal_percent']}%)"
                                                    if wifi.get("signal_percent") is not None else ""))
     if wifi.get("band"):
-        parts.append(wifi["band"] + (f" channel {wifi['channel']}" if wifi.get("channel") else ""))
+        parts.append(wifi["band"] + (_(" channel {channel}").format(channel=wifi['channel']) if wifi.get("channel") else ""))
     rates = [r for r in (wifi.get("rx_rate_mbps"), wifi.get("tx_rate_mbps")) if r is not None]
     if rates:
-        parts.append(f"link {wifi.get('rx_rate_mbps') or '—'}/{wifi.get('tx_rate_mbps') or '—'} Mbps")
+        parts.append(_("link {rx}/{tx} Mbps").format(rx=wifi.get('rx_rate_mbps') or '—', tx=wifi.get('tx_rate_mbps') or '—'))
     if wifi.get("radio_type"):
         parts.append(wifi["radio_type"])
     return ", ".join(parts)
@@ -1123,93 +1128,107 @@ def report_markdown(report):
     snap = r.get("snapshot") or {}
     verdict = r.get("verdict") or {}
     session = r.get("kind") == "session"
-    title = f"Office apps {'recording' if session else 'quick test'}" + (f": {r['label']}" if r.get("label") else "")
-    connection = {"wifi": "Wi-Fi", "ethernet": "Ethernet (cable)"}.get(snap.get("connection"), "Unknown")
-    lines = [f"# {title}", "", f"- Started: {_iso(r.get('started'))}", f"- Ended: {_iso(r.get('ended'))}"]
+    title = (_("Office apps recording") if session else _("Office apps quick test")) + (
+        f": {r['label']}" if r.get("label") else "")
+    connection = {"wifi": "Wi-Fi", "ethernet": _("Ethernet (cable)")}.get(snap.get("connection"), _("Unknown"))
+    lines = [f"# {title}", "", _("- Started: {time}").format(time=_iso(r.get('started'))),
+             _("- Ended: {time}").format(time=_iso(r.get('ended')))]
     if session:
-        lines.append(f"- Duration: {r.get('duration_s', 0)} s, one probe per target every {r.get('interval_s', 1):g} s, "
-                     f"{len(r.get('samples') or [])} rounds, {r.get('check_passes', 0)} service check pass(es)")
+        lines.append(_("- Duration: {duration} s, one probe per target every {interval:g} s, "
+                       "{rounds} rounds, {passes} service check pass(es)").format(
+                           duration=r.get('duration_s', 0), interval=r.get('interval_s', 1),
+                           rounds=len(r.get('samples') or []), passes=r.get('check_passes', 0)))
     if r.get("tenant"):
-        lines.append(f"- Tenant: {r['tenant']}")
+        lines.append(_("- Tenant: {tenant}").format(tenant=r['tenant']))
     route = snap.get("route") or {}
-    lines += [f"- Connection: {connection}" + (" through a VPN" if route.get("is_vpn") else ""),
-              f"- Wi-Fi: {wifi_text(snap.get('wifi'))}" if snap.get("connection") == "wifi" else None,
-              f"- Verdict: **{verdict.get('headline', '?')}**: {verdict.get('text', '')}", ""]
+    lines += [_("- Connection: {connection}").format(connection=connection)
+              + (_(" through a VPN") if route.get("is_vpn") else ""),
+              _("- Wi-Fi: {text}").format(text=wifi_text(snap.get('wifi'))) if snap.get("connection") == "wifi"
+              else None,
+              _("- Verdict: **{headline}**: {text}").format(headline=verdict.get('headline', '?'),
+                                                              text=verdict.get('text', '')), ""]
     listing = m365_list_text(snap.get("m365_endpoints"))
     if listing:
-        lines.insert(len(lines) - 1, f"- Microsoft 365 address list: {listing}")
+        lines.insert(len(lines) - 1, _("- Microsoft 365 address list: {listing}").format(listing=listing))
     lines = [line for line in lines if line is not None]
     ids = {f.get("id") for f in r.get("findings") or []}
     silent = "gateway_silent" in ids
     addresses = [str(a) for a in snap.get("gateway_addresses") or []]
     changed = "gateway_changed" in ids or bool(snap.get("gateway_changed")) or len(addresses) > 1
-    router_row = _series_row("Router", snap.get("gateway"))
+    router_name = _("Router")
+    router_row = _series_row(router_name, snap.get("gateway"))
     if silent and (snap.get("gateway") or {}).get("sent"):
-        router_row = router_row.replace("| Router |", "| Router (does not answer ping) |", 1)
-    lines += ["## Measurements", "", "| Target | Address | Loss | Avg | Jitter | p95 | Est. MOS |",
-              "|---|---|---|---|---|---|---|", router_row, _series_row("Internet", snap.get("internet"))]
+        router_row = router_row.replace(f"| {router_name} |", "| " + _("Router (does not answer ping)") + " |", 1)
+    lines += [_("## Measurements"), "", _("| Target | Address | Loss | Avg | Jitter | p95 | Est. MOS |"),
+              "|---|---|---|---|---|---|---|", router_row, _series_row(_("Internet"), snap.get("internet"))]
     for sid, series in (snap.get("media") or {}).items():
-        lines.append(_series_row(f"{oq.SERVICE_LABELS.get(sid, sid)} media relay (STUN)", series))
+        lines.append(_series_row(_("{service} media relay (STUN)").format(
+            service=oq.SERVICE_LABELS.get(sid, sid)), series))
     if silent:
-        lines += ["", "Router note: the router does not answer ping (normal for many routers); the path beyond it is "
-                      "fine, so this is information, not a problem."]
+        lines += ["", _("Router note: the router does not answer ping (normal for many routers); the path beyond "
+                        "it is fine, so this is information, not a problem.")]
     if changed:
-        lines += ["", "Gateway note: the default gateway changed during the recording"
+        lines += ["", _("Gateway note: the default gateway changed during the recording")
                   + (f" ({' -> '.join(addresses)})" if len(addresses) > 1 else "")
-                  + "; the router row covers the current gateway only."]
+                  + _("; the router row covers the current gateway only.")]
     dns = snap.get("dns")
     if dns:
-        lines += ["", f"DNS: lookup of {dns.get('host')} " + ("OK" if dns.get("ok") else "FAILED")
-                  + f", {_fmt_ms(dns.get('ms'))} (server {dns.get('server') or 'unknown'})"]
-    lines += ["", "## Findings", ""]
+        lines += ["", _("DNS: lookup of {host} {result}, {ms} (server {server})").format(
+            host=dns.get('host'), result=_("OK") if dns.get("ok") else _("FAILED"), ms=_fmt_ms(dns.get('ms')),
+            server=dns.get('server') or _('unknown'))]
+    lines += ["", _("## Findings"), ""]
     findings = r.get("findings") or []
     for layer in oq.LAYERS:
         items = [f for f in findings if f.get("layer") == layer]
         if not items:
             continue
-        lines += [f"### {oq.LAYER_LABELS.get(layer, layer)}", ""]
+        lines += [f"### {_(oq.LAYER_LABELS.get(layer, layer))}", ""]
         for f in items:
             lines.append(f"- [{f.get('severity', '').upper()}] **{f.get('title')}**: {f.get('summary')}"
-                         + (" (uncertain)" if f.get("uncertain") else ""))
+                         + (_(" (uncertain)") if f.get("uncertain") else ""))
             lines += [f"  - {e}" for e in f.get("evidence") or []]
             if f.get("fix") and f.get("severity") != "ok":
-                lines.append(f"  - Fix: {f['fix']}")
+                lines.append(_("  - Fix: {fix}").format(fix=f['fix']))
         lines.append("")
     if not findings:
-        lines += ["No findings.", ""]
+        lines += [_("No findings."), ""]
     checks = snap.get("services") or []
     if checks:
-        lines += ["## Service checks", "", "| Service | Check | Kind | Target | Result | Time |", "|---|---|---|---|---|---|"]
+        lines += [_("## Service checks"), "", _("| Service | Check | Kind | Target | Result | Time |"),
+                  "|---|---|---|---|---|---|"]
         for c in checks:
-            result = ("untested" if c.get("ok") is None else "OK" if c.get("ok") else "FAILED")
-            if c.get("error"):
-                result += f" ({c['error']})"
+            result = (_("untested") if c.get("ok") is None else _("OK") if c.get("ok") else _("FAILED"))
+            error = c.get("error")
+            if c.get("ok") is None and isinstance(error, str) and error.lower().startswith("untested:"):
+                error = error[len("untested:"):].lstrip()    # "untested" is already in the result column
+            if error:
+                result += f" ({error})"
             target = f"{c.get('host')}:{c.get('port')}" if c.get("port") else str(c.get("host"))
             lines.append(f"| {oq.SERVICE_LABELS.get(c.get('service_id'), c.get('service_name'))} | {c.get('name')} | "
                          f"{c.get('kind')} | {target} | {result} | {_fmt_ms(c.get('ms'))} |")
         lines.append("")
     if session:
-        lines += ["## Outages", ""]
+        lines += [_("## Outages"), ""]
         if r.get("outages"):
-            lines += ["| Start | End | Duration | Target | Layer |", "|---|---|---|---|---|"]
+            lines += [_("| Start | End | Duration | Target | Layer |"), "|---|---|---|---|---|"]
             for o in r["outages"]:
-                end = "still down at the end" if o.get("ongoing") else _iso(o.get("end"))
+                end = _("still down at the end") if o.get("ongoing") else _iso(o.get("end"))
                 lines.append(f"| {_iso(o.get('start'))} | {end} | {o.get('duration_s')} s | {o.get('name')} | "
-                             f"{oq.LAYER_LABELS.get(o.get('layer'), o.get('layer'))} |")
+                             f"{_(oq.LAYER_LABELS.get(o.get('layer'), o.get('layer')))} |")
         else:
-            lines.append("No outages (an outage is 2 or more lost probes in a row).")
-        lines += ["", "## Events", ""]
+            lines.append(_("No outages (an outage is 2 or more lost probes in a row)."))
+        lines += ["", _("## Events"), ""]
         events = r.get("events") or []
-        lines += [f"- {_iso(e.get('time'))} [{e.get('layer')}] {e.get('text')}" for e in events[:100]] or ["None."]
+        lines += [f"- {_iso(e.get('time'))} [{e.get('layer')}] {e.get('text')}" for e in events[:100]] or [_("None.")]
         if len(events) > 100:
-            lines.append(f"- … and {len(events) - 100} more in the JSON file.")
-        lines += ["", "## Loss and Wi-Fi correlation", ""]
-        lines += [f"- {c}" for c in r.get("correlations") or []] or ["No loss bursts."]
+            lines.append(_("- … and {count} more in the JSON file.").format(count=len(events) - 100))
+        lines += ["", _("## Loss and Wi-Fi correlation"), ""]
+        lines += [f"- {c}" for c in r.get("correlations") or []] or [_("No loss bursts.")]
         lines.append("")
     if r.get("errors"):
-        lines += ["## Errors", ""] + [f"- {e}" for e in r["errors"]] + [""]
-    lines += ["The MOS value is an estimate from network numbers only (simplified ITU-T G.107 E-model); codec, CPU "
-              "and audio devices are not modelled.", ""]
+        lines += [_("## Errors"), ""] + [f"- {e}" for e in r["errors"]] + [""]
+    lines += [_("The MOS value is an estimate from network numbers only (simplified ITU-T G.107 E-model); codec, CPU "
+                "and audio devices are not modelled."), ""]
     return "\n".join(lines)
 
 

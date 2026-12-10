@@ -7,13 +7,16 @@ Light and dark colours follow prefers-color-scheme (data-theme="light"/"dark" on
 Every dynamic value goes through esc(); markup that is already safe is wrapped in Raw.
 """
 import html
-import ipaddress
 import math
 import os
 import re
 import socket
 from collections import deque
 from datetime import datetime
+
+from network import privacy
+from network.netutil import is_private_address
+from utils.i18n import _, N_, language
 
 MAX_STRIP_CELLS = 120
 
@@ -126,7 +129,7 @@ def page(title, meta, body, extra_css=""):
     """A complete HTML document: title, a meta line (list of strings) and the body blocks.
     extra_css (trusted, static text) is appended to the shared style sheet."""
     meta_html = "".join(f"<span>{esc(m)}</span>" for m in meta if m)
-    return ("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
+    return ("<!DOCTYPE html>\n<html lang=\"" + language() + "\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
             "<meta name=\"generator\" content=\"Network Test Tool\">\n"
             f"<title>{esc(title)}</title>\n<style>{CSS}{extra_css}</style>\n</head>\n<body>\n<div class=\"wrap\">\n"
@@ -158,7 +161,7 @@ def fact_cards(facts):
 def timeline(events):
     """events: [{'time': display text, 'text', 'tone': good/warn/bad/neutral}]."""
     if not events:
-        return Raw("<p class=\"note\">No events.</p>")
+        return Raw(f"<p class=\"note\">{esc(_('No events.'))}</p>")
     items = []
     for e in events:
         tone = e.get("tone") if e.get("tone") in ("good", "warn", "bad") else ""
@@ -189,7 +192,8 @@ def known_list(items):
     """items: [(True, text)] for verified facts and [(False, text)] for unknowns."""
     if not items:
         return Raw("")
-    lis = "".join(f"<li><b>{'Verified' if known else 'Unknown'}:</b> {esc(text)}</li>" for known, text in items)
+    lis = "".join(f"<li><b>{esc(_('Verified') if known else _('Unknown'))}:</b> {esc(text)}</li>"
+                  for known, text in items)
     return Raw(f"<ul class=\"steps\">{lis}</ul>")
 
 
@@ -249,7 +253,8 @@ def strip_row(label, series, max_cells=MAX_STRIP_CELLS):
     marks = []
     for c in cells:
         when = c["first"] if c["sent"] == 1 else f"{c['first']} – {c['last']}"
-        status = ("answered" if c["lost"] == 0 else "lost") if c["sent"] == 1 else f"{c['lost']}/{c['sent']} lost"
+        status = ((_("answered") if c["lost"] == 0 else _("lost")) if c["sent"] == 1
+                  else _("{lost}/{sent} lost").format(lost=c['lost'], sent=c['sent']))
         marks.append(f"<i class=\"{c['tone']}\" title=\"{esc(when)} · {esc(status)}\"></i>")
     sent = len(series)
     lost = sum(1 for _t, ok in series if not ok)
@@ -263,10 +268,12 @@ def strip_row(label, series, max_cells=MAX_STRIP_CELLS):
 
 def strip_legend(series_length, max_cells=MAX_STRIP_CELLS):
     per_cell = math.ceil(series_length / max_cells) if series_length > max_cells else 1
-    unit = "Each square is one ping." if per_cell == 1 else f"Each square is {per_cell} consecutive pings."
-    return Raw(f"<p class=\"note\">{esc(unit)} Hover a square for its time.</p>"
-               "<div class=\"legend\"><span><i class=\"ok\"></i>all answered</span>"
-               "<span><i class=\"warn\"></i>some lost</span><span><i class=\"bad\"></i>all lost</span></div>")
+    unit = (_("Each square is one ping.") if per_cell == 1
+            else _("Each square is {count} consecutive pings.").format(count=per_cell))
+    return Raw(f"<p class=\"note\">{esc(unit)} {esc(_('Hover a square for its time.'))}</p>"
+               f"<div class=\"legend\"><span><i class=\"ok\"></i>{esc(_('all answered'))}</span>"
+               f"<span><i class=\"warn\"></i>{esc(_('some lost'))}</span>"
+               f"<span><i class=\"bad\"></i>{esc(_('all lost'))}</span></div>")
 
 
 # ---------------------------------------------------------------------------- formatting
@@ -319,34 +326,34 @@ def _raw_note(files, what):
     if not files:
         return None
     names = ", ".join(v for k, v in files.items() if k != "html")
-    return f"Raw data ({what}, local only): {names}" if names else None
+    return _("Raw data ({what}, local only): {names}").format(what=_(what), names=names) if names else None
 
 
 # ---------------------------------------------------------------------------- game connection report
 
 _GAME_STEPS = {
-    "none": ["No loss reached the server during this run. If the game still stutters, run the diagnosis "
-             "while it happens: loss that comes in waves only shows up when it is measured at that moment.",
-             "Compare with Detect server's game-stream figures: close to 64 bursts per second and no gaps over "
-             "40 ms means the game traffic itself arrived smoothly."],
-    "home": ["The loss starts at your router, so it is inside your home: try a cable instead of Wi-Fi, another "
-             "cable or port, and restart the router.",
-             "Check whether another device is uploading or downloading heavily during the game.",
-             "Run the diagnosis again after each change to see whether the loss is gone."],
-    "isp": ["The loss starts inside your internet provider's network. Send this page and the raw files to the "
-            "provider's support, with the times of the loss.",
-            "Repeat the diagnosis at a different time of day; loss only in the evening points to congestion."],
-    "transit": ["The loss starts between your provider and Valve. Your provider can sometimes route around a bad "
-                "transit network; send them this page.",
-                "A different Valve region may take another path: compare the relay scan and pick a region "
-                "without loss in the game's matchmaking settings."],
-    "server": ["The loss appears only at Valve's relay, so there is nothing to fix at home or at your provider.",
-               "Try another Valve region or play later; send this page to your provider only if other relays "
-               "also lose packets."],
-    "inconclusive": ["Run the diagnosis for at least two minutes, while the problem is noticeable.",
-                     "Use Detect server's game-stream figures: they measure the game traffic itself and do not "
-                     "depend on ping answers.",
-                     "If the relay ignores ping, use the relay scan to compare other Valve relays."],
+    "none": [N_("No loss reached the server during this run. If the game still stutters, run the diagnosis "
+                "while it happens: loss that comes in waves only shows up when it is measured at that moment."),
+             N_("Compare with Detect server's game-stream figures: close to 64 bursts per second and no gaps over "
+                "40 ms means the game traffic itself arrived smoothly.")],
+    "home": [N_("The loss starts at your router, so it is inside your home: try a cable instead of Wi-Fi, another "
+                "cable or port, and restart the router."),
+             N_("Check whether another device is uploading or downloading heavily during the game."),
+             N_("Run the diagnosis again after each change to see whether the loss is gone.")],
+    "isp": [N_("The loss starts inside your internet provider's network. Send this page and the raw files to the "
+               "provider's support, with the times of the loss."),
+            N_("Repeat the diagnosis at a different time of day; loss only in the evening points to congestion.")],
+    "transit": [N_("The loss starts between your provider and Valve. Your provider can sometimes route around a bad "
+                   "transit network; send them this page."),
+                N_("A different Valve region may take another path: compare the relay scan and pick a region "
+                   "without loss in the game's matchmaking settings.")],
+    "server": [N_("The loss appears only at Valve's relay, so there is nothing to fix at home or at your provider."),
+               N_("Try another Valve region or play later; send this page to your provider only if other relays "
+                  "also lose packets.")],
+    "inconclusive": [N_("Run the diagnosis for at least two minutes, while the problem is noticeable."),
+                     N_("Use Detect server's game-stream figures: they measure the game traffic itself and do not "
+                        "depend on ping answers."),
+                     N_("If the relay ignores ping, use the relay scan to compare other Valve relays.")],
 }
 
 # Loss at home or at the provider is the user's to fix or report (bad); transit and Valve are out of reach (warn)
@@ -355,8 +362,7 @@ _ZONE_TONE = {"none": "good", "inconclusive": "neutral", "home": "bad", "isp": "
 
 
 def _is_private(address):
-    from network.game_server import _is_private as private
-    return private(address)
+    return is_private_address(address, extended=True)
 
 
 def _hop_series(samples, round_times):
@@ -380,21 +386,28 @@ def _game_knowledge(report, detection, hops, target, verdict):
     if peers:
         top = peers[0]
         relay = (detection or {}).get("relay")
-        where = f" (Valve relay {relay.get('pop')} · {relay.get('desc')})" if relay else ""
-        items.append((True, f"The game exchanged packets with {top['ip']}:{top['port']}{where} during a "
-                            f"{(detection or {}).get('seconds', '?')} s passive capture."))
+        where = (_(" (Valve relay {pop} · {desc})").format(pop=relay.get('pop'), desc=relay.get('desc'))
+                 if relay else "")
+        items.append((True, _("The game exchanged packets with {ip}:{port}{where} during a "
+                              "{seconds} s passive capture.").format(
+            ip=top['ip'], port=top['port'], where=where, seconds=(detection or {}).get('seconds', '?'))))
         if not matches:
-            items.append((False, f"Whether the diagnosed target {report.get('target')} carries the game: the "
-                                 f"capture saw {top['ip']} instead."))
+            items.append((False, _("Whether the diagnosed target {target} carries the game: the "
+                                   "capture saw {ip} instead.").format(target=report.get('target'), ip=top['ip'])))
     stream = (detection or {}).get("stream") or {} if matches else {}
     if stream.get("packets"):
-        items.append((True, f"Game stream from the server: {stream.get('bursts_per_s')} bursts/s (expected "
-                            f"{stream.get('expected_per_s')}), longest gap {ms(stream.get('max_gap_ms'))}, "
-                            f"{stream.get('gaps_over_40ms')} gap(s) over 40 ms."))
+        items.append((True, _("Game stream from the server: {bursts} bursts/s (expected "
+                              "{expected}), longest gap {gap}, "
+                              "{count} gap(s) over {late} ms.").format(
+            bursts=stream.get('bursts_per_s'), expected=stream.get('expected_per_s'),
+            gap=ms(stream.get('max_gap_ms')), count=stream.get('gaps_over_40ms'),
+            late=stream.get('late_gap_ms') or 40)))
     gateway = next((h for h in hops if h.get("gateway") and h.get("sent")), None)
     if gateway:
-        items.append((True, f"Home network: your router ({gateway['address']}) lost {gateway['lost']} of "
-                            f"{gateway['sent']} pings ({gateway['loss_percent']:.1f}%)."))
+        items.append((True, _("Home network: your router ({address}) lost {lost} of "
+                              "{sent} pings ({percent}%).").format(
+            address=gateway['address'], lost=gateway['lost'], sent=gateway['sent'],
+            percent=f"{gateway['loss_percent']:.1f}")))
     public = [h for h in hops if h.get("address") and not _is_private(h["address"])]
     isp_asn = public[0].get("asn") if public else None
     isp_hops = [h for h in hops if h.get("sent") and not h.get("gateway") and not h.get("is_target")
@@ -403,27 +416,29 @@ def _game_knowledge(report, detection, hops, target, verdict):
                                                                (not public or hops.index(h) < hops.index(public[0]))))]
     if isp_hops:
         worst = max(h["loss_percent"] for h in isp_hops)
-        items.append((True, f"Your provider's routers that answer ping ({len(isp_hops)}) lost at most "
-                            f"{worst:.1f}% of pings."))
+        items.append((True, _("Your provider's routers that answer ping ({count}) lost at most "
+                              "{worst}% of pings.").format(count=len(isp_hops), worst=f"{worst:.1f}")))
     if target and target.get("sent"):
-        items.append((True, f"The server ({target['address']}) lost {target['lost']} of {target['sent']} pings "
-                            f"({target['loss_percent']:.1f}%), average {ms(target.get('avg_ms'))}."))
+        items.append((True, _("The server ({address}) lost {lost} of {sent} pings "
+                              "({percent}%), average {avg}.").format(
+            address=target['address'], lost=target['lost'], sent=target['sent'],
+            percent=f"{target['loss_percent']:.1f}", avg=ms(target.get('avg_ms')))))
     unknown_owner = [h["address"] for h in public if not h.get("asn")]
     if unknown_owner:
-        items.append((False, f"Owner of {', '.join(unknown_owner)}: not found in the ASN database, so it is not "
-                             "verified which network it belongs to."))
+        items.append((False, _("Owner of {addresses}: not found in the ASN database, so it is not "
+                               "verified which network it belongs to.").format(addresses=', '.join(unknown_owner))))
     mute = [h["address"] for h in hops if h.get("address") and h.get("sent") and not h.get("is_target")
             and h.get("lost", 0) >= h["sent"]]
     if mute:
-        items.append((False, f"{', '.join(mute)} answered the traceroute but not ping, so their loss cannot be "
-                             "measured."))
+        items.append((False, _("{addresses} answered the traceroute but not ping, so their loss cannot be "
+                               "measured.").format(addresses=', '.join(mute))))
     silent = sum(1 for h in hops if not h.get("address"))
     if silent:
-        items.append((False, f"{silent} hop(s) answered neither the traceroute nor ping."))
+        items.append((False, _("{count} hop(s) answered neither the traceroute nor ping.").format(count=silent)))
     if verdict.get("zone") == "inconclusive":
-        items.append((False, verdict.get("summary", "")))
-    items.append((False, "Ping loss stands in for game-traffic loss: routers and servers may handle ping at a "
-                         "lower priority, so the two can differ."))
+        items.append((False, _(verdict.get("summary", ""))))
+    items.append((False, _("Ping loss stands in for game-traffic loss: routers and servers may handle ping at a "
+                           "lower priority, so the two can differ.")))
     return items
 
 
@@ -441,13 +456,14 @@ def render_game_report(report, detection=None, scan=None, files=None):
     round_times = report.get("round_times") or []
     started, ended = report.get("started"), report.get("ended")
 
-    meta = [time_range(started, ended), f"Computer: {report.get('host') or socket.gethostname()}",
-            "Measured by Network Test Tool"]
+    meta = [time_range(started, ended),
+            _("Computer: {name}").format(name=report.get('host') or socket.gethostname()),
+            _("Measured by Network Test Tool")]
     rounds = len(round_times)
-    detail = (f"{rounds} round(s) over {report.get('duration_s', 0)} s, one ping per hop every "
-              f"{report.get('interval_s', 1.0):g} s.")
-    blocks = [verdict_box(f"Result · {ZONE_LABELS.get(zone, zone)}", verdict.get("summary", ""), detail,
-                          _ZONE_TONE.get(zone, "neutral"))]
+    detail = _("{rounds} round(s) over {seconds} s, one ping per hop every {interval} s.").format(
+        rounds=rounds, seconds=report.get('duration_s', 0), interval=f"{report.get('interval_s', 1.0):g}")
+    blocks = [verdict_box(_("Result · {zone}").format(zone=_(ZONE_LABELS.get(zone, zone))),
+                          _(verdict.get("summary", "")), detail, _ZONE_TONE.get(zone, "neutral"))]
 
     peers = (detection or {}).get("peers") or []
     detected = f"{peers[0]['ip']}:{peers[0]['port']}" if peers else None
@@ -455,32 +471,34 @@ def render_game_report(report, detection=None, scan=None, files=None):
     isp = public[0] if public and public[0].get("asn") else None
     # The capture's stream figures describe the detected server; only show them for the diagnosed one
     stream = ((detection or {}).get("stream") or {}) if matches else {}
-    facts = [("Server", detected if matches else report.get("target")),
-             ("Detected game server", None if matches or not detection else
-              (f"{detected} (not the diagnosed target)" if detected else "none seen")),
-             ("Valve location", f"{relay.get('pop')} · {relay.get('desc')}" if relay else "unknown"),
-             ("Internet provider", f"{short_owner(isp.get('owner')) or 'unknown'} · AS{isp['asn']}" if isp else
-              "unknown"),
-             ("Server loss", f"{target['loss_percent']:.1f}% ({target['lost']}/{target['sent']})"
-              if target and target.get("sent") else "not measured"),
-             ("Server latency", f"{ms(target.get('avg_ms'))} avg, {ms(target.get('jitter_ms'))} jitter"
+    facts = [(_("Server"), detected if matches else report.get("target")),
+             (_("Detected game server"), None if matches or not detection else
+              (_("{address} (not the diagnosed target)").format(address=detected) if detected else _("none seen"))),
+             (_("Valve location"), f"{relay.get('pop')} · {relay.get('desc')}" if relay else _("unknown")),
+             (_("Internet provider"), f"{short_owner(isp.get('owner')) or _('unknown')} · AS{isp['asn']}" if isp else
+              _("unknown")),
+             (_("Server loss"), f"{target['loss_percent']:.1f}% ({target['lost']}/{target['sent']})"
+              if target and target.get("sent") else _("not measured")),
+             (_("Server latency"), _("{avg} avg, {jitter} jitter").format(
+                 avg=ms(target.get('avg_ms')), jitter=ms(target.get('jitter_ms')))
               if target and target.get("avg_ms") is not None else None),
-             ("Game stream", f"{stream.get('bursts_per_s')}/{stream.get('expected_per_s')} bursts/s, max gap "
-                             f"{ms(stream.get('max_gap_ms'))}" if stream.get("packets") else None)]
+             (_("Game stream"), _("{bursts}/{expected} bursts/s, max gap {gap}").format(
+                 bursts=stream.get('bursts_per_s'), expected=stream.get('expected_per_s'),
+                 gap=ms(stream.get('max_gap_ms'))) if stream.get("packets") else None)]
     blocks.append(fact_cards(facts))
 
     events = []
     if detection and detection.get("started"):
-        text = f"Passive capture ({detection.get('seconds', '?')} s): "
+        text = _("Passive capture ({seconds} s): ").format(seconds=detection.get('seconds', '?'))
         if not peers:
-            text += "no game traffic was seen"
+            text += _("no game traffic was seen")
         else:
-            text += f"game traffic went to {detected}"
+            text += _("game traffic went to {address}").format(address=detected)
             if not matches:
-                text += f", not the diagnosed target {report.get('target')}"
+                text += _(", not the diagnosed target {target}").format(target=report.get('target'))
             elif stream.get("packets"):
-                text += (f", inbound {stream.get('bursts_per_s')} bursts/s, longest gap "
-                         f"{ms(stream.get('max_gap_ms'))}")
+                text += _(", inbound {bursts} bursts/s, longest gap {gap}").format(
+                    bursts=stream.get('bursts_per_s'), gap=ms(stream.get('max_gap_ms')))
         events.append({"time": detection["started"], "text": text + ".", "tone": "neutral"})
     for e in report.get("events") or []:
         events.append(e)
@@ -489,86 +507,106 @@ def render_game_report(report, detection=None, scan=None, files=None):
     for e in events:
         when = clock(e.get("time")) + (f" – {clock(e['end'])}" if e.get("end") and e.get("end") != e.get("time")
                                         else "")
-        shown.append({"time": when, "text": e.get("text"), "tone": e.get("tone")})
+        shown.append({"time": when, "text": _(e.get("text") or ""), "tone": e.get("tone")})
     if len(shown) > 60:
         hidden = len(shown) - 59
-        shown = shown[:59] + [{"time": "", "text": f"… and {hidden} more event(s) in the JSON file.",
-                               "tone": "neutral"}]
-    blocks.append(section("Timeline", timeline(shown)))
+        shown = shown[:59] + [{"time": "", "text": _("… and {count} more event(s) in the JSON file.").format(
+            count=hidden), "tone": "neutral"}]
+    blocks.append(section(_("Timeline"), timeline(shown)))
 
     if round_times:
         rows = []
         if target and target.get("samples"):
-            rows.append(strip_row(f"Server {target['address']}", _hop_series(target["samples"], round_times)))
+            rows.append(strip_row(_("Server {address}").format(address=target['address']), _hop_series(target["samples"], round_times)))
         gateway = next((h for h in hops if h.get("gateway") and h.get("samples") and not h.get("is_target")), None)
         if gateway:
-            rows.append(strip_row(f"Router {gateway['address']}", _hop_series(gateway["samples"], round_times)))
+            rows.append(strip_row(_("Router {address}").format(address=gateway['address']), _hop_series(gateway["samples"], round_times)))
         start = next((h for h in hops if verdict.get("hop") is not None and h.get("index") == verdict["hop"]
                       and h.get("samples") and not h.get("is_target") and not h.get("gateway")), None)
         if start:
-            rows.append(strip_row(f"Hop {start['index']} {start['address']}",
+            rows.append(strip_row(_("Hop {index} {address}").format(index=start['index'], address=start['address']),
                                   _hop_series(start["samples"], round_times)))
         for c in report.get("compare") or []:
             if c.get("samples"):
-                rows.append(strip_row(f"{c.get('label')} (comparison)", _hop_series(c["samples"], round_times)))
+                rows.append(strip_row(_("{label} (comparison)").format(label=c.get('label')),
+                                      _hop_series(c["samples"], round_times)))
         if rows:
-            blocks.append(section("Loss over time", strip_legend(rounds), *rows))
+            blocks.append(section(_("Loss over time"), strip_legend(rounds), *rows))
 
     table_rows, muted = [], []
     for h in hops:
-        owner = (f"{short_owner(h.get('owner')) or 'unknown owner'} · AS{h['asn']}" if h.get("asn") else
-                 ("private network" if h.get("address") and _is_private(h["address"]) else
-                  ("not in the ASN database" if h.get("address") else "")))
+        owner = (f"{short_owner(h.get('owner')) or _('unknown owner')} · AS{h['asn']}" if h.get("asn") else
+                 (_("private network") if h.get("address") and _is_private(h["address"]) else
+                  (_("not in the ASN database") if h.get("address") else "")))
         if h.get("gateway"):
-            owner = "Your router"
+            owner = _("Your router")
         if h.get("is_target"):
-            owner += " (game server)"
+            owner += _(" (game server)")
         if not h.get("address"):
             muted.append(len(table_rows))
-            table_rows.append([h.get("index"), "no reply", "", Raw("<span class=\"na\">silent</span>"), "—", "—", "—"])
+            table_rows.append([h.get("index"), _("no reply"), "",
+                               Raw(f"<span class=\"na\">{esc(_('silent'))}</span>"), "—", "—", "—"])
             continue
         if h.get("sent") and h.get("lost", 0) >= h["sent"] and not h.get("is_target"):
             muted.append(len(table_rows))
             table_rows.append([h.get("index"), Raw(f"<span class=\"mono\">{esc(h['address'])}</span>"), owner,
-                               Raw("<span class=\"na\">does not answer ping</span>"), "—", "—", "—"])
+                               Raw(f"<span class=\"na\">{esc(_('does not answer ping'))}</span>"), "—", "—", "—"])
             continue
         table_rows.append([h.get("index"), Raw(f"<span class=\"mono\">{esc(h['address'])}</span>"), owner,
                            loss_pill(h.get("lost", 0), h.get("sent", 0)), ms(h.get("avg_ms")),
                            ms(h.get("p95_ms")), ms(h.get("jitter_ms"))])
     for c in report.get("compare") or []:
-        table_rows.append(["—", Raw(f"<span class=\"mono\">{esc(c['address'])}</span>"), f"{c.get('label')} (comparison)",
+        table_rows.append(["—", Raw(f"<span class=\"mono\">{esc(c['address'])}</span>"), _("{label} (comparison)").format(label=c.get('label')),
                            loss_pill(c.get("lost", 0), c.get("sent", 0)), ms(c.get("avg_ms")), ms(c.get("p95_ms")),
                            ms(c.get("jitter_ms"))])
-    blocks.append(section("Path to the server",
-                          table(["Hop", "Address", "Network", "Loss", "Avg", "p95", "Jitter"], table_rows,
-                                numeric=(3, 4, 5, 6), muted_rows=muted),
-                          note="Routers often answer ping slowly or not at all because they handle it at low "
-                               "priority. Loss at one hop that does not continue to the later hops is not a "
-                               "problem; only loss that starts at a hop and persists to the server counts."))
+    blocks.append(section(_("Path to the server"),
+                          table([_("Hop"), _("Address"), _("Network"), _("Loss"), _("Avg"), "p95", _("Jitter")],
+                                table_rows, numeric=(3, 4, 5, 6), muted_rows=muted),
+                          note=_("Routers often answer ping slowly or not at all because they handle it at low "
+                                 "priority. Loss at one hop that does not continue to the later hops is not a "
+                                 "problem; only loss that starts at a hop and persists to the server counts.")))
 
     if scan:
         current = set(relay.get("ips") or []) if relay else set()
+        from network import game_server
         scan_rows = []
+        muted = []
         for r in scan:
-            name = f"{r.get('desc')} ({r.get('pop')})" + (" · current" if r.get("ip") in current else "")
+            if game_server.is_silent_relay(r):
+                muted.append(len(scan_rows))
+            name = f"{r.get('desc')} ({r.get('pop')})" + (_(" · current") if r.get("ip") in current else "")
             scan_rows.append([name, Raw(f"<span class=\"mono\">{esc(r.get('ip'))}</span>"),
-                              loss_pill(r.get("lost", 0), r.get("sent", 0)), ms(r.get("avg_ms")),
-                              ms(r.get("p95_ms")), ms(r.get("jitter_ms"))])
-        blocks.append(section("Valve relay scan", table(["Relay", "Address", "Loss", "Avg", "p95", "Jitter"],
-                                                         scan_rows, numeric=(2, 3, 4, 5)),
-                              note="One address per Valve location, pinged in parallel. A relay that ignores "
-                                   "ping shows 100% loss without being down."))
+                              (pill(_("No reply (does not answer ping)"), "neutral")
+                               if game_server.is_silent_relay(r) else loss_pill(r.get("lost", 0), r.get("sent", 0))),
+                              ms(r.get("avg_ms")), ms(r.get("p95_ms")), ms(r.get("jitter_ms"))])
+        scan_note = _("One address per Valve location, pinged in parallel. A relay that does not answer ping is "
+                      "not down and is not counted as loss.")
+        summary = game_server.scan_summary(scan)
+        if summary:
+            scan_note = f"{scan_note} {summary}"
+        blocks.append(section(_("Valve relay scan"),
+                              table([_("Relay"), _("Address"), _("Loss"), _("Avg"), "p95", _("Jitter")],
+                                    scan_rows, numeric=(2, 3, 4, 5), muted_rows=muted),
+                              note=scan_note))
 
-    blocks.append(section("What we know, what we don't",
+    blocks.append(section(_("What we know, what we don't"),
                           known_list(_game_knowledge(report, detection, hops, target, verdict))))
-    blocks.append(section("Next steps", steps(_GAME_STEPS.get(zone, _GAME_STEPS["inconclusive"])),
-                          note=_raw_note(files, "same folder as this page")))
-    return page("Game connection report", meta, blocks)
+    blocks.append(section(_("Next steps"),
+                          steps([_(t) for t in _GAME_STEPS.get(zone, _GAME_STEPS["inconclusive"])]),
+                          note=_raw_note(files, N_("same folder as this page"))))
+    return page(_("Game connection report"), meta, blocks)
 
 
 # ---------------------------------------------------------------------------- network health session report
 
-def _session_tone(verdict):
+_KIND_TONES = {"stable": "good", "unstable": "bad", "no_data": "neutral", "loss": "warn", "spikes": "warn"}
+
+
+def _session_tone(verdict, kind=None):
+    """Tone of a monitor verdict. kind (report["verdict_kind"]) does not depend on the language;
+    the English text is the fallback for reports recorded before the kind existed."""
+    if kind in _KIND_TONES:
+        return _KIND_TONES[kind]
     text = (verdict or "").lower()
     if text.startswith("stable: no"):
         return "good"
@@ -579,72 +617,87 @@ def _session_tone(verdict):
     return "warn"
 
 
-_TARGET_NAMES = {"gateway": "Router", "dns": "DNS server", "internet": "Internet", "custom": "Custom host"}
+_TARGET_NAMES = {"gateway": N_("Router"), "dns": N_("DNS server"), "internet": N_("Internet"),
+                 "custom": N_("Custom host")}
+
+
+def _target_name(key):
+    """Display name of a probe target; unknown keys pass through."""
+    return _(_TARGET_NAMES.get(key, key))
 
 
 def _session_steps(report):
     outages = report.get("outages") or []
     layers = {o.get("layer") for o in outages}
-    tone = _session_tone(report.get("verdict"))
+    tone = _session_tone(report.get("verdict"), report.get("verdict_kind"))
     if tone == "good":
-        return ["The connection was stable while recording. If problems come back, record a session while "
-                "they happen; the times in the report make them easy to match.",
-                "For problems in one game only, use the Game connection page: it measures the path to the "
-                "game server, which this monitor does not watch."]
+        return [_("The connection was stable while recording. If problems come back, record a session while "
+                  "they happen; the times in the report make them easy to match."),
+                _("For problems in one game only, use the Game connection page: it measures the path to the "
+                  "game server, which this monitor does not watch.")]
     result = []
     if "Local network" in layers:
-        result.append("The router stopped answering: check the cable or Wi-Fi signal, the network adapter and "
-                      "the router's power; restart the router if it happens again.")
+        result.append(_("The router stopped answering: check the cable or Wi-Fi signal, the network adapter and "
+                        "the router's power; restart the router if it happens again."))
     if "Internet provider" in layers:
-        result.append("The router answered but the internet did not: the problem is at or beyond your provider. "
-                      "Send this page with the outage times to the provider's support.")
+        result.append(_("The router answered but the internet did not: the problem is at or beyond your provider. "
+                        "Send this page with the outage times to the provider's support."))
     if "DNS" in layers:
-        result.append("Name lookups failed while the internet answered: try another DNS server (for example "
-                      "1.1.1.1 or 8.8.8.8).")
+        result.append(_("Name lookups failed while the internet answered: try another DNS server (for example "
+                        "1.1.1.1 or 8.8.8.8)."))
     if not result:
-        result.append("Some probes were lost without full outages. Record a longer session to see whether the "
-                      "loss repeats at certain times.")
-    result.append("Record again after any change to confirm the problem is gone.")
+        result.append(_("Some probes were lost without full outages. Record a longer session to see whether the "
+                        "loss repeats at certain times."))
+    result.append(_("Record again after any change to confirm the problem is gone."))
     return result
 
 
 def render_session_report(report, recorder=None, files=None):
     """HTML page of a SessionRecorder.report(). recorder supplies the per-round samples for the loss
     strips (without it the strips are left out); files: {'md', 'csv', ...} names for the raw-data note."""
-    title = "Network health report"
-    meta = [time_range(report.get("started"), report.get("ended")), f"Computer: {socket.gethostname()}",
-            f"Session: {report['label']}" if report.get("label") else None, "Measured by Network Test Tool"]
+    title = _("Network health report")
+    meta = [time_range(report.get("started"), report.get("ended")),
+            _("Computer: {name}").format(name=socket.gethostname()),
+            _("Session: {label}").format(label=report['label']) if report.get("label") else None,
+            _("Measured by Network Test Tool")]
     targets = report.get("targets") or {}
     outages = report.get("outages") or []
     internet = targets.get("internet") or {}
     gateway = targets.get("gateway") or {}
     duration = report.get("duration_s", 0)
-    detail = (f"{report.get('rounds', 0)} rounds over {duration // 60} min {duration % 60} s; an outage is counted "
-              f"after {report.get('outage_threshold_probes', 2)} failed probe(s) in a row.")
-    blocks = [verdict_box("Result", report.get("verdict", "No data"), detail, _session_tone(report.get("verdict")))]
+    detail = _("{rounds} rounds over {minutes} min {seconds} s; an outage is counted "
+               "after {probes} failed probe(s) in a row.").format(
+        rounds=report.get('rounds', 0), minutes=duration // 60, seconds=duration % 60,
+        probes=report.get('outage_threshold_probes', 2))
+    verdict_text = report.get("verdict", "No data")
+    blocks = [verdict_box(_("Result"), _(verdict_text), detail, _session_tone(report.get("verdict"), report.get("verdict_kind")))]
+    duration_text = _("{minutes} min {seconds} s").format(minutes=duration // 60, seconds=duration % 60)
     blocks.append(fact_cards([
-        ("Duration", f"{duration // 60} min {duration % 60} s"),
-        ("Rounds", f"{report.get('rounds', 0)} · every {report.get('interval_s', 1):g} s"),
-        ("Outages", str(len(outages))),
-        ("Internet loss", percent(internet.get("loss_percent")) if internet else None),
-        ("Internet jitter", ms(internet.get("jitter_ms")) if internet else None),
-        ("Router loss", percent(gateway.get("loss_percent")) if gateway else None),
+        (_("Duration"), duration_text),
+        (_("Rounds"), _("{rounds} · every {interval} s").format(
+            rounds=report.get('rounds', 0), interval=f"{report.get('interval_s', 1):g}")),
+        (_("Outages"), str(len(outages))),
+        (_("Internet loss"), percent(internet.get("loss_percent")) if internet else None),
+        (_("Internet jitter"), ms(internet.get("jitter_ms")) if internet else None),
+        (_("Router loss"), percent(gateway.get("loss_percent")) if gateway else None),
     ]))
 
-    events = [{"time": report.get("started"), "text": "Recording started.", "tone": "neutral"}]
+    events = [{"time": report.get("started"), "text": _("Recording started."), "tone": "neutral"}]
     for o in outages:
-        name = _TARGET_NAMES.get(o.get("target"), o.get("target"))
-        state = "still down when the recording ended" if o.get("ongoing") else f"down for {o.get('duration_s')} s"
+        name = _target_name(o.get("target"))
+        state = (_("still down when the recording ended") if o.get("ongoing")
+                 else _("down for {seconds} s").format(seconds=o.get('duration_s')))
         events.append({"time": o.get("start"), "end": o.get("end"), "tone": "bad",
-                       "text": f"{name} {state} (layer: {o.get('layer')})."})
+                       "text": _("{name} {state} (layer: {layer}).").format(
+                           name=name, state=state, layer=_(str(o.get('layer'))))})
     for c in report.get("changes") or []:
-        events.append({"time": c.get("time"), "text": c.get("message"), "tone": "warn"})
+        events.append({"time": c.get("time"), "text": _(c.get("message") or ""), "tone": "warn"})
     if not outages:
         events.append({"time": report.get("started"), "end": report.get("ended"), "tone": "good",
-                       "text": f"No outages in {report.get('rounds', 0)} rounds."})
-    events.append({"time": report.get("ended"), "text": "Recording ended.", "tone": "neutral"})
+                       "text": _("No outages in {rounds} rounds.").format(rounds=report.get('rounds', 0))})
+    events.append({"time": report.get("ended"), "text": _("Recording ended."), "tone": "neutral"})
     events.sort(key=lambda e: str(e.get("time")))
-    blocks.append(section("Timeline", timeline([
+    blocks.append(section(_("Timeline"), timeline([
         {"time": clock(e.get("time")) + (f" – {clock(e['end'])}" if e.get("end") else ""), "text": e.get("text"),
          "tone": e.get("tone")} for e in events])))
 
@@ -653,37 +706,39 @@ def render_session_report(report, recorder=None, files=None):
         rows = []
         for name in targets:
             series = [(clock(when), bool(results[name]["ok"])) for when, results in samples if name in results]
-            label = f"{_TARGET_NAMES.get(name, name)} {targets[name].get('address', '')}".strip()
+            label = f"{_target_name(name)} {targets[name].get('address', '')}".strip()
             rows.append(strip_row(label, series))
-        blocks.append(section("Loss over time", strip_legend(len(samples)), *rows))
+        blocks.append(section(_("Loss over time"), strip_legend(len(samples)), *rows))
 
     table_rows = []
     for name, t in targets.items():
-        table_rows.append([_TARGET_NAMES.get(name, name), Raw(f"<span class=\"mono\">{esc(t.get('address'))}</span>"),
+        table_rows.append([_target_name(name), Raw(f"<span class=\"mono\">{esc(t.get('address'))}</span>"),
                            loss_pill(t.get("lost", 0), t.get("probes", 0)), ms(t.get("min_ms")), ms(t.get("avg_ms")),
                            ms(t.get("p95_ms")), ms(t.get("max_ms")), ms(t.get("jitter_ms")), t.get("outages", 0),
                            f"{t.get('downtime_s', 0):.1f} s"])
-    blocks.append(section("Targets", table(["Target", "Address", "Loss", "Min", "Avg", "p95", "Max", "Jitter",
-                                            "Outages", "Downtime"], table_rows, numeric=tuple(range(2, 10))),
-                          note="Layers: Local network = the router did not answer (cable, Wi-Fi, adapter or "
-                               "router); Internet provider = the router answered but the internet did not; DNS = "
-                               "the internet answered but name lookups failed."))
+    blocks.append(section(_("Targets"), table([_("Target"), _("Address"), _("Loss"), _("Min"), _("Avg"), "p95",
+                                               _("Max"), _("Jitter"), _("Outages"), _("Downtime")],
+                                              table_rows, numeric=tuple(range(2, 10))),
+                          note=_("Layers: Local network = the router did not answer (cable, Wi-Fi, adapter or "
+                                 "router); Internet provider = the router answered but the internet did not; DNS = "
+                                 "the internet answered but name lookups failed.")))
 
     known = []
     for name, t in targets.items():
-        known.append((True, f"{_TARGET_NAMES.get(name, name)} ({t.get('address')}): {t.get('lost', 0)} of "
-                            f"{t.get('probes', 0)} probes lost ({t.get('loss_percent', 0):.1f}%), "
-                            f"{t.get('outages', 0)} outage(s)."))
+        known.append((True, _("{name} ({address}): {lost} of {probes} probes lost ({percent}%), "
+                              "{outages} outage(s).").format(
+            name=_target_name(name), address=t.get('address'), lost=t.get('lost', 0), probes=t.get('probes', 0),
+            percent=f"{t.get('loss_percent', 0):.1f}", outages=t.get('outages', 0))))
     if any(o.get("ongoing") for o in outages):
-        known.append((False, "How long the outage that was still running at the end lasted."))
+        known.append((False, _("How long the outage that was still running at the end lasted.")))
     if any(o.get("layer") == "Internet provider" for o in outages):
-        known.append((False, "Where inside the provider's network the outages happened: the monitor only sees "
-                             "that the router answered and the internet did not."))
-    known.append((False, "Game servers and other paths: the monitor probes the router, DNS and internet test "
-                         "hosts only."))
-    blocks.append(section("What we know, what we don't", known_list(known)))
-    blocks.append(section("Next steps", steps(_session_steps(report)),
-                          note=_raw_note(files, "same folder as this page")))
+        known.append((False, _("Where inside the provider's network the outages happened: the monitor only sees "
+                               "that the router answered and the internet did not.")))
+    known.append((False, _("Game servers and other paths: the monitor probes the router, DNS and internet test "
+                           "hosts only.")))
+    blocks.append(section(_("What we know, what we don't"), known_list(known)))
+    blocks.append(section(_("Next steps"), steps(_session_steps(report)),
+                          note=_raw_note(files, N_("same folder as this page"))))
     return page(title, meta, blocks)
 
 
@@ -695,31 +750,26 @@ class _Masker:
     well-known public resolvers it reuses); the computer name becomes HOSTNAME."""
 
     def __init__(self, hostname=None):
-        from network.ai_handoff import IPV4_RE, KEEP_PUBLIC, MAC_RE
-        self.mac_re, self.ip_re, self.keep = MAC_RE, IPV4_RE, KEEP_PUBLIC
-        self.host_re = (re.compile(r"(?<![\w-])" + re.escape(hostname) + r"(?![\w-])", re.IGNORECASE)
-                        if hostname and len(hostname) > 1 else None)
+        self.mac_re, self.ip_re = privacy.MAC_RE, privacy.IPV4_RE
+        self.host_re = privacy.hostname_regex(hostname)
         self.macs, self.ips = {}, {}
 
     def _mac(self, match):
-        value = match.group(0).lower().replace("-", ":")
-        if value in ("00:00:00:00:00:00", "ff:ff:ff:ff:ff:ff"):
+        value = privacy.mac_key(match)
+        if value is None:
             return match.group(0)
         return self.macs.setdefault(value, f"MAC_{len(self.macs) + 1}")
 
     def _ip(self, match):
         value = match.group(0)
-        try:
-            address = ipaddress.ip_address(value)
-        except ValueError:
-            return value
-        if not address.is_global or value in self.keep:
+        if not privacy.is_maskable_ip(value):
             return value
         return self.ips.setdefault(value, f"PUBLIC_IP_{len(self.ips) + 1}")
 
     def text(self, value):
         if self.host_re is not None:
             value = self.host_re.sub("HOSTNAME", value)
+        value = privacy.mask_user_paths(value)   # home folder and account name
         return self.ip_re.sub(self._ip, self.mac_re.sub(self._mac, value))
 
     def walk(self, value):
@@ -754,22 +804,22 @@ h3 { font: 600 15.5px/1.3 var(--display); margin: 8px 0 0; color: var(--muted); 
 """
 
 _SEVERITY_TONE = {"fail": "bad", "warn": "warn", "info": "neutral", "ok": "ok"}
-_SEVERITY_TEXT = {"fail": "problem", "warn": "warning", "info": "information", "ok": "ok"}
-SILENT_ROUTER_TEXT = "does not answer ping (normal for many routers); the path beyond it is fine"
+_SEVERITY_TEXT = {"fail": N_("problem"), "warn": N_("warning"), "info": N_("information"), "ok": N_("ok")}
+SILENT_ROUTER_TEXT = N_("does not answer ping (normal for many routers); the path beyond it is fine")
 _EVENT_TONE = {"outage": "bad", "service_failed": "bad", "dns_failed": "bad", "disconnect": "bad",
                "signal_weak": "warn", "signal_drop": "warn", "rate_drop": "warn", "roam": "warn",
                "band_change": "warn", "ssid_change": "warn", "gateway_change": "warn",
                "restore": "good", "service_restored": "good", "dns_restored": "good", "reconnect": "good",
                "signal_recovered": "good"}
-_CONNECTION_TEXT = {"wifi": "Wi-Fi", "ethernet": "Ethernet (cable)"}
+_CONNECTION_TEXT = {"wifi": "Wi-Fi", "ethernet": N_("Ethernet (cable)")}
 
 
 def _series_fact(series):
     if not series or not series.get("sent"):
-        return "not measured"
-    text = f"{series.get('loss_pct', 0):.1f}% loss · {ms(series.get('avg_ms'))} avg"
+        return _("not measured")
+    text = _("{loss}% loss · {avg} avg").format(loss=f"{series.get('loss_pct', 0):.1f}", avg=ms(series.get('avg_ms')))
     if series.get("jitter_ms") is not None:
-        text += f" · {ms(series.get('jitter_ms'))} jitter"
+        text += _(" · {jitter} jitter").format(jitter=ms(series.get('jitter_ms')))
     return text
 
 
@@ -785,27 +835,27 @@ def _gateway_notes(report):
 
 def _finding_card(f):
     tone = _SEVERITY_TONE.get(f.get("severity"), "neutral")
-    head = (f"<div class=\"head\">{pill(_SEVERITY_TEXT.get(f.get('severity'), f.get('severity')), tone)}"
-            f"<b>{esc(f.get('title'))}</b>"
-            + (f"{pill('uncertain', 'neutral')}" if f.get("uncertain") else "") + "</div>")
-    body = f"<p>{esc(f.get('summary'))}</p>"
+    head = (f"<div class=\"head\">{pill(_(_SEVERITY_TEXT.get(f.get('severity'), f.get('severity'))), tone)}"
+            f"<b>{esc(_(f.get('title') or ''))}</b>"
+            + (f"{pill(_('uncertain'), 'neutral')}" if f.get("uncertain") else "") + "</div>")
+    body = f"<p>{esc(_(f.get('summary') or ''))}</p>"
     if f.get("evidence"):
-        body += "<ul>" + "".join(f"<li>{esc(e)}</li>" for e in f["evidence"]) + "</ul>"
+        body += "<ul>" + "".join(f"<li>{esc(_(e))}</li>" for e in f["evidence"]) + "</ul>"
     if f.get("fix") and f.get("severity") != "ok":
-        body += f"<p class=\"fix\"><b>Fix:</b> {esc(f['fix'])}</p>"
+        body += f"<p class=\"fix\"><b>{esc(_('Fix:'))}</b> {esc(_(f['fix']))}</p>"
     return f"<div class=\"finding\">{head}{body}</div>"
 
 
 def _office_findings(findings):
     from network.office_quality import LAYER_LABELS, LAYERS
     if not findings:
-        return Raw("<p class=\"note\">No findings: nothing was measured that the rules could judge.</p>")
+        return Raw(f"<p class=\"note\">{esc(_('No findings: nothing was measured that the rules could judge.'))}</p>")
     parts = []
     layers = list(LAYERS) + sorted({str(f.get("layer")) for f in findings if f.get("layer") not in LAYERS})
     for layer in layers:
         items = [f for f in findings if str(f.get("layer")) == layer]
         if items:
-            parts.append(f"<h3>{esc(LAYER_LABELS.get(layer, layer))}</h3>")
+            parts.append(f"<h3>{esc(_(LAYER_LABELS.get(layer, layer)))}</h3>")
             parts.append("".join(_finding_card(f) for f in items))
     return Raw(f"<div class=\"findings\">{''.join(parts)}</div>")
 
@@ -817,70 +867,73 @@ def m365_list_text(info):
     if not isinstance(info, dict) or not info.get("source"):
         return None
     day = str(info.get("fetched") or "")[:10]
-    error = f" (download failed: {info['error']})" if info.get("error") else ""
+    error = _(" (download failed: {error})").format(error=info['error']) if info.get("error") else ""
     if info["source"] == "web":
-        return "downloaded" + (f" {day}" if day else "")
+        return _("downloaded") + (f" {day}" if day else "")
     if info["source"] == "cache":
-        return "cached copy" + (f" from {day}" if day else "") + error
-    return "bundled copy" + error
+        return _("cached copy") + (_(" from {day}").format(day=day) if day else "") + error
+    return _("bundled copy") + error
 
 
 def _office_facts(report, snap):
     from network.office_quality import SERVICE_LABELS, mos_label, series_mos
     route = snap.get("route") or {}
-    connection = _CONNECTION_TEXT.get(snap.get("connection"), "Unknown")
+    connection = _(_CONNECTION_TEXT.get(snap.get("connection"), "Unknown"))
     if route.get("is_vpn"):
         connection += " · VPN"
-    facts = [("Connection", connection)]
+    facts = [(_("Connection"), connection)]
     wifi = snap.get("wifi") or {}
     if snap.get("connection") == "wifi" or wifi.get("connected"):
         blocked = wifi.get("reason") == "location_permission"
-        facts.append(("Wi-Fi network", wifi.get("ssid") or ("hidden by Windows (Location permission)" if blocked
-                                                             else "unknown")))
+        facts.append((_("Wi-Fi network"), wifi.get("ssid") or (_("hidden by Windows (Location permission)")
+                                                                if blocked else _("unknown"))))
         if wifi.get("rssi_dbm") is not None:
-            facts.append(("Wi-Fi signal", f"{wifi['rssi_dbm']} dBm"
+            facts.append((_("Wi-Fi signal"), f"{wifi['rssi_dbm']} dBm"
                           + (f" ({wifi['signal_percent']}%)" if wifi.get("signal_percent") is not None else "")))
         if wifi.get("band") or wifi.get("channel"):
-            facts.append(("Band · channel", f"{wifi.get('band') or '?'} · channel {wifi.get('channel') or '?'}"))
+            facts.append((_("Band · channel"), _("{band} · channel {channel}").format(
+                band=wifi.get('band') or '?', channel=wifi.get('channel') or '?')))
         rates = (wifi.get("rx_rate_mbps"), wifi.get("tx_rate_mbps"))
         if any(r is not None for r in rates):
-            facts.append(("Link rate", f"{rates[0] if rates[0] is not None else '—'} / "
+            facts.append((_("Link rate"), f"{rates[0] if rates[0] is not None else '—'} / "
                                        f"{rates[1] if rates[1] is not None else '—'} Mbps"))
         congestion = snap.get("congestion") or {}
         if congestion.get("level") and snap.get("nearby"):
-            facts.append(("Channel congestion", f"{congestion['level']} ({congestion.get('same_channel', 0)} on the "
-                                                f"same channel)"))
+            facts.append((_("Channel congestion"), _("{level} ({count} on the same channel)").format(
+                level=_(str(congestion['level'])), count=congestion.get('same_channel', 0))))
     silent, gateways = _gateway_notes(report)
     router = _series_fact(snap.get("gateway"))
     if silent and (snap.get("gateway") or {}).get("sent"):
-        router = f"{router.split(' · ')[0]}, {SILENT_ROUTER_TEXT}"
-    facts.append(("Router", router))
+        router = f"{router.split(' · ')[0]}, {_(SILENT_ROUTER_TEXT)}"
+    facts.append((_("Router"), router))
     if gateways:
-        facts.append(("Default gateway", "changed during the recording: " + " -> ".join(gateways)
-                      if len(gateways) > 1 else "changed during the recording"))
-    facts.append(("Internet", _series_fact(snap.get("internet"))))
+        facts.append((_("Default gateway"), _("changed during the recording: ") + " -> ".join(gateways)
+                      if len(gateways) > 1 else _("changed during the recording")))
+    facts.append((_("Internet"), _series_fact(snap.get("internet"))))
     dns = snap.get("dns")
     if dns:
-        facts.append(("DNS lookup", ms(dns.get("ms")) if dns.get("ok") else "failed"))
+        facts.append((_("DNS lookup"), ms(dns.get("ms")) if dns.get("ok") else _("failed")))
     media = snap.get("media") or {}
     for sid, series in media.items():
         mos = series_mos(series)
-        facts.append((f"{SERVICE_LABELS.get(sid, sid)} call quality",
-                      f"MOS {mos:.2f} ({mos_label(mos)})" if mos is not None else
-                      ("no answer from the relay" if series.get("sent") else "not measured")))
+        facts.append((_("{service} call quality").format(service=_(SERVICE_LABELS.get(sid, sid))),
+                      f"MOS {mos:.2f} ({_(mos_label(mos))})" if mos is not None else
+                      (_("no answer from the relay") if series.get("sent") else _("not measured"))))
     checked = {c.get("service_id") for c in snap.get("services") or []}
     for sid in sorted(str(s) for s in checked - set(media)):
-        facts.append((f"{SERVICE_LABELS.get(sid, sid)} call quality", "not measurable"))
+        facts.append((_("{service} call quality").format(service=_(SERVICE_LABELS.get(sid, sid))),
+                      _("not measurable")))
     proxy = snap.get("proxy")
     if proxy is not None:
-        facts.append(("Proxy", "configured" if proxy.get("configured") else "none"))
+        facts.append((_("Proxy"), _("configured") if proxy.get("configured") else _("none")))
     listing = m365_list_text(snap.get("m365_endpoints"))
     if listing:
-        facts.append(("Microsoft 365 address list", listing))
+        facts.append((_("Microsoft 365 address list"), listing))
     if report.get("kind") == "session":
         duration = report.get("duration_s") or 0
-        facts.append(("Recorded", f"{duration // 60} min {duration % 60} s · {len(report.get('samples') or [])} rounds"))
-        facts.append(("Outages", str(len(report.get("outages") or []))))
+        facts.append((_("Recorded"), _("{minutes} min {seconds} s · {rounds} rounds").format(
+            minutes=duration // 60, seconds=duration % 60, rounds=len(report.get('samples') or []))))
+        facts.append((_("Outages"), str(len(report.get("outages") or []))))
     return fact_cards(facts)
 
 
@@ -888,22 +941,23 @@ def _office_measurements(snap, silent=False):
     from network.office_quality import SERVICE_LABELS, mos_label, series_mos
     rows, muted = [], []
     entries = [("Router", snap.get("gateway"), False), ("Internet", snap.get("internet"), False)]
-    entries += [(f"{SERVICE_LABELS.get(sid, sid)} media relay (STUN)", s, True)
+    entries += [(_("{service} media relay (STUN)").format(service=_(SERVICE_LABELS.get(sid, sid))), s, True)
                 for sid, s in (snap.get("media") or {}).items()]
     for name, series, is_media in entries:
         if not series or not series.get("sent"):
             muted.append(len(rows))
-            rows.append([name, "—", Raw("<span class=\"na\">not measured</span>"), "—", "—", "—", "—"])
+            rows.append([_(name), "—", Raw(f"<span class=\"na\">{esc(_('not measured'))}</span>"), "—", "—", "—", "—"])
             continue
         mos = series_mos(series) if is_media else None
-        rows.append([name, Raw(f"<span class=\"mono\">{esc(series.get('address') or '—')}</span>"),
-                     (pill(f"{series.get('lost', 0)}/{series.get('sent', 0)} (no ping reply)", "neutral")
+        rows.append([_(name), Raw(f"<span class=\"mono\">{esc(series.get('address') or '—')}</span>"),
+                     (pill(_("{lost}/{sent} (no ping reply)").format(lost=series.get('lost', 0),
+                                                                    sent=series.get('sent', 0)), "neutral")
                       if silent and name == "Router" else loss_pill(series.get("lost", 0), series.get("sent", 0))),
                      ms(series.get("avg_ms")),
                      ms(series.get("p95_ms")), ms(series.get("jitter_ms")),
-                     f"{mos:.2f} ({mos_label(mos)})" if mos is not None else "—"])
-    return table(["Target", "Address", "Loss", "Avg", "p95", "Jitter", "Est. MOS"], rows, numeric=(2, 3, 4, 5),
-                 muted_rows=muted)
+                     f"{mos:.2f} ({_(mos_label(mos))})" if mos is not None else "—"])
+    return table([_("Target"), _("Address"), _("Loss"), _("Avg"), "p95", _("Jitter"), _("Est. MOS")], rows,
+                 numeric=(2, 3, 4, 5), muted_rows=muted)
 
 
 def _office_checks(checks):
@@ -911,27 +965,28 @@ def _office_checks(checks):
     rows, muted = [], []
     for c in checks:
         if c.get("ok") is None:
-            result = pill("untested", "neutral")
+            result = pill(_("untested"), "neutral")
             muted.append(len(rows))
         elif c.get("ok"):
-            result = pill("ok", "ok")
+            result = pill(_("ok"), "ok")
         else:
-            result = pill("failed", "bad")
+            result = pill(_("failed"), "bad")
         details = c.get("details") or {}
         notes = []
         if c.get("error"):
-            notes.append(str(c["error"]))
+            notes.append(_(str(c["error"])))
         if (details.get("route") or {}).get("is_vpn"):
-            notes.append("through the VPN")
+            notes.append(_("through the VPN"))
         if details.get("via_proxy"):
-            notes.append("through the proxy")
+            notes.append(_("through the proxy"))
         if c.get("optimize"):
-            notes.append("Optimize endpoint")
+            notes.append(_("Optimize endpoint"))
         target = f"{c.get('host')}:{c.get('port')}" if c.get("port") else str(c.get("host"))
-        rows.append([SERVICE_LABELS.get(c.get("service_id"), c.get("service_name")), c.get("name"), c.get("kind"),
+        rows.append([_(SERVICE_LABELS.get(c.get("service_id"), c.get("service_name")) or ""), _(c.get("name") or ""),
+                     c.get("kind"),
                      Raw(f"<span class=\"mono\">{esc(target)}</span>"), result, ms(c.get("ms")), "; ".join(notes)])
-    return table(["Service", "Check", "Kind", "Target", "Result", "Time", "Note"], rows, numeric=(5,),
-                 muted_rows=muted)
+    return table([_("Service"), _("Check"), _("Kind"), _("Target"), _("Result"), _("Time"), _("Note")], rows,
+                 numeric=(5,), muted_rows=muted)
 
 
 def _office_knowledge(report, snap):
@@ -941,46 +996,53 @@ def _office_knowledge(report, snap):
     for name, key in (("Router", "gateway"), ("Internet", "internet")):
         series = snap.get(key)
         if silent and key == "gateway" and series and series.get("sent"):
-            items.append((True, f"Router ({series.get('address') or '?'}): {series.get('lost', 0)} of "
-                                f"{series.get('sent')} pings lost; the router {SILENT_ROUTER_TEXT}."))
+            items.append((True, _("Router ({address}): {lost} of {sent} pings lost; the router {note}.").format(
+                address=series.get('address') or '?', lost=series.get('lost', 0), sent=series.get('sent'),
+                note=_(SILENT_ROUTER_TEXT))))
         elif series and series.get("sent"):
-            items.append((True, f"{name} ({series.get('address') or '?'}): {series.get('lost', 0)} of "
-                                f"{series.get('sent')} pings lost ({series.get('loss_pct', 0):.1f}%)."))
+            items.append((True, _("{name} ({address}): {lost} of {sent} pings lost ({percent}%).").format(
+                name=_(name), address=series.get('address') or '?', lost=series.get('lost', 0),
+                sent=series.get('sent'), percent=f"{series.get('loss_pct', 0):.1f}")))
         else:
-            items.append((False, f"{name}: not measured."))
+            items.append((False, _("{name}: not measured.").format(name=_(name))))
     if gateways:
-        items.append((True, "The default gateway changed during the recording"
+        items.append((True, _("The default gateway changed during the recording")
                             + (f" ({' -> '.join(gateways)})" if len(gateways) > 1 else "")
-                            + "; the router figures cover the current gateway only."))
+                            + _("; the router figures cover the current gateway only.")))
     for sid, series in (snap.get("media") or {}).items():
         if series.get("sent"):
-            items.append((True, f"{SERVICE_LABELS.get(sid, sid)} media relay:{series.get('lost', 0)} of "
-                                f"{series.get('sent')} STUN probes on UDP {series.get('port') or 3478} lost."))
+            items.append((True, _("{service} media relay:{lost} of {sent} STUN probes on UDP {port} lost.").format(
+                service=_(SERVICE_LABELS.get(sid, sid)), lost=series.get('lost', 0), sent=series.get('sent'),
+                port=series.get('port') or 3478)))
     checks = snap.get("services") or []
     tested = [c for c in checks if c.get("ok") is not None]
     if tested:
         failed = [c for c in tested if not c.get("ok")]
-        items.append((True, f"{len(tested)} service check(s) ran, {len(failed)} failed."))
+        items.append((True, _("{count} service check(s) ran, {failed} failed.").format(
+            count=len(tested), failed=len(failed))))
     for c in checks:
         if not c.get("verified", True):
-            items.append((False, f"{SERVICE_LABELS.get(c.get('service_id'), c.get('service_name'))} "
-                                 f"{c.get('name')}: not verifiable, no public server is known to answer this probe."))
+            items.append((False, _("{service} {name}: not verifiable, no public server is known to answer this "
+                                   "probe.").format(
+                service=_(SERVICE_LABELS.get(c.get('service_id'), c.get('service_name')) or ""),
+                name=_(c.get('name') or ""))))
     checked = {str(c.get("service_id")) for c in checks}
     for sid in sorted(checked - set(snap.get("media") or {})):
         if not any(c.get("service_id") == sid and not c.get("verified", True) and c.get("kind") in ("udp", "stun")
                    for c in checks):
-            items.append((False, f"{SERVICE_LABELS.get(sid, sid)} call quality: no media relay to probe."))
+            items.append((False, _("{service} call quality: no media relay to probe.").format(
+                service=_(SERVICE_LABELS.get(sid, sid)))))
     wifi = snap.get("wifi") or {}
     if wifi.get("reason") == "location_permission":
-        items.append((False, "Wi-Fi details hidden by the Windows Location permission: network name (SSID), access "
-                             "point (BSSID), link rates and nearby networks. Roaming and channel congestion could not "
-                             "be checked."))
+        items.append((False, _("Wi-Fi details hidden by the Windows Location permission: network name (SSID), "
+                               "access point (BSSID), link rates and nearby networks. Roaming and channel "
+                               "congestion could not be checked.")))
     if not report.get("tenant"):
-        items.append((False, "Your own SharePoint and OneDrive sites: not tested (no tenant name given)."))
-    items.append((False, "The MOS value is an estimate from network numbers only (simplified ITU-T G.107 E-model); "
-                         "codec, CPU load and audio devices also affect calls."))
-    items.append((False, "Real calls may use other relays and ports than the probed ones; the probes show the "
-                         "path quality at the time of the test only."))
+        items.append((False, _("Your own SharePoint and OneDrive sites: not tested (no tenant name given).")))
+    items.append((False, _("The MOS value is an estimate from network numbers only (simplified ITU-T G.107 "
+                           "E-model); codec, CPU load and audio devices also affect calls.")))
+    items.append((False, _("Real calls may use other relays and ports than the probed ones; the probes show the "
+                           "path quality at the time of the test only.")))
     return items
 
 
@@ -990,24 +1052,24 @@ def _office_steps(findings):
         if f.get("severity") in ("warn", "fail") and f.get("fix") and f["fix"] not in fixes:
             fixes.append(f["fix"])
     if not fixes:
-        return ["Nothing to fix from these measurements. If calls or apps still misbehave, record a session while "
-                "the problem happens; the times in the report then match the problem.",
-                "Run the quick test again on another network (for example a phone hotspot) to compare."]
-    return fixes[:6] + ["Test again after each change to confirm the problem is gone."]
+        return [_("Nothing to fix from these measurements. If calls or apps still misbehave, record a session while "
+                  "the problem happens; the times in the report then match the problem."),
+                _("Run the quick test again on another network (for example a phone hotspot) to compare.")]
+    return [_(x) for x in fixes[:6]] + [_("Test again after each change to confirm the problem is gone.")]
 
 
 def _office_timeline(report):
-    events = [{"time": report.get("started"), "text": "Recording started.", "tone": "neutral"}]
+    events = [{"time": report.get("started"), "text": _("Recording started."), "tone": "neutral"}]
     for e in report.get("events") or []:
-        events.append({"time": e.get("time"), "text": e.get("text"),
+        events.append({"time": e.get("time"), "text": _(e.get("text") or ""),
                        "tone": _EVENT_TONE.get(e.get("kind"), "neutral")})
-    events.append({"time": report.get("ended"), "text": "Recording ended.", "tone": "neutral"})
+    events.append({"time": report.get("ended"), "text": _("Recording ended."), "tone": "neutral"})
     events.sort(key=lambda e: _dt(e.get("time")) or datetime.min)
     shown = [{"time": clock(e.get("time")), "text": e.get("text"), "tone": e.get("tone")} for e in events]
     if len(shown) > 60:
         hidden = len(shown) - 59
-        shown = shown[:58] + [{"time": "", "text": f"… and {hidden} more event(s) in the JSON file.",
-                               "tone": "neutral"}, shown[-1]]
+        shown = shown[:58] + [{"time": "", "text": _("… and {count} more event(s) in the JSON file.").format(
+            count=hidden), "tone": "neutral"}, shown[-1]]
     return timeline(shown)
 
 
@@ -1020,8 +1082,8 @@ def _office_strips(report, snap):
     gateway = [(clock(s.get("time")), s.get("gateway") is not None) for s in samples
                if "gateway" not in (s.get("skipped") or ())]
     if gateway:
-        rows.append(strip_row(f"Router {snap.get('gateway_address') or ''}".strip(), gateway))
-    rows.append(strip_row(f"Internet {snap.get('internet_host') or ''}".strip(),
+        rows.append(strip_row(f"{_('Router')} {snap.get('gateway_address') or ''}".strip(), gateway))
+    rows.append(strip_row(f"{_('Internet')} {snap.get('internet_host') or ''}".strip(),
                           [(clock(s.get("time")), s.get("internet") is not None) for s in samples]))
     sids = []
     for s in samples:
@@ -1029,8 +1091,8 @@ def _office_strips(report, snap):
     for sid in sids:
         series = [(clock(s.get("time")), (s.get("media") or {}).get(sid) is not None) for s in samples
                   if sid in (s.get("media") or {})]
-        rows.append(strip_row(f"{SERVICE_LABELS.get(sid, sid)} media", series))
-    return section("Loss over time", strip_legend(len(samples)), *rows)
+        rows.append(strip_row(_("{service} media").format(service=_(SERVICE_LABELS.get(sid, sid))), series))
+    return section(_("Loss over time"), strip_legend(len(samples)), *rows)
 
 
 def render_office_report(report, files=None):
@@ -1043,59 +1105,66 @@ def render_office_report(report, files=None):
     verdict = report.get("verdict") or {}
     findings = report.get("findings") or []
     session = report.get("kind") == "session"
-    title = "Office apps recording" if session else "Office apps quick test"
+    title = _("Office apps recording") if session else _("Office apps quick test")
     meta = [time_range(report.get("started"), report.get("ended")),
-            f"Session: {report['label']}" if report.get("label") else None,
-            f"Tenant: {report['tenant']}" if report.get("tenant") else None,
-            "Measured by Network Test Tool"]
+            _("Session: {label}").format(label=report['label']) if report.get("label") else None,
+            _("Tenant: {tenant}").format(tenant=report['tenant']) if report.get("tenant") else None,
+            _("Measured by Network Test Tool")]
     layer = verdict.get("layer") or "inconclusive"
     if session:
         duration = report.get("duration_s") or 0
-        detail = (f"{len(report.get('samples') or [])} rounds over {duration // 60} min {duration % 60} s, one probe "
-                  f"per target every {report.get('interval_s', 1):g} s; service checks every "
-                  f"{report.get('service_check_every_s', 60):g} s.")
+        detail = _("{rounds} rounds over {minutes} min {seconds} s, one probe "
+                   "per target every {interval} s; service checks every {checks} s.").format(
+            rounds=len(report.get('samples') or []), minutes=duration // 60, seconds=duration % 60,
+            interval=f"{report.get('interval_s', 1):g}", checks=f"{report.get('service_check_every_s', 60):g}")
     else:
-        detail = (f"{report.get('probes', '?')} probes per target, one every {report.get('interval_s', 0.5):g} s, "
-                  "plus one pass of the service checks.")
-    text = f"{verdict.get('text', '')} {detail}".strip()
-    blocks = [verdict_box(f"Result · {LAYER_LABELS.get(layer, layer)}", verdict.get("headline") or "No result",
+        detail = _("{probes} probes per target, one every {interval} s, "
+                   "plus one pass of the service checks.").format(
+            probes=report.get('probes', '?'), interval=f"{report.get('interval_s', 0.5):g}")
+    text = f"{_(verdict.get('text', ''))} {detail}".strip()
+    blocks = [verdict_box(_("Result · {zone}").format(zone=_(LAYER_LABELS.get(layer, layer))),
+                          _(verdict.get("headline") or "No result"),
                           text, verdict.get("tone") or "neutral"),
               _office_facts(report, snap)]
     if session:
-        blocks.append(section("Timeline", _office_timeline(report)))
+        blocks.append(section(_("Timeline"), _office_timeline(report)))
         strips = _office_strips(report, snap)
         if strips:
             blocks.append(strips)
         correlations = report.get("correlations") or []
-        blocks.append(section("Loss and Wi-Fi events",
-                              steps(correlations) if correlations else note("No loss bursts were recorded."),
-                              note="A loss burst is linked to a Wi-Fi event or a weak signal within 5 seconds of it."))
-    blocks.append(section("Findings", _office_findings(findings)))
-    blocks.append(section("Measurements", _office_measurements(snap, _gateway_notes(report)[0]),
-                          note="Router and internet: ICMP echo. Media relays: STUN Binding Requests over UDP, the "
-                               "way Teams checks its media path. Est. MOS is a 1-4.5 call-quality estimate."))
+        blocks.append(section(_("Loss and Wi-Fi events"),
+                              steps([_(c) for c in correlations]) if correlations
+                              else note(_("No loss bursts were recorded.")),
+                              note=_("A loss burst is linked to a Wi-Fi event or a weak signal within 5 seconds "
+                                     "of it.")))
+    blocks.append(section(_("Findings"), _office_findings(findings)))
+    blocks.append(section(_("Measurements"), _office_measurements(snap, _gateway_notes(report)[0]),
+                          note=_("Router and internet: ICMP echo. Media relays: STUN Binding Requests over UDP, "
+                                 "the way Teams checks its media path. Est. MOS is a 1-4.5 call-quality "
+                                 "estimate.")))
     if session and report.get("outages"):
         rows = []
         for o in report["outages"]:
-            rows.append([clock(o.get("start")), "still down at the end" if o.get("ongoing") else clock(o.get("end")),
-                         f"{o.get('duration_s') or 0:g} s", o.get("name") or o.get("target"),
-                         LAYER_LABELS.get(o.get("layer"), o.get("layer"))])
-        blocks.append(section("Outages", table(["Start", "End", "Duration", "Target", "Likely layer"], rows,
-                                               numeric=(2,)),
-                              note="An outage is two or more lost probes in a row."))
+            rows.append([clock(o.get("start")),
+                         _("still down at the end") if o.get("ongoing") else clock(o.get("end")),
+                         f"{o.get('duration_s') or 0:g} s", _(o.get("name") or o.get("target") or ""),
+                         _(LAYER_LABELS.get(o.get("layer"), o.get("layer")) or "")])
+        blocks.append(section(_("Outages"), table([_("Start"), _("End"), _("Duration"), _("Target"),
+                                                   _("Likely layer")], rows, numeric=(2,)),
+                              note=_("An outage is two or more lost probes in a row.")))
     checks = snap.get("services") or []
     if checks:
-        blocks.append(section("Service checks", _office_checks(checks),
-                              note="Each check is one name lookup, TCP connect, TLS handshake, HTTPS request or STUN "
-                                   "request; no sign-in and no user data. In a recording, a check that failed at "
-                                   "least once shows its last failure."))
+        blocks.append(section(_("Service checks"), _office_checks(checks),
+                              note=_("Each check is one name lookup, TCP connect, TLS handshake, HTTPS request or "
+                                     "STUN request; no sign-in and no user data. In a recording, a check that "
+                                     "failed at least once shows its last failure.")))
     if report.get("errors"):
-        blocks.append(section("Not measured", steps(report["errors"])))
-    blocks.append(section("What we know, what we don't", known_list(_office_knowledge(report, snap))))
-    raw = _raw_note(files, "same folder as this page")
+        blocks.append(section(_("Not measured"), steps([_(str(e)) for e in report["errors"]])))
+    blocks.append(section(_("What we know, what we don't"), known_list(_office_knowledge(report, snap))))
+    raw = _raw_note(files, N_("same folder as this page"))
     if session and report.get("log_path"):
         live = os.path.basename(str(report["log_path"]))
-        raw = (raw + "; " if raw else "") + f"live log: {live} (in the app's office-logs folder)"
-    blocks.append(section("Next steps", steps(_office_steps(findings)), note=raw))
+        raw = (raw + "; " if raw else "") + _("live log: {name} (in the app's office-logs folder)").format(name=live)
+    blocks.append(section(_("Next steps"), steps(_office_steps(findings)), note=raw))
     return page(title, meta, blocks, extra_css=_OFFICE_CSS)
 

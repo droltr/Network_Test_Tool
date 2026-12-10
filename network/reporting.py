@@ -5,7 +5,13 @@ from datetime import datetime
 import platform
 from network.detector import NetworkDetector
 from network.advanced import AdvancedDiagnostics
+from utils.i18n import _, upper
 from utils.paths import state_dir
+
+
+def _upper(text):
+    """Upper case that keeps the Turkish dotted and dotless I right."""
+    return upper(text)
 
 class ReportGenerator:
     def __init__(self, report_dir=None):
@@ -64,52 +70,53 @@ class ReportGenerator:
         w = lines.append
 
         w("==================================================\n")
-        w("              NETWORK DIAGNOSTIC REPORT           \n")
+        w(_("              NETWORK DIAGNOSTIC REPORT           ") + "\n")
         w("==================================================\n\n")
 
-        w(f"Date/Time: {data['timestamp']}\n")
-        w(f"Hostname:  {data['system_info']['hostname']}\n")
-        w(f"OS:        {data['system_info']['os']}\n\n")
+        w(_("Date/Time: {value}").format(value=data['timestamp']) + "\n")
+        w(_("Hostname:  {value}").format(value=data['system_info']['hostname']) + "\n")
+        w(_("OS:        {value}").format(value=data['system_info']['os']) + "\n\n")
 
         w("--------------------------------------------------\n")
-        w("1. NETWORK STATUS\n")
+        w(_("1. NETWORK STATUS") + "\n")
         w("--------------------------------------------------\n")
 
         # Diagnostics Summary
-        status = str(diagnostics.get('status', 'unknown')).upper()
-        w(f"Overall Status: {status}\n\n")
+        status = _upper(_(str(diagnostics.get('status', 'unknown'))))
+        w(_("Overall Status: {status}").format(status=status) + "\n\n")
 
         if network_info.get('error'):
-            w(f"Network information could not be collected: {network_info['error']}\n\n")
+            w(_("Network information could not be collected: {error}").format(error=network_info['error']) + "\n\n")
 
         if diagnostics.get('issues'):
-            w("Detected Issues:\n")
+            w(_("Detected Issues:") + "\n")
             for issue in diagnostics['issues']:
-                w(f"  - [{str(issue.get('severity', 'info')).upper()}] {issue.get('message', '')}\n")
+                severity = _upper(_(str(issue.get('severity', 'info'))))
+                w(f"  - [{severity}] {_(issue.get('message', ''))}\n")
                 if issue.get('solution'):
-                    w(f"    Solution: {issue['solution']}\n")
+                    w(_("    Solution: {solution}").format(solution=_(issue['solution'])) + "\n")
         else:
-            w("No issues detected.\n")
+            w(_("No issues detected.") + "\n")
         w("\n")
 
         # Interface Details
-        w("Network Interfaces:\n")
+        w(_("Network Interfaces:") + "\n")
         for iface in network_info.get('interfaces', []):
             ipv4 = iface.get('ipv4') or 'N/A'
             if ipv4 != 'N/A' and not ipv4.startswith('127.'):
-                w(f"  Name: {iface.get('name')}\n")
-                w(f"  IP:   {ipv4}\n")
-                w(f"  MAC:  {iface.get('mac')}\n")
-                w(f"  Status: {iface.get('status', 'Unknown')}\n")
+                w(_("  Name: {value}").format(value=iface.get('name')) + "\n")
+                w(_("  IP:   {value}").format(value=ipv4) + "\n")
+                w(_("  MAC:  {value}").format(value=iface.get('mac')) + "\n")
+                w(_("  Status: {value}").format(value=_(str(iface.get('status', 'Unknown')))) + "\n")
                 w("\n")
 
-        w(f"Gateway: {', '.join(str(g) for g in network_info.get('gateway') or [])}\n")
-        w(f"DNS:     {', '.join(str(d) for d in network_info.get('dns') or [])}\n\n")
+        w(_("Gateway: {value}").format(value=', '.join(str(g) for g in network_info.get('gateway') or [])) + "\n")
+        w(_("DNS:     {value}").format(value=', '.join(str(d) for d in network_info.get('dns') or [])) + "\n\n")
 
         w("--------------------------------------------------\n")
-        w("2. ARP TABLE (First 10 entries)\n")
+        w(_("2. ARP TABLE (First 10 entries)") + "\n")
         w("--------------------------------------------------\n")
-        w(f"{'IP Address':<16} {'MAC Address':<18} {'Type':<10}\n")
+        w(f"{_('IP Address'):<16} {_('MAC Address'):<18} {_('Type'):<10}\n")
         w("-" * 44 + "\n")
 
         arp_table = data.get('arp_table') or []
@@ -117,13 +124,13 @@ class ReportGenerator:
             w(f"{entry.get('ip', ''):<16} {entry.get('mac', ''):<18} {entry.get('type', ''):<10}\n")
 
         if len(arp_table) > 10:
-            w(f"... and {len(arp_table) - 10} more entries.\n")
+            w(_("... and {count} more entries.").format(count=len(arp_table) - 10) + "\n")
 
         w("\n")
-        w(f"Total Active Connections: {data['connection_count']}\n")
+        w(_("Total Active Connections: {count}").format(count=data['connection_count']) + "\n")
 
         w("\n==================================================\n")
-        w("End of Report\n")
+        w(_("End of Report") + "\n")
 
         self._write(filepath, "".join(lines))
         return filepath

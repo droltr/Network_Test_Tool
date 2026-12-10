@@ -1,15 +1,45 @@
 """Recent test results, persisted with QSettings so the Dashboard can list them."""
 import json
+import logging
+import os
 import uuid
 from datetime import datetime
 
-from PyQt5.QtCore import QObject, QSettings, pyqtSignal
+from PySide6.QtCore import QObject, QSettings, Signal
+
+from network.history import HistoryStore
 
 MAX_ENTRIES = 30
 
+# The durable history is opt-in per process: the application calls enable_history() at startup.
+# Until then (unit tests, tools that only use RecentStore) nothing is written to disk.
+# NTT_HISTORY_DB overrides the file location, e.g. for tests that run the whole app.
+_history = None
+_history_enabled = False
+
+
+def enable_history(path=None):
+    """Start keeping results in the history database (default file: the per-user state directory).
+    Calling it again keeps the first choice unless a path is given."""
+    global _history, _history_enabled
+    if path is not None or _history is None:
+        _history = HistoryStore(path or os.environ.get("NTT_HISTORY_DB") or None)
+    _history_enabled = True
+    return _history
+
+
+def disable_history():
+    global _history, _history_enabled
+    _history, _history_enabled = None, False
+
+
+def history_store():
+    """The HistoryStore results are written to, or None when history is not enabled."""
+    return _history if _history_enabled else None
+
 
 class RecentStore(QObject):
-    changed = pyqtSignal()
+    changed = Signal()
 
     def __init__(self):
         super().__init__()
@@ -45,8 +75,20 @@ class RecentStore(QObject):
         self.entries.insert(0, entry)
         del self.entries[MAX_ENTRIES:]
         self.settings.setValue("recent_results", json.dumps(self.entries))
+        self.write_history(entry)
         self.changed.emit()
         return entry
+
+    @staticmethod
+    def write_history(entry):
+        """Copy a result into the history database; a failure never affects the recent list."""
+        try:
+            store = history_store()
+            if store is not None:
+                store.add(entry['kind'], entry['target'], entry['summary'], entry['data'])
+                store.prune()
+        except Exception:
+            logging.getLogger(__name__).warning("Could not write the history entry", exc_info=True)
 
     def items(self, kind=None):
         return [e for e in self.entries

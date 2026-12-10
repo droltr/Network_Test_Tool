@@ -1,0 +1,13 @@
+# Turkish catalog: ready targets (gateway, Google, Claude) on the Diagnose host and Port scanner pages.
+
+msgid "Ready targets"
+msgstr "Hazır hedefler"
+
+msgid "Google DNS"
+msgstr "Google DNS"
+
+msgid "Google"
+msgstr "Google"
+
+msgid "Claude"
+msgstr "Claude"

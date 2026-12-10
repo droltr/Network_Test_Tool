@@ -10,7 +10,11 @@ license texts are in `licenses/`.
 
 - File: `utils/speedtest.py` (version 2.1.4b1)
 - Source: https://github.com/sivel/speedtest-cli (copied from the `master` branch,
-  unmodified)
+  with local modifications by the Network Test Tool project):
+  - 2026-10-10: Bundled upstream master (2.1.4b1), with blank-line formatting.
+  - 2026-10-19: Catch `AttributeError` as well as `OSError` when wrapping stdout
+    and stderr, allowing startup without console streams in windowed builds.
+  - 2026-11-14: Added a modification notice; no executable code changed.
 - Copyright 2012 Matt Martz
 - License: Apache License 2.0 — `licenses/speedtest-cli-apache-2.0.txt`
 - Used by `network/speed_test.py` to run the download, upload and ping test against
@@ -64,8 +68,14 @@ under the repository's MIT license.
 
 | Package | License | Source |
 |---|---|---|
-| PyQt5 | GPL v3 (or a commercial Riverbank license) | https://www.riverbankcomputing.com/software/pyqt/ |
+| PySide6 (Qt for Python) | LGPL v3 (also available under GPL v3 or a commercial license from The Qt Company) | https://code.qt.io/cgit/pyside/pyside-setup.git |
+| Qt 6 (QtCore, QtGui, QtWidgets, QtSvg and the platform plugins) | LGPL v3 (also available under GPL v3 or a commercial license) | https://download.qt.io/official_releases/qt/ |
 | psutil | BSD-3-Clause | https://github.com/giampaolo/psutil |
 
-Note: binaries built with PyInstaller include PyQt5. Distributing such a binary means
-following the GPL v3 terms for that binary (or holding a commercial PyQt license).
+Note on Qt: PySide6 and Qt 6 are used unmodified and linked dynamically (shared libraries).
+The binaries built with PyInstaller (the single-file executable) bundle the unmodified
+PySide6 and Qt 6 libraries, which the user can replace with other builds of the same
+libraries. PySide6 is the Qt for Python project of The Qt Company. The source code of
+PySide6 is available at https://code.qt.io/cgit/pyside/pyside-setup.git and the source code
+of Qt 6 at https://download.qt.io/official_releases/qt/. The LGPL v3 applies to these
+libraries only; Network Test Tool itself stays under the MIT License.

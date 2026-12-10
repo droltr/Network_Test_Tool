@@ -2,14 +2,16 @@
 import re
 from datetime import datetime
 
-from PyQt5.QtCore import Qt, QPropertyAnimation, QEasingCurve, pyqtSignal, QRectF, QTimer, QPointF
-from PyQt5.QtGui import (QPainter, QPen, QColor, QTextCharFormat, QTextBlockFormat, QTextCursor, QFontMetrics,
+from PySide6.QtCore import Qt, QPropertyAnimation, QEasingCurve, Signal, QRectF, QTimer, QPointF
+from PySide6.QtGui import (QPainter, QPen, QColor, QTextCharFormat, QTextBlockFormat, QTextCursor, QFontMetrics,
                          QPolygonF)
-from PyQt5.QtWidgets import (QWidget, QFrame, QLabel, QPushButton, QHBoxLayout, QVBoxLayout,
+from PySide6.QtWidgets import (QWidget, QFrame, QLabel, QPushButton, QHBoxLayout, QVBoxLayout,
                              QGraphicsOpacityEffect, QPlainTextEdit, QTableWidget, QHeaderView,
                              QAbstractItemView, QSizePolicy, QCheckBox, QLineEdit, QButtonGroup)
 
 from gui.styles.modern_theme import Colors, Theme, ui_font, mono_font, section_font, rgba, same_color, fill_color
+from utils.i18n import _, N_, language
+from utils import i18n
 
 
 # ---------------------------------------------------------------- helpers
@@ -76,14 +78,14 @@ def relative_time(iso_time):
         return ""
     seconds = (datetime.now() - then).total_seconds()
     if seconds < 60:
-        return "just now"
+        return _("just now")
     if seconds < 3600:
-        return f"{int(seconds // 60)} min ago"
+        return _("{minutes} min ago").format(minutes=int(seconds // 60))
     if seconds < 86400:
         hours = int(seconds // 3600)
-        return f"{hours} h ago"
+        return _("{hours} h ago").format(hours=hours)
     days = int(seconds // 86400)
-    return "yesterday" if days == 1 else f"{days} days ago"
+    return _("yesterday") if days == 1 else _("{days} days ago").format(days=days)
 
 
 def fmt_ms(value, digits=1):
@@ -105,7 +107,7 @@ class Label(QLabel):
 
 def section_label(text, color=None, px=10.5):
     color = color or Colors.TEXT_MUTED
-    label = QLabel(text.upper())
+    label = QLabel(i18n.upper(text))
     label.setFont(section_font(px))
     label.setStyleSheet(f"color: {color}; background: transparent;")
     return label
@@ -429,7 +431,7 @@ class ErrorCard(QWidget):
         self.card.body.addLayout(self.actions)
 
     def show_error(self, kicker, message, checks=None, help_text="", actions=()):
-        self.kicker.setText(kicker.upper())
+        self.kicker.setText(i18n.upper(kicker))
         self.message.setText(message)
         clear_layout(self.checks.body)
         for text, value, ok in checks or []:
@@ -448,7 +450,7 @@ class ErrorCard(QWidget):
 class ToggleChip(QFrame):
     """Bordered checkbox chip such as  [x] Ping  x20."""
 
-    toggled = pyqtSignal(bool)
+    toggled = Signal(bool)
 
     def __init__(self, label, detail, checked=True, parent=None):
         super().__init__(parent)
@@ -475,8 +477,10 @@ class ToggleChip(QFrame):
 class LogPane(Card):
     """Sunken log with a 'LOG' header; colours success, failure and [SUGGESTION] lines."""
 
-    def __init__(self, title="Log", parent=None):
+    def __init__(self, title=None, parent=None):
         super().__init__("sunken", margins=(0, 0, 0, 0), spacing=0, parent=parent)
+        if title is None:
+            title = _("Log")
         header = QFrame()
         header.setObjectName("logHeader")
         header.setStyleSheet(f"QFrame#logHeader {{ border: none; border-bottom: 1px solid {Colors.BORDER};"
@@ -496,20 +500,65 @@ class LogPane(Card):
         self.text.document().setDocumentMargin(12)
         self.body.addWidget(self.text, 1)
 
+    # Marker texts of lines that reach log panes (msgids; their translation is added to the English words)
+    _MARK_SUCCESS = (N_("Success"),)
+    _MARK_SUCCESS_PART = (N_("Reply from {host}: time={time:.1f}ms"),)
+    _MARK_ERROR = (N_("Failed"), N_("Error"), N_("No reply"), N_("Traceroute command not found."))
+    _MARK_ERROR_PART = (N_("failed"), N_("Request timeout for {host}"), N_("        Failed to ping gateway."),
+                        N_("        Failed to ping DNS server."), N_("        Failed to ping external host.\n"),
+                        N_("Failed to ping host"), N_("Request timed out"))
+    _MARK_COMPLETE = N_("\n--- Troubleshooting Complete ---")
+    _markers_cache = {}
+
+    @staticmethod
+    def _fragments(msgid):
+        """Literal pieces of a translated template (placeholders cut out), lower case, never empty."""
+        if _(msgid) == msgid:
+            return []          # English: the built-in English keywords already cover it
+        return [p.strip().lower() for p in re.split(r"\{[^}]*\}", _(msgid)) if len(p.strip()) >= 3]
+
+    @classmethod
+    def _markers(cls):
+        """Keywords of the active language (English ones always apply); cached per language."""
+        lang = language()
+        cached = cls._markers_cache.get(lang)
+        if cached is None:
+            def prefixes(ids):
+                return tuple(_(m).strip().lower() for m in ids if _(m) != m)
+
+            def parts(ids):
+                return tuple(f for m in ids for f in cls._fragments(m))
+            complete = _(cls._MARK_COMPLETE).strip().lower() if _(cls._MARK_COMPLETE) != cls._MARK_COMPLETE else "\0"
+            cached = {
+                "success_start": prefixes(cls._MARK_SUCCESS),
+                "success_part": parts(cls._MARK_SUCCESS_PART) + ((_("open").lower() + " (",) if _("open") != "open" else ()),
+                "error_start": prefixes(cls._MARK_ERROR),
+                "error_part": parts(cls._MARK_ERROR_PART),
+                "complete": complete,
+                "complete_tail": " ".join(complete.split()[-2:]) if complete != "\0" else "\0",
+            }
+            cls._markers_cache[lang] = cached
+        return cached
+
     @staticmethod
     def line_color(line):
         stripped = line.strip()
         if "[SUGGESTION]" in stripped:
             return Colors.YELLOW, rgba(Colors.YELLOW, 0.08)
-        if re.match(r"^---.*Complete.*---$", stripped) or stripped.endswith("Complete ---"):
+        words = LogPane._markers()
+        lowered = stripped.lower()
+        if re.match(r"^---.*Complete.*---$", stripped) or stripped.endswith("Complete ---") \
+                or (lowered.startswith("---") and (lowered == words["complete"]
+                                                   or lowered.endswith(words["complete_tail"]))):
             return Colors.GREEN, None
         if stripped.startswith("---"):
             return Colors.TEXT_MUTED, None
-        lowered = stripped.lower()
-        if lowered.startswith(("success", "reply from")) or "open (" in lowered:
+        if lowered.startswith(("success", "reply from") + words["success_start"]) or "open (" in lowered \
+                or any(part in lowered for part in words["success_part"]):
             return Colors.GREEN, None
-        if lowered.startswith(("failed", "error", "request timeout", "no reply", "traceroute command not found")) \
-                or "failed" in lowered:
+        if lowered.startswith(("failed", "error", "request timeout", "no reply", "traceroute command not found")
+                              + words["error_start"]) \
+                or "failed" in lowered or any(part in lowered for part in words["error_part"]):
             return Colors.RED, None
         return Colors.TEXT, None
 
@@ -558,7 +607,7 @@ def header_caps(text):
     unit part (ms/hop, pkt/s) keeps its case as a whole, so it is never half upper-cased."""
     def caps(match):
         word = match.group(0)
-        return word if any(_UNIT.match(part) for part in word.split("/")) else word.upper()
+        return word if any(_UNIT.match(part) for part in word.split("/")) else i18n.upper(word)
     return re.sub(r"[^\s()\[\],·]+", caps, text)
 
 

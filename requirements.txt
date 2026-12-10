@@ -1,2 +1,2 @@
-PyQt5>=5.15
+PySide6-Essentials>=6.5
 psutil>=5.9

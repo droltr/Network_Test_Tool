@@ -15,6 +15,7 @@ datas = [
     ("assets", "assets"),
     ("licenses", "licenses"),
     ("docs", "docs"),            # in-app user guide
+    ("locale", "locale"),        # translation catalogs (.po)
     ("LICENSE", "."),
     ("THIRD_PARTY_NOTICES.md", "."),
 ]
@@ -24,7 +25,14 @@ a = Analysis(
     pathex=["."],
     datas=datas,
     hiddenimports=["utils.speedtest"],
-    excludes=["tkinter", "PyQt5.QtWebEngineWidgets", "PyQt5.QtWebEngineCore", "PyQt5.QtQml", "PyQt5.QtQuick"],
+    excludes=[
+        "tkinter",
+        # Qt modules the app never uses
+        "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets",
+        "PySide6.Qt3DCore", "PySide6.QtMultimedia", "PySide6.QtPdf",
+        # a stray second Qt binding in the build environment must never be bundled
+        "PyQt5", "PyQt6",
+    ],
     noarchive=False,
 )
 pyz = PYZ(a.pure)

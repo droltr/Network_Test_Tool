@@ -8,8 +8,8 @@ provides one and otherwise gets a sidebar with the usual user folders.
 import os
 import sys
 
-from PyQt5.QtCore import QStandardPaths, QUrl
-from PyQt5.QtWidgets import QFileDialog
+from PySide6.QtCore import QStandardPaths, QUrl
+from PySide6.QtWidgets import QFileDialog
 
 _NATIVE_PLATFORMS = ("win32", "darwin")
 
@@ -67,7 +67,7 @@ def get_save_file_name(parent, caption, start, name_filter=""):
     if sys.platform in _NATIVE_PLATFORMS:
         return QFileDialog.getSaveFileName(parent, caption, start, name_filter)[0]
     dialog = build_dialog(parent, caption, start, name_filter)
-    return dialog.selectedFiles()[0] if dialog.exec_() and dialog.selectedFiles() else ""
+    return dialog.selectedFiles()[0] if dialog.exec() and dialog.selectedFiles() else ""
 
 
 def get_existing_directory(parent, caption, start=""):
@@ -79,4 +79,4 @@ def get_existing_directory(parent, caption, start=""):
     if sys.platform in _NATIVE_PLATFORMS:
         return QFileDialog.getExistingDirectory(parent, caption, start)
     dialog = build_dialog(parent, caption, start, directory_only=True)
-    return dialog.selectedFiles()[0] if dialog.exec_() and dialog.selectedFiles() else ""
+    return dialog.selectedFiles()[0] if dialog.exec() and dialog.selectedFiles() else ""

@@ -3,6 +3,7 @@ import shutil
 import platform
 import logging
 
+from utils.i18n import _
 from utils.paths import run_command
 
 
@@ -51,13 +52,14 @@ class SystemTools:
     def _nm_for_each(self, adapter_name, make_command):
         devices = self._nm_devices(adapter_name)
         if not devices:
-            target = adapter_name or "any adapter"
-            return False, f"No connected NetworkManager device found for {target}."
+            if adapter_name:
+                return False, _("No connected NetworkManager device found for {target}.").format(target=adapter_name)
+            return False, _("No connected NetworkManager device found for any adapter.")
         outputs, all_ok = [], True
         for device, connection in devices:
             ok, out = self._run_command(make_command(device, connection))
             all_ok = all_ok and ok
-            outputs.append(f"{device}: {out.strip() or ('done' if ok else 'failed')}")
+            outputs.append(f"{device}: {out.strip() or (_('done') if ok else _('failed'))}")
         return all_ok, "\n".join(outputs)
 
     def renew_ip(self, adapter_name=None):
@@ -76,7 +78,7 @@ class SystemTools:
         elif shutil.which('dhclient'):
             cmd = ["dhclient", "-v"] + ([adapter_name] if adapter_name else [])
             return self._run_command(self._privileged(cmd))
-        return False, "Neither NetworkManager (nmcli) nor dhclient was found."
+        return False, _("Neither NetworkManager (nmcli) nor dhclient was found.")
 
     def release_ip(self, adapter_name=None):
         """Release IP address lease. Optionally for a specific adapter."""
@@ -93,7 +95,7 @@ class SystemTools:
         elif shutil.which('dhclient'):
             cmd = ["dhclient", "-r"] + ([adapter_name] if adapter_name else [])
             return self._run_command(self._privileged(cmd))
-        return False, "Neither NetworkManager (nmcli) nor dhclient was found."
+        return False, _("Neither NetworkManager (nmcli) nor dhclient was found.")
 
     def flush_dns(self):
         """Flush DNS resolver cache."""
@@ -105,22 +107,22 @@ class SystemTools:
             ok, output = self._run_command(["resolvectl", "flush-caches"])
             if not ok and 'access denied' in output.lower():
                 ok, output = self._run_command(self._privileged(["resolvectl", "flush-caches"]))
-            return ok, output or "DNS cache flushed."
+            return ok, output or _("DNS cache flushed.")
         elif shutil.which('systemd-resolve'):
             return self._run_command(self._privileged(["systemd-resolve", "--flush-caches"]))
         elif shutil.which('nscd'):
             return self._run_command(self._privileged(["nscd", "-i", "hosts"]))
-        return False, "No DNS cache service (systemd-resolved or nscd) was found. Nothing to flush."
+        return False, _("No DNS cache service (systemd-resolved or nscd) was found. Nothing to flush.")
 
     def reset_winsock(self):
         """Reset Winsock catalog (Windows only)."""
         if self.platform == "windows":
             return self._run_command(["netsh", "winsock", "reset"])
         else:
-            return False, "This feature is only available on Windows."
+            return False, _("This feature is only available on Windows.")
 
     def privilege_note(self):
         """Short UI hint about what the quick actions need."""
         if self.platform == "windows":
-            return "Requires administrator privileges"
-        return "May ask for your password (polkit)"
+            return _("Requires administrator privileges")
+        return _("May ask for your password (polkit)")

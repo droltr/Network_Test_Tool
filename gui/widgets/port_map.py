@@ -1,12 +1,13 @@
 """Port map: a cell grid for large scans and labelled tiles for short presets."""
 import math
 
-from PyQt5.QtCore import Qt, QRectF, QSize
-from PyQt5.QtGui import QPainter, QPen, QColor
-from PyQt5.QtWidgets import QWidget, QSizePolicy
+from PySide6.QtCore import Qt, QRectF, QSize
+from PySide6.QtGui import QPainter, QPen, QColor
+from PySide6.QtWidgets import QWidget, QSizePolicy
 
 from gui.styles.modern_theme import Colors, mono_font, ui_font, qcolor
 from gui.widgets.common import PulseClock
+from utils.i18n import _
 
 TILE_LIMIT = 64       # presets up to this size use tiles
 MAX_CELLS = 4096      # larger ranges are bucketed so the map stays compact
@@ -128,17 +129,17 @@ class PortMap(QWidget):
                 p.setPen(QPen(QColor(Colors.BLUE), 2))
                 p.setBrush(QColor(Colors.SURFACE))
                 p.drawRoundedRect(rect.adjusted(1, 1, -1, -1), 7, 7)
-                caption, caption_color, number_color = "Probing", Colors.BLUE, Colors.TEXT_STRONG
+                caption, caption_color, number_color = _("Probing"), Colors.BLUE, Colors.TEXT_STRONG
             elif state == 'Open':
                 p.setPen(QPen(qcolor(Colors.GREEN, 0.5), 1))
                 p.setBrush(qcolor(Colors.GREEN, 0.1))
                 p.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), 7, 7)
-                caption, caption_color, number_color = service or "open", Colors.GREEN, Colors.TEXT_STRONG
+                caption, caption_color, number_color = service or _("open"), Colors.GREEN, Colors.TEXT_STRONG
             elif state in ('Closed', 'Error'):
                 p.setPen(QPen(QColor(Colors.BORDER), 1))
                 p.setBrush(QColor(Colors.SURFACE))
                 p.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), 7, 7)
-                caption = "error" if state == 'Error' else "closed"
+                caption = _("error") if state == 'Error' else _("closed")
                 caption_color = Colors.RED if state == 'Error' else Colors.TEXT_MUTED
                 number_color = Colors.TEXT_MUTED
             else:
@@ -147,7 +148,7 @@ class PortMap(QWidget):
                 p.setPen(pen)
                 p.setBrush(Qt.NoBrush)
                 p.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), 7, 7)
-                caption, caption_color, number_color = "pending", Colors.TEXT_MUTED, Colors.TEXT_FAINT
+                caption, caption_color, number_color = _("pending"), Colors.TEXT_MUTED, Colors.TEXT_FAINT
 
             p.setFont(mono_font(15, 500))
             p.setPen(QColor(number_color))

@@ -20,7 +20,9 @@ import psutil
 
 from network.detector import NetworkDetector
 from network.health import dns_query
+from network.netutil import jitter_ms
 from network.ping import ping_reply
+from utils.i18n import _, N_
 
 EXTERNAL_HOSTS = ("1.1.1.1", "8.8.8.8")
 STOP_POLL = 0.1   # how often run() checks stop() while probes are in flight
@@ -87,7 +89,7 @@ class ConnectionMonitor:
             return {"ok": False, "ms": None, "address": "none"}
         if name == "dns":
             answered, ms, _rcode = dns_query(address, timeout=min(2.0, self.interval * 1.5))
-            return {"ok": answered, "ms": ms, "address": address}
+            return {"ok": answered, "ms": ms, "address": address, "method": "udp_dns_query_uncached"}
         if name == "internet":
             # Either public resolver answering counts; both down means the internet is unreachable
             for host in EXTERNAL_HOSTS:
@@ -95,10 +97,10 @@ class ConnectionMonitor:
                     break
                 ms = ping_once(host)
                 if ms is not None:
-                    return {"ok": True, "ms": ms, "address": host}
+                    return {"ok": True, "ms": ms, "address": host, "method": "icmp_ping"}
             return {"ok": False, "ms": None, "address": address}
         ms = ping_once(address)
-        return {"ok": ms is not None, "ms": ms, "address": address}
+        return {"ok": ms is not None, "ms": ms, "address": address, "method": "icmp_ping"}
 
     # ---------------------------------------------------------------- state
     def _snapshot_interfaces(self):
@@ -118,15 +120,18 @@ class ConnectionMonitor:
             if old == new:
                 continue
             if old is None:
-                self._event(now, f"Interface {name} appeared")
+                self._event(now, _("Interface {name} appeared").format(name=name))
             elif new is None:
-                self._event(now, f"Interface {name} disappeared")
+                self._event(now, _("Interface {name} disappeared").format(name=name))
             else:
                 if old[0] != new[0]:
-                    self._event(now, f"Interface {name} went {'up' if new[0] else 'down'}")
+                    if new[0]:
+                        self._event(now, _("Interface {name} went up").format(name=name))
+                    else:
+                        self._event(now, _("Interface {name} went down").format(name=name))
                 if old[1] != new[1]:
-                    self._event(now, f"{name} address changed: {', '.join(old[1]) or 'none'} → "
-                                     f"{', '.join(new[1]) or 'none'}")
+                    self._event(now, _("{name} address changed: {old} → {new}").format(
+                        name=name, old=', '.join(old[1]) or _('none'), new=', '.join(new[1]) or _('none')))
 
     def _event(self, now, message):
         event = {"type": "change", "time": now.isoformat(timespec="seconds"), "message": message}
@@ -137,12 +142,12 @@ class ConnectionMonitor:
     @staticmethod
     def _layer(results):
         if results.get("gateway") and not results["gateway"]["ok"]:
-            return "Local network"
+            return N_("Local network")
         if not results["internet"]["ok"]:
-            return "Internet provider"
+            return N_("Internet provider")
         if results.get("dns") and not results["dns"]["ok"]:
             return "DNS"
-        return "Unknown"
+        return N_("Unknown")
 
     def _update_outages(self, results, now):
         for target, result in results.items():
@@ -206,7 +211,7 @@ class ConnectionMonitor:
         try:
             self._open_files()
         except OSError as e:
-            self.callback("error", f"Cannot write the log: {e}")
+            self.callback("error", _("Cannot write the log: {error}").format(error=e))
             self.log_dir = None
         interfaces = self._snapshot_interfaces()
         targets = self._targets()
@@ -219,8 +224,8 @@ class ConnectionMonitor:
                 if tick - last_targets_refresh > 15:
                     new_targets = self._targets()
                     if new_targets.get("gateway") != targets.get("gateway"):
-                        self._event(now, f"Default gateway changed: {targets.get('gateway')} → "
-                                         f"{new_targets.get('gateway')}")
+                        self._event(now, _("Default gateway changed: {old} → {new}").format(
+                            old=targets.get('gateway'), new=new_targets.get('gateway')))
                     targets, last_targets_refresh = new_targets, tick
                 futures = {name: pool.submit(self._probe, name, address) for name, address in targets.items()}
                 # Wait in short steps: stop() must not wait for a ping that runs into its timeout
@@ -272,17 +277,19 @@ class ConnectionMonitor:
 
     def summary_text(self):
         data = self.summary()
-        lines = [f"Connection monitor: started {data['started']}, ran {data['duration_s']} s, "
-                 f"probe every {data['interval_s']} s"]
+        lines = [_("Connection monitor: started {started}, ran {duration} s, probe every {interval} s").format(
+            started=data['started'], duration=data['duration_s'], interval=data['interval_s'])]
         for target, stat in data["targets"].items():
-            avg = f", avg {stat['avg_ms']} ms" if stat["avg_ms"] is not None else ""
-            lines.append(f"  {target}: {stat['probes']} probes, {stat['loss_percent']}% lost{avg}")
+            avg = _(", avg {ms} ms").format(ms=stat['avg_ms']) if stat["avg_ms"] is not None else ""
+            lines.append(_("  {target}: {probes} probes, {loss}% lost{avg}").format(
+                target=target, probes=stat['probes'], loss=stat['loss_percent'], avg=avg))
         outages = [e for e in data["events"] if e["type"] == "outage"]
-        lines.append(f"Outages: {len(outages)}")
+        lines.append(_("Outages: {count}").format(count=len(outages)))
         for e in data["events"]:
             if e["type"] == "outage":
-                lines.append(f"  {e['start']} {e['target']} down ({e['layer']}), "
-                             f"{e['duration'] if e['duration'] is not None else '?'} s")
+                lines.append(_("  {start} {target} down ({layer}), {duration} s").format(
+                    start=e['start'], target=e['target'], layer=_(e['layer']),
+                    duration=e['duration'] if e['duration'] is not None else '?'))
             else:
                 lines.append(f"  {e['time']} {e['message']}")
         return "\n".join(lines)
@@ -364,7 +371,7 @@ class SessionRecorder:
         for name in names:
             series = [r[name] for _w, r in self.samples if name in r]
             times = [r["ms"] for r in series if r["ok"] and r["ms"] is not None]
-            jitter = (sum(abs(a - b) for a, b in zip(times, times[1:])) / (len(times) - 1)) if len(times) > 1 else None
+            jitter = jitter_ms(times)
             sent = len(series)
             lost = sum(1 for r in series if not r["ok"])
             target_outages = [o for o in self.outages if o["target"] == name]
@@ -388,40 +395,63 @@ class SessionRecorder:
                 "ended": end.isoformat(timespec="seconds"), "duration_s": round(duration),
                 "interval_s": self.interval, "outage_threshold_probes": self.fail_threshold,
                 "rounds": len(self.samples), "targets": targets, "outages": outages, "changes": list(self.changes),
-                "verdict": self.verdict(targets, outages)}
+                "verdict": self.verdict(targets, outages),
+                "verdict_kind": self.verdict_kind(targets, outages)}
+
+    @staticmethod
+    def verdict_kind(targets, outages):
+        """Language-independent form of verdict(): no_data, unstable, loss, spikes or stable."""
+        if not targets:
+            return "no_data"
+        internet = targets.get("internet", {})
+        if outages:
+            return "unstable"
+        if internet.get("loss_percent", 0) >= 1 or any(t["loss_percent"] >= 2 for t in targets.values()):
+            return "loss"
+        if (internet.get("jitter_ms") or 0) > 30 or (internet.get("p95_ms") or 0) > 150:
+            return "spikes"
+        return "stable"
 
     @staticmethod
     def verdict(targets, outages):
         if not targets:
-            return "No data"
+            return _("No data")
         internet = targets.get("internet", {})
         if outages:
             layers = sorted({o["layer"] for o in outages})
-            return f"Unstable: {len(outages)} outage(s) ({', '.join(layers)})"
+            return _("Unstable: {count} outage(s) ({layers})").format(
+                count=len(outages), layers=', '.join(_(layer) for layer in layers))
         if internet.get("loss_percent", 0) >= 1 or any(t["loss_percent"] >= 2 for t in targets.values()):
-            return "Packet loss without full outages"
+            return _("Packet loss without full outages")
         if (internet.get("jitter_ms") or 0) > 30 or (internet.get("p95_ms") or 0) > 150:
-            return "Stable but with high latency spikes"
-        return "Stable: no outages and no notable loss"
+            return _("Stable but with high latency spikes")
+        return _("Stable: no outages and no notable loss")
 
     def summary_line(self, report=None):
         report = report or self.report()
         loss = report["targets"].get("internet", {}).get("loss_percent", 0)
         minutes = report["duration_s"] / 60
-        return (f"{minutes:.1f} min · {len(report['outages'])} outage{'s' if len(report['outages']) != 1 else ''} · "
-                f"{loss:.1f}% internet loss")
+        count = len(report['outages'])
+        text = _("{minutes:.1f} min · {count} outage · {loss:.1f}% internet loss") if count == 1 \
+            else _("{minutes:.1f} min · {count} outages · {loss:.1f}% internet loss")
+        return text.format(minutes=minutes, count=count, loss=loss)
 
 
 def session_markdown(report):
-    title = f"Connection monitor session{': ' + report['label'] if report['label'] else ''}"
+    title = _("Connection monitor session")
+    if report['label']:
+        title += ': ' + report['label']
     lines = [f"# {title}", "",
-             f"- Started: {report['started']}", f"- Ended: {report['ended']}",
-             f"- Duration: {report['duration_s'] // 60} min {report['duration_s'] % 60} s "
-             f"({report['rounds']} rounds, probe every {report['interval_s']:g} s, outage after "
-             f"{report['outage_threshold_probes']} failed probe(s))",
-             f"- Verdict: **{report['verdict']}**", "",
-             "## Targets", "",
-             "| Target | Address | Loss | Min | Avg | p95 | Max | Jitter | Outages | Downtime |",
+             _("- Started: {value}").format(value=report['started']),
+             _("- Ended: {value}").format(value=report['ended']),
+             _("- Duration: {minutes} min {seconds} s ({rounds} rounds, probe every {interval:g} s, outage after "
+               "{threshold} failed probe(s))").format(
+                 minutes=report['duration_s'] // 60, seconds=report['duration_s'] % 60,
+                 rounds=report['rounds'], interval=report['interval_s'],
+                 threshold=report['outage_threshold_probes']),
+             _("- Verdict: **{verdict}**").format(verdict=_(report['verdict'])), "",
+             _("## Targets"), "",
+             _("| Target | Address | Loss | Min | Avg | p95 | Max | Jitter | Outages | Downtime |"),
              "|---|---|---|---|---|---|---|---|---|---|"]
 
     def ms(value):
@@ -430,19 +460,19 @@ def session_markdown(report):
         lines.append(f"| {name} | {t['address']} | {t['loss_percent']:.1f}% ({t['lost']}/{t['probes']}) | "
                      f"{ms(t['min_ms'])} | {ms(t['avg_ms'])} | {ms(t['p95_ms'])} | {ms(t['max_ms'])} | "
                      f"{ms(t['jitter_ms'])} | {t['outages']} | {t['downtime_s']:.1f} s |")
-    lines += ["", "## Outages", ""]
+    lines += ["", _("## Outages"), ""]
     if report["outages"]:
-        lines += ["| Start | End | Duration | Target | Layer |", "|---|---|---|---|---|"]
+        lines += [_("| Start | End | Duration | Target | Layer |"), "|---|---|---|---|---|"]
         for o in report["outages"]:
-            lines.append(f"| {o['start']} | {o['end'] or 'still down'} | {o['duration_s']:.1f} s | {o['target']} | "
-                         f"{o['layer']} |")
+            lines.append(f"| {o['start']} | {o['end'] or _('still down')} | {o['duration_s']:.1f} s | {o['target']} | "
+                         f"{_(o['layer'])} |")
     else:
-        lines.append("No outages in this session.")
-    lines += ["", "## Interface and gateway changes", ""]
-    lines += [f"- {c['time']}: {c['message']}" for c in report["changes"]] or ["None."]
-    lines += ["", "Layers: *Local network* = the gateway did not answer (cable, Wi-Fi, adapter or router); "
-              "*Internet provider* = the gateway answered but the internet did not; *DNS* = the internet answered "
-              "but name lookups failed.", ""]
+        lines.append(_("No outages in this session."))
+    lines += ["", _("## Interface and gateway changes"), ""]
+    lines += [f"- {c['time']}: {c['message']}" for c in report["changes"]] or [_("None.")]
+    lines += ["", _("Layers: *Local network* = the gateway did not answer (cable, Wi-Fi, adapter or router); "
+                    "*Internet provider* = the gateway answered but the internet did not; *DNS* = the internet answered "
+                    "but name lookups failed."), ""]
     return "\n".join(lines)
 
 

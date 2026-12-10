@@ -1,6 +1,6 @@
 # Ask AI agent
 
-**Ask AI agent** (bottom of the menu) prepares your results for the AI assistant you
+**Ask AI agent** (bottom of the menu, or **Go > Ask AI agent**) prepares your results for the AI assistant you
 already use: ChatGPT, Claude, Gemini or any other. The app has no AI of its own and sends
 nothing anywhere; you paste or attach the package yourself.
 
@@ -31,6 +31,9 @@ On by default:
   and well-known public DNS servers (8.8.8.8, 1.1.1.1…) stay visible because they matter
   for the analysis.
 - **Mask the computer name** → `HOSTNAME`.
+
+Your home folder path and your account name are always hidden in the package (for example in the
+path of a saved monitor report); they have no switch.
 
 The preview shows exactly what will be shared.
 

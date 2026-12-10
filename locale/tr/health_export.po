@@ -1,0 +1,4 @@
+# Turkish catalog: Network health scan report buttons.
+
+msgid "Export report"
+msgstr "Raporu dışa aktar"

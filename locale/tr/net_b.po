@@ -1,0 +1,799 @@
+# Turkish catalog: Office apps network modules (office_services, office_quality, office_session).
+
+msgid "Microsoft's Microsoft 365 network connectivity principles say to send 'Optimize' endpoints directly to the internet: bypass the VPN (split tunnel) and skip proxies and TLS inspection for them."
+msgstr "Microsoft'un Microsoft 365 ağ bağlantısı ilkeleri, 'Optimize' uç noktalarının doğrudan internete gönderilmesini söyler: bunlar için VPN'i (bölünmüş tünel) atlayın, proxy ve TLS incelemesini kullanmayın."
+
+msgid "For important calls, use a network cable or sit closer to the access point. A cable removes Wi-Fi signal, interference and roaming problems completely."
+msgstr "Önemli görüşmeler için ağ kablosu kullanın veya erişim noktasına yaklaşın. Kablo, Wi-Fi sinyali, parazit ve dolaşım sorunlarını tamamen ortadan kaldırır."
+
+msgid "Turn on Settings > Privacy & security > Location > 'Let desktop apps access your location', then test again."
+msgstr "Ayarlar > Gizlilik ve güvenlik > Konum > 'Masaüstü uygulamalarının konumunuza erişmesine izin ver' seçeneğini açın, sonra yeniden test edin."
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgid "a roam to another access point"
+msgstr "başka bir erişim noktasına dolaşım"
+
+msgid "a Wi-Fi disconnect"
+msgstr "Wi-Fi bağlantısının kopması"
+
+msgid "a Wi-Fi reconnect"
+msgstr "Wi-Fi'ye yeniden bağlanma"
+
+msgid "a switch to another Wi-Fi network"
+msgstr "başka bir Wi-Fi ağına geçiş"
+
+msgid "a Wi-Fi band change"
+msgstr "Wi-Fi bandı değişikliği"
+
+msgid "the signal recovering"
+msgstr "sinyalin toparlanması"
+
+msgid "n/a"
+msgstr "yok"
+
+msgid "the access point"
+msgstr "erişim noktası"
+
+msgid "Windows hides the network name (SSID), the access point (BSSID), the link rates and the nearby networks from desktop apps without the Location permission. Signal, band and channel were still measured, so roaming, link-rate and channel-congestion checks are incomplete."
+msgstr "Windows, Konum izni olmadan ağ adını (SSID), erişim noktasını (BSSID), bağlantı hızlarını ve yakındaki ağları masaüstü uygulamalarından gizler. Sinyal, bant ve kanal yine de ölçüldü; bu nedenle dolaşım, bağlantı hızı ve kanal yoğunluğu denetimleri eksiktir."
+
+msgid "Windows hides the Wi-Fi details (SSID, BSSID, signal, link rates, nearby networks) from desktop apps without the Location permission, so the Wi-Fi link could not be checked."
+msgstr "Windows, Konum izni olmadan Wi-Fi ayrıntılarını (SSID, BSSID, sinyal, bağlantı hızları, yakındaki ağlar) masaüstü uygulamalarından gizler; bu yüzden Wi-Fi bağlantısı denetlenemedi."
+
+msgid "Wi-Fi details hidden by Windows"
+msgstr "Wi-Fi ayrıntıları Windows tarafından gizlendi"
+
+msgid "a Wi-Fi event"
+msgstr "bir Wi-Fi olayı"
+
+msgid "{name}: {loss:.1f}% loss ({lost}/{sent} probes), average {avg}, jitter {jitter}"
+msgstr "{name}: %{loss:.1f} kayıp ({lost}/{sent} yoklama), ortalama {avg}, jitter {jitter}"
+
+msgid "No Wi-Fi details were readable"
+msgstr "Okunabilen Wi-Fi ayrıntısı yok"
+
+msgid "the DNS server"
+msgstr "DNS sunucusu"
+
+msgid "a signal drop"
+msgstr "bir sinyal düşüşü"
+
+msgid "a link-rate drop"
+msgstr "bir bağlantı hızı düşüşü"
+
+msgid "{name} ({kind} {target}): OK in {ms}"
+msgstr "{name} ({kind} {target}): {ms} içinde tamam"
+
+msgid "{name} ({kind} {target}): failed"
+msgstr "{name} ({kind} {target}): başarısız"
+
+msgid "Frequent roaming"
+msgstr "Sık dolaşım"
+
+msgid "Stay in one place during calls, or ask IT to check the access point coverage and roaming settings (802.11r/k/v). A cable avoids roaming entirely."
+msgstr "Görüşmeler sırasında tek yerde kalın veya BT'den erişim noktası kapsamını ve dolaşım ayarlarını (802.11r/k/v) denetlemesini isteyin. Kablo dolaşımı tamamen önler."
+
+msgid "Wi-Fi disconnects"
+msgstr "Wi-Fi kopmaları"
+
+msgid "Update the Wi-Fi driver and turn off power saving for the Wi-Fi adapter. If it keeps happening in one place, report the access point to IT."
+msgstr "Wi-Fi sürücüsünü güncelleyin ve Wi-Fi bağdaştırıcısının güç tasarrufunu kapatın. Aynı yerde sürekli oluyorsa erişim noktasını BT'ye bildirin."
+
+msgid "Still visible: "
+msgstr "Hâlâ görünen: "
+
+msgid "UDP media ports blocked"
+msgstr "UDP medya portları engellenmiş"
+
+msgid "Ask IT to allow outbound UDP 3478-3481 (Teams) and UDP 3478, 3479, 8801-8810 (Zoom) to the service ranges."
+msgstr "BT'den, hizmet aralıklarına giden UDP 3478-3481 (Teams) ile UDP 3478, 3479, 8801-8810 (Zoom) trafiğine izin vermesini isteyin."
+
+msgid "UDP media ports open"
+msgstr "UDP medya portları açık"
+
+msgid "Calls can use UDP for audio and video."
+msgstr "Görüşmeler ses ve görüntü için UDP kullanabilir."
+
+msgid "Teams/Microsoft 365 traffic uses the VPN"
+msgstr "Teams/Microsoft 365 trafiği VPN kullanıyor"
+
+msgid "Teams/Microsoft 365 traffic uses a proxy"
+msgstr "Teams/Microsoft 365 trafiği proxy kullanıyor"
+
+msgid "Direct route for Microsoft 365"
+msgstr "Microsoft 365 için doğrudan yol"
+
+msgid "Optimize endpoints go directly to the internet, as Microsoft recommends."
+msgstr "Optimize uç noktaları, Microsoft'un önerdiği gibi doğrudan internete gidiyor."
+
+msgid "The loss already starts between this computer and the router."
+msgstr "Kayıp, bu bilgisayarla yönlendirici arasında zaten başlıyor."
+
+msgid "Fix the layer named here first; then test again before a call."
+msgstr "Önce burada adı geçen katmanı düzeltin, sonra görüşmeden önce yeniden test edin."
+
+msgid "Measurements affected by a network change"
+msgstr "Ağ değişikliğinden etkilenen ölçümler"
+
+msgid "Default gateway changed during the recording"
+msgstr "Kayıt sırasında varsayılan ağ geçidi değişti"
+
+msgid "The default gateway changed while recording (for example a VPN was connected or disconnected). The router figures cover the current gateway only; probes sent to the earlier gateway are not included."
+msgstr "Kayıt sırasında varsayılan ağ geçidi değişti (örneğin bir VPN bağlandı veya bağlantısı kesildi). Yönlendirici değerleri yalnızca geçerli ağ geçidini kapsar; önceki ağ geçidine gönderilen yoklamalar dahil değildir."
+
+msgid "Traffic beyond the router answers normally"
+msgstr "Yönlendiricinin ötesindeki trafik normal yanıt veriyor"
+
+msgid "Router does not answer ping"
+msgstr "Yönlendirici ping'e yanıt vermiyor"
+
+msgid "The router does not answer ping (or answers only some of the pings), so the local link could not be measured directly. The internet beyond it answers normally, so traffic is passing through the router. This is common for VPN gateways, some routers and guest networks."
+msgstr "Yönlendirici ping'e yanıt vermiyor (veya yalnızca bazılarına yanıt veriyor); bu yüzden yerel bağlantı doğrudan ölçülemedi. Ötesindeki internet normal yanıt veriyor, yani trafik yönlendiriciden geçiyor. Bu durum VPN ağ geçitlerinde, bazı yönlendiricilerde ve misafir ağlarında yaygındır."
+
+msgid "Restart the router or switch, try another cable or port, and update the network adapter driver. In an office, report it to IT with these numbers."
+msgstr "Yönlendiriciyi veya anahtarı yeniden başlatın, başka bir kablo veya port deneyin ve ağ bağdaştırıcısı sürücüsünü güncelleyin. Bir ofiste bu değerlerle BT'ye bildirin."
+
+msgid "If a cable is not possible, prefer a 5 GHz network over 2.4 GHz."
+msgstr "Kablo mümkün değilse 2,4 GHz yerine 5 GHz ağı tercih edin."
+
+msgid "Use a cable for calls"
+msgstr "Görüşmeler için kablo kullanın"
+
+msgid "Measurements outside network changes look healthy."
+msgstr "Ağ değişikliklerinin dışındaki ölçümler sağlıklı görünüyor."
+
+msgid "The Wi-Fi, local network, internet and tested services look healthy."
+msgstr "Wi-Fi, yerel ağ, internet ve test edilen hizmetler sağlıklı görünüyor."
+
+msgid "Probably: {label}"
+msgstr "Muhtemelen: {label}"
+
+msgid "Problem: {label}"
+msgstr "Sorun: {label}"
+
+msgid " Also check: "
+msgstr " Ayrıca şunlara bakın: "
+
+msgid "a roam to access point {bssid}"
+msgstr "{bssid} erişim noktasına dolaşım"
+
+msgid " and "
+msgstr " ve "
+
+msgid "{what} loss at {time}{size}"
+msgstr "{what} kaybı, {time}{size}"
+
+msgid "{loss:.1f}% packet loss"
+msgstr "%{loss:.1f} paket kaybı"
+
+msgid "jitter {value}"
+msgstr "jitter {value}"
+
+msgid "average latency {value}"
+msgstr "ortalama gecikme {value}"
+
+msgid ", {error}"
+msgstr ", {error}"
+
+msgid " (estimated from {percent}% signal)"
+msgstr " (%{percent} sinyalden tahmin edildi)"
+
+msgid "Very weak Wi-Fi signal"
+msgstr "Çok zayıf Wi-Fi sinyali"
+
+msgid "Crowded 2.4 GHz channel"
+msgstr "Kalabalık 2,4 GHz kanalı"
+
+msgid "This laptop uses the crowded 2.4 GHz band, where neighboring networks share the air time. Calls get jitter and short drops."
+msgstr "Bu bilgisayar, komşu ağların hava süresini paylaştığı kalabalık 2,4 GHz bandını kullanıyor. Görüşmelerde jitter ve kısa kesintiler olur."
+
+msgid "Connect to the 5 GHz network of the same name (or ask IT to enable band steering). On 2.4 GHz only channels 1, 6 and 11 do not overlap."
+msgstr "Aynı adlı 5 GHz ağına bağlanın (veya BT'den bant yönlendirmeyi etkinleştirmesini isteyin). 2,4 GHz'de yalnızca 1, 6 ve 11. kanallar çakışmaz."
+
+msgid "Busy Wi-Fi channel"
+msgstr "Yoğun Wi-Fi kanalı"
+
+msgid "If calls stutter, try another access point or a 5 GHz network."
+msgstr "Görüşmeler takılıyorsa başka bir erişim noktası veya 5 GHz ağı deneyin."
+
+msgid "Very low Wi-Fi link rate"
+msgstr "Çok düşük Wi-Fi bağlantı hızı"
+
+msgid "signal {rssi} dBm"
+msgstr "sinyal {rssi} dBm"
+
+msgid "high channel congestion ({band})"
+msgstr "yüksek kanal yoğunluğu ({band})"
+
+msgid "link rate {rate:g} Mbps"
+msgstr "bağlantı hızı {rate:g} Mbps"
+
+msgid "{count} Wi-Fi event(s): {kinds}"
+msgstr "{count} Wi-Fi olayı: {kinds}"
+
+msgid "{label}: reachable"
+msgstr "{label}: erişilebilir"
+
+msgid "Services affected by internet loss"
+msgstr "İnternet kaybından etkilenen hizmetler"
+
+msgid "Fix the internet connection first, then test again."
+msgstr "Önce internet bağlantısını düzeltin, sonra yeniden test edin."
+
+msgid "Services reachable"
+msgstr "Hizmetler erişilebilir"
+
+msgid "All tested service endpoints answer."
+msgstr "Test edilen tüm hizmet uç noktaları yanıt veriyor."
+
+msgid "Estimated call quality: MOS {mos:.2f} ({quality})"
+msgstr "Tahmini görüşme kalitesi: MOS {mos:.2f} ({quality})"
+
+msgid "{metric} {value:g} above the target {target:g}"
+msgstr "{metric} {value:g}, hedef olan {target:g} değerinin üzerinde"
+
+msgid "The internet connection itself is losing packets."
+msgstr "İnternet bağlantısının kendisi paket kaybediyor."
+
+msgid "Unstable link to the router"
+msgstr "Yönlendiriciye bağlantı kararsız"
+
+msgid "Internet loss follows the local loss"
+msgstr "İnternet kaybı yerel kaybı izliyor"
+
+msgid "Fix the local link first, then test again."
+msgstr "Önce yerel bağlantıyı düzeltin, sonra yeniden test edin."
+
+msgid "Internet connection unstable"
+msgstr "İnternet bağlantısı kararsız"
+
+msgid "Restart the modem; if it continues, report the loss and the times to your internet provider (in an office, to IT)."
+msgstr "Modemi yeniden başlatın; sürerse kaybı ve zamanlarını internet sağlayıcınıza (ofiste BT'ye) bildirin."
+
+msgid "Internet connection"
+msgstr "İnternet bağlantısı"
+
+msgid "The internet answers without notable loss or delay."
+msgstr "İnternet belirgin kayıp veya gecikme olmadan yanıt veriyor."
+
+msgid "DNS lookup via {server}: {result}"
+msgstr "{server} üzerinden DNS sorgusu: {result}"
+
+msgid "Name lookups fail"
+msgstr "Ad sorguları başarısız"
+
+msgid "Flush the DNS cache (ipconfig /flushdns) and renew the IP address; if it continues, ask IT or the provider to check the DNS server."
+msgstr "DNS önbelleğini temizleyin (ipconfig /flushdns) ve IP adresini yenileyin; sürerse BT'den veya sağlayıcıdan DNS sunucusunu denetlemesini isteyin."
+
+msgid "The problems found are on the Wi-Fi link, which a network cable avoids."
+msgstr "Bulunan sorunlar kablonun önlediği Wi-Fi bağlantısındadır."
+
+msgid "signal drop to {rssi} dBm"
+msgstr "{rssi} dBm değerine sinyal düşüşü"
+
+msgid "a link-rate drop to {rate:g} Mbps"
+msgstr "{rate:g} Mbps değerine bağlantı hızı düşüşü"
+
+msgid "{service} media"
+msgstr "{service} medya"
+
+msgid " ({count} probes)"
+msgstr " ({count} yoklama)"
+
+msgid "{count} other loss burst(s) had no Wi-Fi event or weak signal nearby, which points away from Wi-Fi."
+msgstr "Wi-Fi olayı veya yakında zayıf sinyal bulunmayan {count} kayıp bloğu daha var; bu, sorunun Wi-Fi dışında olduğunu gösterir."
+
+msgid "Signal: {rssi} dBm{source} on {band}"
+msgstr "Sinyal: {rssi} dBm{source}, {band}"
+
+msgid "Weak Wi-Fi signal"
+msgstr "Zayıf Wi-Fi sinyali"
+
+msgid "Move closer to the access point, or ask IT whether this area needs another access point."
+msgstr "Erişim noktasına yaklaşın veya BT'ye bu alanda başka bir erişim noktası gerekip gerekmediğini sorun."
+
+msgid "Congestion level: {level}; {same} network(s) on the same channel, {overlap} overlapping, {strong} strong neighbor(s)"
+msgstr "Yoğunluk düzeyi: {level}; aynı kanalda {same} ağ, {overlap} çakışan, {strong} güçlü komşu ağ"
+
+msgid "The laptop switched access points {count} times. Every switch can drop a call for a moment."
+msgstr "Bilgisayar {count} kez erişim noktası değiştirdi. Her geçiş görüşmeyi bir an için kesebilir."
+
+msgid "Wi-Fi disconnected {count} time(s). Calls drop and apps reconnect each time."
+msgstr "Wi-Fi {count} kez koptu. Her seferinde görüşmeler kesilir ve uygulamalar yeniden bağlanır."
+
+msgid "Link rate: receive {rx} Mbps, transmit {tx} Mbps"
+msgstr "Bağlantı hızı: alma {rx} Mbps, gönderme {tx} Mbps"
+
+msgid "{count} link-rate drop(s) logged"
+msgstr "{count} bağlantı hızı düşüşü kaydedildi"
+
+msgid "Low Wi-Fi link rate"
+msgstr "Düşük Wi-Fi bağlantı hızı"
+
+msgid "Move closer to the access point or connect to a 5 GHz network."
+msgstr "Erişim noktasına yaklaşın veya 5 GHz ağına bağlanın."
+
+msgid "unknown band"
+msgstr "bilinmeyen bant"
+
+msgid "TLS inspection breaks connections"
+msgstr "TLS incelemesi bağlantıları bozuyor"
+
+msgid "cannot be reached"
+msgstr "erişilemiyor"
+
+msgid "is partly unreachable"
+msgstr "kısmen erişilemiyor"
+
+msgid "the internet and other services"
+msgstr "internet ve diğer hizmetler"
+
+msgid "the internet"
+msgstr "internet"
+
+msgid "UDP to the {names} media relays (port 3478) is blocked while HTTPS on TCP 443 works. Calls still connect, but audio and video fall back to TCP, which adds delay and stutters on any packet loss."
+msgstr "{names} medya aktarma sunucularına UDP (port 3478) engellenmiş, TCP 443 üzerinden HTTPS ise çalışıyor. Görüşmeler yine bağlanır, ancak ses ve görüntü TCP'ye geçer; bu da gecikme ekler ve her paket kaybında takılmaya yol açar."
+
+msgid "{target} goes through the proxy"
+msgstr "{target} proxy üzerinden geçiyor"
+
+msgid "{count} 'Optimize' endpoint(s) are routed through the VPN. The VPN adds delay and jitter to calls and often limits bandwidth."
+msgstr "{count} 'Optimize' uç noktası VPN üzerinden yönlendiriliyor. VPN görüşmelere gecikme ve jitter ekler, çoğu zaman bant genişliğini de sınırlar."
+
+msgid "Ask IT to configure split tunneling for Microsoft 365 Optimize endpoints."
+msgstr "BT'den Microsoft 365 Optimize uç noktaları için bölünmüş tünel yapılandırmasını isteyin."
+
+msgid "{count} 'Optimize' endpoint(s) go through a proxy, which slows real-time traffic and can break Teams media."
+msgstr "{count} 'Optimize' uç noktası proxy üzerinden geçiyor; bu, gerçek zamanlı trafiği yavaşlatır ve Teams medyasını bozabilir."
+
+msgid "Ask IT to bypass the proxy for Microsoft 365 Optimize endpoints (PAC file or proxy bypass list)."
+msgstr "BT'den Microsoft 365 Optimize uç noktaları için proxy'nin atlanmasını (PAC dosyası veya proxy atlama listesi) isteyin."
+
+msgid "{label} media relay"
+msgstr "{label} medya aktarma sunucusu"
+
+msgid "This traffic goes through the VPN, which adds delay and jitter."
+msgstr "Bu trafik, gecikme ve jitter ekleyen VPN üzerinden geçiyor."
+
+msgid "{label} call quality below target"
+msgstr "{label} görüşme kalitesi hedefin altında"
+
+msgid "Calls on {label} will likely be {quality} (MOS {mos:.2f}). {cause}"
+msgstr "{label} görüşmeleri büyük olasılıkla {quality} olacak (MOS {mos:.2f}). {cause}"
+
+msgid "Health scan: {summary}"
+msgstr "Sağlık taraması: {summary}"
+
+msgid "VPN connected"
+msgstr "VPN bağlı"
+
+msgid "{lost} lost probes and {failed} failed service checks coincided with a default gateway change (for example connecting a VPN). Measurements from 10 seconds before to 20 seconds after each change are shown in the report but excluded from the problem verdict."
+msgstr "Varsayılan ağ geçidi değişikliğiyle (örneğin VPN bağlanması) {lost} kayıp yoklama ve {failed} başarısız hizmet denetimi çakıştı. Her değişiklikten 10 saniye öncesinden 20 saniye sonrasına kadar olan ölçümler raporda gösterilir ancak sorun sonucunun dışında tutulur."
+
+msgid "Gateways seen: "
+msgstr "Görülen ağ geçitleri: "
+
+msgid "Wi-Fi symptoms at the same time: "
+msgstr "Aynı anda Wi-Fi belirtileri: "
+
+msgid "The link to your router has {problems}, and the Wi-Fi shows matching symptoms. The Wi-Fi connection is the cause."
+msgstr "Yönlendiriciye bağlantıda {problems} var ve Wi-Fi de buna uyan belirtiler gösteriyor. Neden Wi-Fi bağlantısıdır."
+
+msgid "Improve the Wi-Fi link (see the Wi-Fi findings)."
+msgstr "Wi-Fi bağlantısını iyileştirin (Wi-Fi bulgularına bakın)."
+
+msgid "Wi-Fi signal, rate and events look normal"
+msgstr "Wi-Fi sinyali, hızı ve olayları normal görünüyor"
+
+msgid "The Wi-Fi looks healthy, so the router or local network is the likely cause."
+msgstr "Wi-Fi sağlıklı görünüyor; bu yüzden büyük olasılıkla neden yönlendirici veya yerel ağdır."
+
+msgid "The cable, network adapter, switch or router is the likely cause."
+msgstr "Büyük olasılıkla neden kablo, ağ bağdaştırıcısı, anahtar veya yönlendiricidir."
+
+msgid "Link to the router"
+msgstr "Yönlendiriciye bağlantı"
+
+msgid "The router answers without loss."
+msgstr "Yönlendirici kayıpsız yanıt veriyor."
+
+msgid "The router answers cleanly, but the internet shows {problems}. The problem is in your internet provider's network (or the company's internet line)."
+msgstr "Yönlendirici sorunsuz yanıt veriyor, ancak internette {problems} var. Sorun internet sağlayıcınızın ağında (veya şirketin internet hattında)."
+
+msgid "Gateway: does not answer ping"
+msgstr "Ağ geçidi: ping'e yanıt vermiyor"
+
+msgid "Gateway: not measured"
+msgstr "Ağ geçidi: ölçülmedi"
+
+msgid "Slow name lookups"
+msgstr "Yavaş ad sorguları"
+
+msgid "Flush the DNS cache; if it stays slow, ask IT or the provider to check the DNS server, or use a faster one."
+msgstr "DNS önbelleğini temizleyin; yavaş kalırsa BT'den veya sağlayıcıdan DNS sunucusunu denetlemesini isteyin ya da daha hızlı birini kullanın."
+
+msgid "Not enough measurements to locate a problem. Run the test longer (at least {count} probes) and make sure the gateway, internet and service checks ran."
+msgstr "Sorunu bulmak için yeterli ölçüm yok. Testi daha uzun çalıştırın (en az {count} yoklama) ve ağ geçidi, internet ve hizmet denetimlerinin çalıştığından emin olun."
+
+msgid "{head} coincided with {events}."
+msgstr "{head}, {events} ile çakıştı."
+
+msgid "{head} coincided with a weak signal of {rssi} dBm (no Wi-Fi event logged)."
+msgstr "{head}, {rssi} dBm'lik zayıf bir sinyalle çakıştı (kayıtlı Wi-Fi olayı yok)."
+
+msgid ", channel {channel}"
+msgstr ", kanal {channel}"
+
+msgid "The signal from {where} is {rssi} dBm. At {limit} dBm or below, packets are lost and calls break up."
+msgstr "{where} sinyali {rssi} dBm. {limit} dBm ve altında paketler kaybolur ve görüşmeler kesilir."
+
+msgid "Move closer to the access point or remove obstacles (walls, metal)."
+msgstr "Erişim noktasına yaklaşın veya engelleri (duvar, metal) kaldırın."
+
+msgid ", channel {channel} ({band})"
+msgstr ", kanal {channel} ({band})"
+
+msgid "Other networks share this {band} channel ({level} congestion)."
+msgstr "Diğer ağlar bu {band} kanalını paylaşıyor ({level} yoğunluk)."
+
+msgid "The Wi-Fi link runs at only {rate:g} Mbps, the lowest rates Wi-Fi uses when the signal is poor."
+msgstr "Wi-Fi bağlantısı yalnızca {rate:g} Mbps hızında çalışıyor; bu, sinyal zayıfken Wi-Fi'nin kullandığı en düşük hızlardır."
+
+msgid "Move closer to the access point or switch to 5 GHz."
+msgstr "Erişim noktasına yaklaşın veya 5 GHz'e geçin."
+
+msgid "{names} could not be reached, which the internet loss explains."
+msgstr "{names} erişilemedi; bunu internet kaybı açıklıyor."
+
+msgid "Several services blocked"
+msgstr "Birden çok hizmet engellenmiş"
+
+msgid "Ask IT to allow the Microsoft 365, Teams and Zoom endpoints (TCP 443 and the media ports) in the firewall and proxy."
+msgstr "BT'den Microsoft 365, Teams ve Zoom uç noktalarına (TCP 443 ve medya portları) güvenlik duvarında ve proxy'de izin vermesini isteyin."
+
+msgid "{count} connection check(s) passed"
+msgstr "{count} bağlantı denetimi başarılı"
+
+msgid "{label}: {count} STUN probes to media relays, none answered"
+msgstr "{label}: medya aktarma sunucularına {count} STUN yoklaması gönderildi, hiçbiri yanıtlanmadı"
+
+msgid "{target} goes through VPN interface '{interface}'"
+msgstr "{target}, '{interface}' VPN arayüzünden geçiyor"
+
+msgid "{count} Optimize endpoint(s) checked"
+msgstr "{count} Optimize uç noktası denetlendi"
+
+msgid "{label} call quality"
+msgstr "{label} görüşme kalitesi"
+
+msgid "The path to the {label} media relays meets the call targets (MOS {mos:.2f}, {quality})."
+msgstr "{label} medya aktarma sunucularına giden yol görüşme hedeflerini karşılıyor (MOS {mos:.2f}, {quality})."
+
+msgid "The local network and internet look clean, so the path to the relays or the relays themselves are the cause."
+msgstr "Yerel ağ ve internet sorunsuz görünüyor; bu yüzden neden, aktarma sunucularına giden yol veya aktarma sunucularının kendisidir."
+
+msgid "The internet path was not measured, so the cause is unclear."
+msgstr "İnternet yolu ölçülmedi; bu yüzden neden belirsiz."
+
+msgid "The internet shows {problems}, which the problem on the link to the router already explains."
+msgstr "İnternette {problems} var; bunu yönlendiriciye bağlantıdaki sorun zaten açıklıyor."
+
+msgid "{series} (clean)"
+msgstr "{series} (sorunsuz)"
+
+msgid "The internet shows {problems}. The router does not answer ping, so the local network cannot be ruled out; the internet provider is the most likely cause."
+msgstr "İnternette {problems} var. Yönlendirici ping'e yanıt vermiyor; bu yüzden yerel ağ elenemez. En olası neden internet sağlayıcısıdır."
+
+msgid "The internet shows {problems}. The router was not measured, so the local network cannot be ruled out; the internet provider is the most likely cause."
+msgstr "İnternette {problems} var. Yönlendirici ölçülmedi; bu yüzden yerel ağ elenemez. En olası neden internet sağlayıcısıdır."
+
+msgid "{server} does not answer. Apps cannot find Microsoft 365, Teams or Zoom servers even when the connection works."
+msgstr "{server} yanıt vermiyor. Bağlantı çalışsa bile uygulamalar Microsoft 365, Teams veya Zoom sunucularını bulamaz."
+
+msgid "Name lookups"
+msgstr "Ad sorguları"
+
+msgid "Connection: Wi-Fi ({band})"
+msgstr "Bağlantı: Wi-Fi ({band})"
+
+msgid "The signal from {where} is {rssi} dBm. At {limit} dBm or below, video calls can stutter."
+msgstr "{where} sinyali {rssi} dBm. {limit} dBm ve altında görüntülü görüşmeler takılabilir."
+
+msgid "The signal is good ({rssi} dBm)."
+msgstr "Sinyal iyi ({rssi} dBm)."
+
+msgid "The Wi-Fi link runs at {rate:g} Mbps; screen sharing and video may suffer."
+msgstr "Wi-Fi bağlantısı {rate:g} Mbps hızında çalışıyor; ekran paylaşımı ve görüntü etkilenebilir."
+
+msgid "Connections to {names} fail with certificate errors. A company proxy or security product that inspects TLS traffic usually causes this."
+msgstr "{names} bağlantıları sertifika hatalarıyla başarısız oluyor. Buna genellikle TLS trafiğini inceleyen bir şirket proxy'si veya güvenlik ürünü neden olur."
+
+msgid "Ask IT to exclude Microsoft 365, Teams and Zoom endpoints from TLS inspection."
+msgstr "BT'den Microsoft 365, Teams ve Zoom uç noktalarını TLS incelemesinin dışında tutmasını isteyin."
+
+msgid "A company firewall, proxy or web filter is the most likely cause; an outage at a shared provider is also possible."
+msgstr "En olası neden bir şirket güvenlik duvarı, proxy veya web filtresidir; ortak bir sağlayıcıdaki kesinti de olabilir."
+
+msgid "; slowest: {check}"
+msgstr "; en yavaş: {check}"
+
+msgid " (local address {address})"
+msgstr " (yerel adres {address})"
+
+msgid "If calls are poor, test once with the VPN disconnected."
+msgstr "Görüşmeler kötüyse VPN bağlantısı kesikken bir kez test edin."
+
+msgid "The link to your router has {problems}."
+msgstr "Yönlendiriciye bağlantıda {problems} var."
+
+msgid "A DNS lookup took {ms} (more than {limit:.0f} ms). Every new connection waits this long, so apps feel slow to load."
+msgstr "Bir DNS sorgusu {ms} sürdü ({limit:.0f} ms'den fazla). Her yeni bağlantı bu kadar bekler; bu yüzden uygulamalar geç yüklenir."
+
+msgid "{label} not reachable"
+msgstr "{label} erişilemiyor"
+
+msgid "{label} {what} while {who} work. The problem is most likely on {label}'s side."
+msgstr "İnternet {who} çalışırken {label} {what}. Sorun büyük olasılıkla {label} tarafındadır."
+
+msgid "Check the {label} service status page (or the Microsoft 365 admin center Service health). If the service is up, ask IT whether a firewall blocks it."
+msgstr "{label} hizmet durumu sayfasına (veya Microsoft 365 yönetim merkezindeki Hizmet durumu bölümüne) bakın. Hizmet çalışıyorsa BT'ye bir güvenlik duvarının engelleyip engellemediğini sorun."
+
+msgid "DNS answers in {ms}."
+msgstr "DNS {ms} içinde yanıt veriyor."
+
+msgid "the internet works."
+msgstr "internet çalışıyor."
+
+msgid "basic connectivity was not measured."
+msgstr "temel bağlantı ölçülmedi."
+
+msgid "{names} cannot be reached although "
+msgstr "{names} erişilemiyor, oysa "
+
+msgid "The service list has an unexpected format."
+msgstr "Hizmet listesi beklenmeyen bir biçimde."
+
+msgid "The Microsoft 365 endpoint list has an unexpected format."
+msgstr "Microsoft 365 uç nokta listesi beklenmeyen bir biçimde."
+
+msgid "no address found for {host}"
+msgstr "{host} için adres bulunamadı"
+
+msgid "connection timed out after {seconds:g} s"
+msgstr "bağlantı {seconds:g} sn sonra zaman aşımına uğradı"
+
+msgid "Cannot read the service list ({error})."
+msgstr "Hizmet listesi okunamıyor ({error})."
+
+msgid "name lookup timed out: DNS worker limit reached"
+msgstr "ad sorgusu zaman aşımına uğradı: DNS çalışan sınırına ulaşıldı"
+
+msgid "name lookup timed out after {seconds:g} s"
+msgstr "ad sorgusu {seconds:g} sn sonra zaman aşımına uğradı"
+
+msgid "no STUN answer within {seconds:g} s"
+msgstr "{seconds:g} sn içinde STUN yanıtı gelmedi"
+
+msgid "{scheme} proxy: {url}"
+msgstr "{scheme} proxy: {url}"
+
+msgid "Reading the Wi-Fi and connection type"
+msgstr "Wi-Fi ve bağlantı türü okunuyor"
+
+msgid "Wi-Fi status"
+msgstr "Wi-Fi durumu"
+
+msgid "Pinging the internet"
+msgstr "İnternet ping'leniyor"
+
+msgid "Timing name lookups"
+msgstr "Ad sorgularının süresi ölçülüyor"
+
+msgid "Running the network health scan"
+msgstr "Ağ sağlığı taraması çalışıyor"
+
+msgid "Checking Microsoft 365, Teams and Zoom"
+msgstr "Microsoft 365, Teams ve Zoom denetleniyor"
+
+msgid "Reading the proxy settings"
+msgstr "Proxy ayarları okunuyor"
+
+msgid "Measuring"
+msgstr "Ölçülüyor"
+
+msgid "not read"
+msgstr "okunamadı"
+
+msgid "## Measurements"
+msgstr "## Ölçümler"
+
+msgid "| Target | Address | Loss | Avg | Jitter | p95 | Est. MOS |"
+msgstr "| Hedef | Adres | Kayıp | Ort. | Jitter | p95 | Tah. MOS |"
+
+msgid "## Findings"
+msgstr "## Bulgular"
+
+msgid "The MOS value is an estimate from network numbers only (simplified ITU-T G.107 E-model); codec, CPU and audio devices are not modelled."
+msgstr "MOS değeri yalnızca ağ sayılarından yapılmış bir tahmindir (basitleştirilmiş ITU-T G.107 E-modeli); codec, CPU ve ses aygıtları modele dahil değildir."
+
+msgid "Route lookup"
+msgstr "Yol arama"
+
+msgid "No default gateway found; the router was not measured."
+msgstr "Varsayılan ağ geçidi bulunamadı; yönlendirici ölçülmedi."
+
+msgid "Pinging the router"
+msgstr "Yönlendirici ping'leniyor"
+
+msgid "Cancelled by the user; parts that had not finished are missing."
+msgstr "Kullanıcı tarafından iptal edildi; bitmeyen bölümler eksik."
+
+msgid "DNS timing"
+msgstr "DNS süresi ölçümü"
+
+msgid "not connected"
+msgstr "bağlı değil"
+
+msgid "network name hidden"
+msgstr "ağ adı gizli"
+
+msgid "Office apps recording"
+msgstr "Ofis uygulamaları kaydı"
+
+msgid "Office apps quick test"
+msgstr "Ofis uygulamaları hızlı testi"
+
+msgid "Router note: the router does not answer ping (normal for many routers); the path beyond it is fine, so this is information, not a problem."
+msgstr "Yönlendirici notu: yönlendirici ping'e yanıt vermiyor (birçok yönlendirici için normaldir); ötesindeki yol sorunsuz, yani bu bir sorun değil, bilgidir."
+
+msgid "No findings."
+msgstr "Bulgu yok."
+
+msgid "## Service checks"
+msgstr "## Hizmet denetimleri"
+
+msgid "| Service | Check | Kind | Target | Result | Time |"
+msgstr "| Hizmet | Denetim | Tür | Hedef | Sonuç | Süre |"
+
+msgid "## Events"
+msgstr "## Olaylar"
+
+msgid "## Loss and Wi-Fi correlation"
+msgstr "## Kayıp ve Wi-Fi ilişkisi"
+
+msgid "{service} media relay"
+msgstr "{service} medya aktarma sunucusu"
+
+msgid "No default gateway found; the router is not probed."
+msgstr "Varsayılan ağ geçidi bulunamadı; yönlendirici yoklanmıyor."
+
+msgid "Service checks"
+msgstr "Hizmet denetimleri"
+
+msgid "| {name} | — | not measured | — | — | — | — |"
+msgstr "| {name} | — | ölçülmedi | — | — | — | — |"
+
+msgid "- Ended: {time}"
+msgstr "- Bitiş: {time}"
+
+msgid " through a VPN"
+msgstr " VPN üzerinden"
+
+msgid "- Verdict: **{headline}**: {text}"
+msgstr "- Sonuç: **{headline}**: {text}"
+
+msgid "; the router row covers the current gateway only."
+msgstr "; yönlendirici satırı yalnızca geçerli ağ geçidini kapsar."
+
+msgid "No outages (an outage is 2 or more lost probes in a row)."
+msgstr "Kesinti yok (kesinti, art arda 2 veya daha fazla kayıp yoklamadır)."
+
+msgid "No loss bursts."
+msgstr "Kayıp bloğu yok."
+
+msgid "The diagnosis could not run."
+msgstr "Tanılama çalıştırılamadı."
+
+msgid "Probing the {service} media relay"
+msgstr "{service} medya aktarma sunucusu yoklanıyor"
+
+msgid "link {rx}/{tx} Mbps"
+msgstr "bağlantı {rx}/{tx} Mbps"
+
+msgid "- Duration: {duration} s, one probe per target every {interval:g} s, {rounds} rounds, {passes} service check pass(es)"
+msgstr "- Süre: {duration} sn, her hedefe {interval:g} sn'de bir yoklama, {rounds} tur, {passes} hizmet denetimi geçişi"
+
+msgid "- Tenant: {tenant}"
+msgstr "- Kiracı: {tenant}"
+
+msgid "- Connection: {connection}"
+msgstr "- Bağlantı: {connection}"
+
+msgid "- Wi-Fi: {text}"
+msgstr "- Wi-Fi: {text}"
+
+msgid "- Microsoft 365 address list: {listing}"
+msgstr "- Microsoft 365 adres listesi: {listing}"
+
+msgid "Router (does not answer ping)"
+msgstr "Yönlendirici (ping'e yanıt vermiyor)"
+
+msgid "Gateway note: the default gateway changed during the recording"
+msgstr "Ağ geçidi notu: kayıt sırasında varsayılan ağ geçidi değişti"
+
+msgid "DNS: lookup of {host} {result}, {ms} (server {server})"
+msgstr "DNS: {host} sorgusu {result}, {ms} (sunucu {server})"
+
+msgid "FAILED"
+msgstr "BAŞARISIZ"
+
+msgid "still down at the end"
+msgstr "sonunda hâlâ çalışmıyor"
+
+msgid "## Errors"
+msgstr "## Hatalar"
+
+msgid "{what} failed: {error}"
+msgstr "{what} başarısız: {error}"
+
+msgid "A recording worker did not stop in time; the report contains collected data."
+msgstr "Bir kayıt çalışanı zamanında durmadı; rapor toplanan verileri içerir."
+
+msgid "{service} media relay (STUN)"
+msgstr "{service} medya aktarma sunucusu (STUN)"
+
+msgid " (uncertain)"
+msgstr " (belirsiz)"
+
+msgid "- … and {count} more in the JSON file."
+msgstr "- … ve JSON dosyasında {count} tane daha."
+
+msgid "Recording stopped by an error: {error}"
+msgstr "Kayıt bir hata nedeniyle durdu: {error}"
+
+msgid "Name lookups work again"
+msgstr "Ad sorguları yeniden çalışıyor"
+
+msgid "{what} works again ({name})"
+msgstr "{what} yeniden çalışıyor ({name})"
+
+msgid "failed in {failed} of {runs} checks"
+msgstr "{runs} denetimin {failed} tanesinde başarısız"
+
+msgid "Correlation failed: {error}"
+msgstr "İlişkilendirme başarısız: {error}"
+
+msgid " channel {channel}"
+msgstr " kanal {channel}"
+
+msgid "  - Fix: {fix}"
+msgstr "  - Çözüm: {fix}"
+
+msgid "{target} answers again after {seconds:g} s"
+msgstr "{target}, {seconds:g} sn sonra yeniden yanıt veriyor"
+
+msgid "Default gateway changed from {old} to {new}"
+msgstr "Varsayılan ağ geçidi {old} adresinden {new} adresine değişti"
+
+msgid "Name lookup of {host} failed"
+msgstr "{host} ad sorgusu başarısız"
+
+msgid "{what} failed ({name})"
+msgstr "{what} başarısız ({name})"
+
+msgid "gateway"
+msgstr "ağ geçidi"
+
+msgid "internet"
+msgstr "internet"
+
+msgid "rtt ms"
+msgstr "gecikme (ms)"
+
+msgid "jitter ms"
+msgstr "jitter (ms)"
+
+msgid "loss pct"
+msgstr "kayıp (%)"

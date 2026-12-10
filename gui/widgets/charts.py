@@ -1,11 +1,13 @@
 """Custom-painted charts (QPainter)."""
 import math
 
-from PyQt5.QtCore import Qt, QRectF, QPointF
-from PyQt5.QtGui import QPainter, QPen, QColor, QPainterPath, QFontMetricsF
-from PyQt5.QtWidgets import QWidget, QSizePolicy
+from PySide6.QtCore import Qt, QRectF, QPointF
+from PySide6.QtGui import QPainter, QPen, QColor, QPainterPath, QFontMetricsF
+from PySide6.QtWidgets import QWidget, QSizePolicy
 
 from gui.styles.modern_theme import Colors, mono_font, ui_font, section_font, qcolor
+from utils.i18n import _
+from utils import i18n
 
 
 def nice_ceiling(value):
@@ -145,7 +147,7 @@ class Sparkline(QWidget):
         if not data:
             p.setPen(QColor(Colors.TEXT_MUTED))
             p.setFont(ui_font(12))
-            p.drawText(rect, Qt.AlignCenter, "Collecting samples…")
+            p.drawText(rect, Qt.AlignCenter, _("Collecting samples…"))
             return
         top = max(data) * 1.6 or 1
         count = max(len(self.values), 2)
@@ -277,7 +279,7 @@ class SpeedGauge(QWidget):
         if self.phase:
             p.setFont(section_font(10.5))
             p.setPen(QColor(self.color))
-            p.drawText(QRectF(0, center.y() - 52, self.width(), 18), Qt.AlignCenter, self.phase.upper())
+            p.drawText(QRectF(0, center.y() - 52, self.width(), 18), Qt.AlignCenter, i18n.upper(self.phase))
         p.setFont(mono_font(38, 500))
         p.setPen(QColor(Colors.TEXT_STRONG if self.value is not None else Colors.TEXT_FAINT))
         text = "—" if self.value is None else f"{self.value:.1f}"
@@ -293,8 +295,8 @@ class ConnectionPath(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.nodes = [
-            {'name': 'This PC', 'status': 'unknown', 'detail': '…', 'ms': None},
-            {'name': 'Gateway', 'status': 'unknown', 'detail': '…', 'ms': None},
+            {'name': _('This PC'), 'status': 'unknown', 'detail': '…', 'ms': None},
+            {'name': _('Gateway'), 'status': 'unknown', 'detail': '…', 'ms': None},
             {'name': 'DNS', 'status': 'unknown', 'detail': '…', 'ms': None},
             {'name': 'Internet', 'status': 'unknown', 'detail': '…', 'ms': None},
         ]
@@ -349,7 +351,7 @@ class ConnectionPath(QWidget):
                     label, label_color = (f"{nxt['ms']:.1f} ms" if nxt.get('ms') is not None else ""), Colors.GREEN
                 elif nxt['status'] == 'fail':
                     p.setPen(_dashed_pen(Colors.RED, 1.6, (3, 2.5)))
-                    label, label_color = "timeout", Colors.RED
+                    label, label_color = _("timeout"), Colors.RED
                 else:
                     p.setPen(_dashed_pen(Colors.TEXT_FAINT, 1.2, (3, 3)))
                     label, label_color = "—", Colors.TEXT_FAINT

@@ -1,0 +1,322 @@
+# Turkish catalog: shell (sidebar, shared widgets, Help/About, Ask AI dialog, base page, tray).
+
+msgid "Overview"
+msgstr "Genel bakış"
+
+msgid "Tools"
+msgstr "Araçlar"
+
+msgid "System"
+msgstr "Sistem"
+
+msgid "Checking…"
+msgstr "Denetleniyor…"
+
+msgid "Prepare your system information and test results for your own AI assistant"
+msgstr "Sistem bilgilerinizi ve test sonuçlarınızı kendi yapay zekâ asistanınız için hazırlayın"
+
+msgid "Online"
+msgstr "Çevrimiçi"
+
+msgid "Local only"
+msgstr "Yalnızca yerel"
+
+msgid "Offline"
+msgstr "Çevrimdışı"
+
+msgid "no connection"
+msgstr "bağlantı yok"
+
+msgid "NETWORK TEST"
+msgstr "AĞ TESTİ"
+
+msgid "ASK AI AGENT"
+msgstr "YAPAY ZEKÂYA SOR"
+
+msgid "Network Test"
+msgstr "Ağ Testi"
+
+msgid "Log"
+msgstr "Günlük"
+
+msgid "just now"
+msgstr "az önce"
+
+msgid "yesterday"
+msgstr "dün"
+
+msgid "{minutes} min ago"
+msgstr "{minutes} dk önce"
+
+msgid "{hours} h ago"
+msgstr "{hours} sa önce"
+
+msgid "{days} days ago"
+msgstr "{days} gün önce"
+
+msgid "timeout"
+msgstr "zaman aşımı"
+
+msgid "Gateway"
+msgstr "Ağ geçidi"
+
+msgid "This PC"
+msgstr "Bu bilgisayar"
+
+msgid "Collecting samples…"
+msgstr "Örnekler toplanıyor…"
+
+msgid "pending"
+msgstr "bekliyor"
+
+msgid "Probing"
+msgstr "Sınanıyor"
+
+msgid "open"
+msgstr "açık"
+
+msgid "error"
+msgstr "hata"
+
+msgid "closed"
+msgstr "kapalı"
+
+msgid "probing…"
+msgstr "sınanıyor…"
+
+msgid "Show window"
+msgstr "Pencereyi göster"
+
+msgid "Quit"
+msgstr "Çık"
+
+msgid "Connection lost"
+msgstr "Bağlantı kesildi"
+
+msgid "The network connection was lost."
+msgstr "Ağ bağlantısı kesildi."
+
+msgid "Connection restored"
+msgstr "Bağlantı geri geldi"
+
+msgid "The network connection is back."
+msgstr "Ağ bağlantısı geri geldi."
+
+msgid "{app}: Online"
+msgstr "{app}: Çevrimiçi"
+
+msgid "{app}: Online ({detail})"
+msgstr "{app}: Çevrimiçi ({detail})"
+
+msgid "{app}: Local network only"
+msgstr "{app}: Yalnızca yerel ağ"
+
+msgid "{app}: Offline"
+msgstr "{app}: Çevrimdışı"
+
+msgid "Text Files (*.txt);;All Files (*)"
+msgstr "Metin dosyaları (*.txt);;Tüm dosyalar (*)"
+
+msgid "Could not save the file:\n{path}\n\n{reason}"
+msgstr "Dosya kaydedilemedi:\n{path}\n\n{reason}"
+
+msgid "Close"
+msgstr "Kapat"
+
+msgid "Installation and setup"
+msgstr "Kurulum ve ayarlar"
+
+msgid "Diagnostic tools"
+msgstr "Tanılama araçları"
+
+msgid "Reports and logs"
+msgstr "Raporlar ve günlükler"
+
+msgid "Troubleshooting and FAQ"
+msgstr "Sorun giderme ve SSS"
+
+msgid "Privacy and security"
+msgstr "Gizlilik ve güvenlik"
+
+msgid "Speed test engine (bundled, unmodified)"
+msgstr "Hız testi altyapısı (pakete dahil, değiştirilmemiş)"
+
+msgid "The built-in iPerf3 client and server speak this protocol; written from scratch, no iperf3 code included"
+msgstr "Yerleşik iPerf3 istemcisi ve sunucusu bu protokolü kullanır; sıfırdan yazılmıştır, iperf3 kodu içermez"
+
+msgid "List of public iPerf3 servers (bundled snapshot and online refresh)"
+msgstr "Herkese açık iPerf3 sunucularının listesi (pakete dahil kopya ve çevrimiçi yenileme)"
+
+msgid "User interface toolkit"
+msgstr "Kullanıcı arayüzü araç takımı"
+
+msgid "Network interfaces, connections and counters"
+msgstr "Ağ bağdaştırıcıları, bağlantılar ve sayaçlar"
+
+msgid "Interface font of the Bauhaus themes"
+msgstr "Bauhaus temalarının arayüz yazı tipi"
+
+msgid "Interface font of the One Dark theme"
+msgstr "One Dark temasının arayüz yazı tipi"
+
+msgid "Font for numbers, addresses and logs"
+msgstr "Sayılar, adresler ve günlükler için yazı tipi"
+
+msgid "Network Test Tool help"
+msgstr "Network Test Tool yardımı"
+
+msgid "Online documentation ↗"
+msgstr "Çevrimiçi belgeler ↗"
+
+msgid "Open the documentation on GitHub in your browser"
+msgstr "Belgeleri GitHub'da tarayıcınızda açar"
+
+msgid "About Network Test Tool"
+msgstr "Network Test Tool hakkında"
+
+msgid "A desktop tool for finding where a network connection breaks and why: diagnostics, speed and iPerf3 tests, a health scan for leftover VPN settings, a connection monitor and reports you can hand to your own AI assistant."
+msgstr "Ağ bağlantısının nerede ve neden koptuğunu bulan bir masaüstü aracı: tanılama, hız ve iPerf3 testleri, artık VPN ayarları için sağlık taraması, bağlantı izleyici ve kendi yapay zekâ asistanınıza verebileceğiniz raporlar."
+
+msgid "This app stands on other people's work. Each part keeps its own license; the full texts are in the licenses folder and THIRD_PARTY_NOTICES.md."
+msgstr "Bu uygulama başkalarının emeği üzerine kuruludur. Her parça kendi lisansını korur; tam metinler licenses klasöründe ve THIRD_PARTY_NOTICES.md dosyasındadır."
+
+msgid "Open license texts"
+msgstr "Lisans metinlerini aç"
+
+msgid "Third-party notices"
+msgstr "Üçüncü taraf bildirimleri"
+
+msgid "HELP"
+msgstr "YARDIM"
+
+msgid "Built with and includes"
+msgstr "Kullanılanlar ve içerdikleri"
+
+msgid "Component"
+msgstr "Bileşen"
+
+msgid "Used for"
+msgstr "Kullanım amacı"
+
+msgid "License"
+msgstr "Lisans"
+
+msgid "Author"
+msgstr "Yazar"
+
+msgid "MIT — free to use, change and share"
+msgstr "MIT — kullanması, değiştirmesi ve paylaşması serbest"
+
+msgid "Source code"
+msgstr "Kaynak kodu"
+
+msgid "Version {version}"
+msgstr "Sürüm {version}"
+
+msgid "Simple explanation"
+msgstr "Basit açıklama"
+
+msgid "Expert analysis"
+msgstr "Uzman analizi"
+
+msgid "Collects this computer's network information and your test results into one file, with instructions for an AI assistant. Paste it into ChatGPT, Claude, Gemini or any other assistant you use. Nothing is sent by this app."
+msgstr "Bu bilgisayarın ağ bilgilerini ve test sonuçlarınızı, bir yapay zekâ asistanı için yönergelerle birlikte tek dosyada toplar. ChatGPT, Claude, Gemini veya kullandığınız başka bir asistana yapıştırın. Bu uygulama hiçbir şey göndermez."
+
+msgid "System, network information and detected issues"
+msgstr "Sistem, ağ bilgileri ve algılanan sorunlar"
+
+msgid "Your question (optional), e.g. \"My internet drops for a few seconds every hour. Why?\""
+msgstr "Sorunuz (isteğe bağlı), örn. \"İnternetim her saat birkaç saniyeliğine kesiliyor. Neden?\""
+
+msgid "Mask MAC addresses"
+msgstr "MAC adreslerini maskele"
+
+msgid "Mask public IP addresses"
+msgstr "Genel IP adreslerini maskele"
+
+msgid "Local addresses stay visible"
+msgstr "Yerel adresler görünür kalır"
+
+msgid "Mask the computer name"
+msgstr "Bilgisayar adını maskele"
+
+msgid "Collect again"
+msgstr "Yeniden topla"
+
+msgid "Save folder"
+msgstr "Kayıt klasörü"
+
+msgid "Browse…"
+msgstr "Gözat…"
+
+msgid "Copy to clipboard"
+msgstr "Panoya kopyala"
+
+msgid "Save to folder"
+msgstr "Klasöre kaydet"
+
+msgid "Save as…"
+msgstr "Farklı kaydet…"
+
+msgid "Open folder"
+msgstr "Klasörü aç"
+
+msgid "Then open your AI assistant and paste (Ctrl+V), or attach the saved .md file."
+msgstr "Sonra yapay zekâ asistanınızı açıp yapıştırın (Ctrl+V) veya kaydedilen .md dosyasını ekleyin."
+
+msgid "Collecting network information…"
+msgstr "Ağ bilgileri toplanıyor…"
+
+msgid "Copied. Paste it into your AI assistant."
+msgstr "Kopyalandı. Yapay zekâ asistanınıza yapıştırın."
+
+msgid "Choose save folder"
+msgstr "Kayıt klasörünü seçin"
+
+msgid "Save diagnostics for AI"
+msgstr "Tanılamayı yapay zekâ için kaydet"
+
+msgid "Markdown (*.md);;Text Files (*.txt);;All Files (*)"
+msgstr "Markdown (*.md);;Metin dosyaları (*.txt);;Tüm dosyalar (*)"
+
+msgid "Include"
+msgstr "Dahil et"
+
+msgid "Recent test results"
+msgstr "Son test sonuçları"
+
+msgid "Analysis"
+msgstr "Analiz"
+
+msgid "Privacy"
+msgstr "Gizlilik"
+
+msgid "No tests yet in this profile."
+msgstr "Bu profilde henüz test yok."
+
+msgid "Mode"
+msgstr "Mod"
+
+msgid "Answer in"
+msgstr "Yanıt dili"
+
+msgid "Preview"
+msgstr "Önizleme"
+
+msgid "{count} characters · Markdown with a JSON data block"
+msgstr "{count} karakter · JSON veri bloklu Markdown"
+
+msgid "Saved {path}"
+msgstr "Kaydedildi: {path}"
+
+msgid "{name} ({count} lines)"
+msgstr "{name} ({count} satır)"
+
+msgid "Could not save: {reason}"
+msgstr "Kaydedilemedi: {reason}"
+
+msgid "Port scan"
+msgstr "Port taraması"
+
+msgid "Monitor session"
+msgstr "İzleme oturumu"

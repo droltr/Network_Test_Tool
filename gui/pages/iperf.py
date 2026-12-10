@@ -1,17 +1,21 @@
 """iPerf3: client against public or custom servers, and a built-in iperf3-compatible server."""
+import re
 import socket
 import threading
 from datetime import datetime
 
 import psutil
-from PyQt5.QtCore import Qt, QThread, QSettings, pyqtSignal
-from PyQt5.QtGui import QColor
-from PyQt5.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QStackedWidget, QButtonGroup, QComboBox, QAction,
-                             QSpinBox, QTableWidgetItem, QApplication, QAbstractItemView, QHeaderView,
+from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtGui import QColor, QAction
+from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QStackedWidget, QButtonGroup, QComboBox,
+                             QSpinBox, QDoubleSpinBox, QTableWidgetItem, QApplication, QAbstractItemView, QHeaderView,
                              QSizePolicy)
 
+from gui.app_settings import app_settings
 from gui.pages.base import Page, finish_thread
 from gui.recent import recent_store
+from utils.i18n import _, N_, language
+from utils import i18n
 from gui.styles.modern_theme import Colors, mono_font, ui_font
 from gui.widgets.charts import ThroughputChart, SpeedGauge
 from gui.widgets.common import (Card, Label, LineInput, LogPane, EmptyPane, StatusDot, PulseDot, section_label,
@@ -20,12 +24,40 @@ from gui.widgets.common import (Card, Label, LineInput, LogPane, EmptyPane, Stat
 from network import iperf_servers
 from network.iperf import IperfClient, IperfServer, DEFAULT_PORT
 
-DIRECTIONS = [("download", "Download"), ("upload", "Upload"), ("both", "Both")]
+DIRECTIONS = [("download", N_("Download")), ("upload", N_("Upload")), ("both", N_("Both"))]
+PROTOCOLS = [("tcp", "TCP"), ("udp", "UDP")]
 RETRYABLE = ("busy", "refused", "reset", "closed by the other side", "did not respond")
+# The same errors as messages of network/iperf.py (translated there); matched through their translation
+RETRYABLE_MESSAGES = (
+    N_("The server is busy running a test. Try again later or pick another server."),
+    N_("the server is busy running a test. try again later"),
+    N_("Connection refused by {host}:{port}. No iperf3 server is listening there."),
+    N_("UDP port {port} on {host} refused the connection."),
+    N_("the connection was closed by the other side"),
+    N_("The server did not respond in time."),
+)
+# Words of operating system errors (they follow the system language, not ours)
+RETRYABLE_SYSTEM_TR = ("sıfırlandı", "reddetti", "meşgul")
+
+
+def is_retryable(error):
+    """True when an iperf error is worth another port: English words, or the translated messages."""
+    text = str(error).lower()
+    if any(word in text for word in RETRYABLE):
+        return True
+    for msgid in RETRYABLE_MESSAGES:
+        translated = _(msgid)
+        if translated == msgid:
+            continue
+        for part in re.split(r"\{[^}]*\}", translated):
+            part = part.strip().lower()
+            if len(part) >= 6 and part in text:
+                return True
+    return language() == "tr" and any(word in text for word in RETRYABLE_SYSTEM_TR)
 MAX_PORT_TRIES = 6
 
 
-def iperf_command(host, port, direction, streams, duration):
+def iperf_command(host, port, direction, streams, duration, protocol="tcp", bitrate_mbps=10.0):
     """The equivalent iperf3 command line, shown so users learn the tool."""
     parts = ["iperf3", "-c", host or "<server>"]
     if port != DEFAULT_PORT:
@@ -33,21 +65,24 @@ def iperf_command(host, port, direction, streams, duration):
     if streams > 1:
         parts += ["-P", str(streams)]
     parts += ["-t", str(duration)]
+    if protocol == "udp":
+        parts += ["-u", "-b", f"{bitrate_mbps:g}M"]
     if direction == "download":
         parts.append("-R")
     return " ".join(parts)
 
 
 class ClientThread(QThread):
-    phase = pyqtSignal(str, int)           # direction, port
-    interval = pyqtSignal(str, float, float)
-    log = pyqtSignal(str)
-    done = pyqtSignal(dict)
+    phase = Signal(str, int)           # direction, port
+    interval = Signal(str, float, float)
+    log = Signal(str)
+    done = Signal(dict)
 
-    def __init__(self, host, ports, directions, streams, duration, parent=None):
+    def __init__(self, host, ports, directions, streams, duration, parent=None, protocol="tcp", bitrate_mbps=10.0):
         super().__init__(parent)
         self.host, self.ports, self.directions = host, list(ports), directions
         self.streams, self.duration = streams, duration
+        self.protocol, self.bitrate_mbps = protocol, bitrate_mbps
         self.client = None
         self._stopped = False
         self._stop_event = threading.Event()
@@ -60,7 +95,10 @@ class ClientThread(QThread):
             self.client.stop(force)
 
     def run(self):
-        results = {'host': self.host, 'streams': self.streams, 'duration': self.duration, 'tests': {}}
+        results = {'host': self.host, 'streams': self.streams, 'duration': self.duration, 'tests': {},
+                   'protocol': self.protocol}
+        if self.protocol == "udp":
+            results['bitrate_mbps'] = self.bitrate_mbps
         port_index = 0
         for direction in self.directions:
             if self._stopped:
@@ -68,10 +106,11 @@ class ClientThread(QThread):
             for attempt in range(min(MAX_PORT_TRIES, len(self.ports))):
                 port = self.ports[(port_index + attempt) % len(self.ports)]
                 self.phase.emit(direction, port)
-                self.log.emit(f"$ {iperf_command(self.host, port, direction, self.streams, self.duration)}")
+                self.log.emit(f"$ {iperf_command(self.host, port, direction, self.streams, self.duration, self.protocol, self.bitrate_mbps)}")
                 self.client = IperfClient(
                     self.host, port, duration=self.duration, parallel=self.streams,
-                    reverse=direction == "download",
+                    reverse=direction == "download", udp=self.protocol == "udp",
+                    bitrate=int(round(self.bitrate_mbps * 1_000_000)),
                     interval_callback=lambda s, d=direction: self.interval.emit(d, s['t'], s['mbps']),
                     log_callback=self.log.emit)
                 if self._stopped:   # stop() came while the client was being created
@@ -80,11 +119,11 @@ class ClientThread(QThread):
                 if not result['error']:
                     port_index = (port_index + attempt + 1) % len(self.ports)
                     break
-                self.log.emit(f"Error: {result['error']}")
-                retry = any(word in result['error'].lower() for word in RETRYABLE) and not self._stopped
+                self.log.emit(_("Error: {error}").format(error=result['error']))
+                retry = is_retryable(result['error']) and not self._stopped
                 if not retry or len(self.ports) == 1 and attempt >= 1:
                     break
-                self.log.emit("Trying the next port of this server…")
+                self.log.emit(_("Trying the next port of this server…"))
                 self._stop_event.wait(1.5)
             results['tests'][direction] = result
             if result['error'] and not self._stopped:
@@ -96,7 +135,7 @@ class ClientThread(QThread):
 
 
 class ServerThread(QThread):
-    event = pyqtSignal(str, object)
+    event = Signal(str, object)
 
     def __init__(self, port, parent=None):
         super().__init__(parent)
@@ -121,7 +160,7 @@ class CommandLabel(Label):
         self.full_text = ""
         self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.setContextMenuPolicy(Qt.ActionsContextMenu)
-        copy = QAction("Copy command", self)
+        copy = QAction(_("Copy command"), self)
         copy.triggered.connect(lambda: QApplication.clipboard().setText(self.full_text))
         self.addAction(copy)
 
@@ -148,13 +187,21 @@ class CommandLabel(Label):
 
 
 class ServerListThread(QThread):
-    done = pyqtSignal(object)
+    done = Signal(object)
 
     def run(self):
         try:
             self.done.emit(iperf_servers.refresh())
         except (OSError, ValueError) as e:
             self.done.emit(e)
+
+
+def udp_summary_text(result):
+    """Jitter and datagram loss of a UDP result, one line."""
+    jitter = result.get('jitter_ms')
+    return _("UDP · jitter {jitter} ms · lost {lost}/{total} datagrams ({percent}%)").format(
+        jitter=f"{jitter:.3f}" if jitter is not None else "—", lost=result.get('lost_packets', 0),
+        total=result.get('packets', 0), percent=f"{result.get('lost_percent', 0):.2f}")
 
 
 class ResultCard(Card):
@@ -172,7 +219,7 @@ class ResultCard(Card):
         if not result:
             self.value.setText("—")
             self.value.set_color(Colors.TEXT_FAINT)
-            self.detail.setText("not run")
+            self.detail.setText(_("not run"))
             return
         if result.get('error'):
             self.value.setText("—")
@@ -184,15 +231,18 @@ class ResultCard(Card):
         self.value.set_color(Colors.TEXT_STRONG)
         gb = (result.get('received_bytes') or result.get('sent_bytes') or 0) / 1e9
         retrans = result.get('retransmits')
-        extra = f" · retr {retrans}" if retrans is not None else ""
-        self.detail.setText(f"sender {result.get('sender_mbps', 0):.1f} · {gb:.2f} GB · "
-                            f"port {result.get('port')}{extra}")
+        extra = _(" · retr {count}").format(count=retrans) if retrans is not None else ""
+        text = _("sender {mbps} · {gb} GB · port {port}").format(
+            mbps=f"{result.get('sender_mbps', 0):.1f}", gb=f"{gb:.2f}", port=result.get('port')) + extra
+        if result.get('protocol') == 'udp':
+            text += "\n" + udp_summary_text(result)
+        self.detail.setText(text)
 
 
 class IperfPage(Page):
     def __init__(self):
-        super().__init__("iPerf3")
-        self.settings = QSettings("NetworkTools", "Iperf")
+        super().__init__(_("iPerf3"))
+        self.settings = app_settings("Iperf")
         self.client_thread = None
         self.server_thread = None
         self.list_thread = None
@@ -201,14 +251,14 @@ class IperfPage(Page):
         self.last_results = None
 
         self.tab_group = QButtonGroup(self)
-        for index, text in enumerate(("Client", "Server")):
+        for index, text in enumerate((_("Client"), _("Server"))):
             tab = button(text, "tab", 47)
             tab.setCheckable(True)
             self.tab_group.addButton(tab, index)
             self.header.tabs.addWidget(tab)
-        self.tab_group.buttonClicked[int].connect(lambda i: self.stack.setCurrentIndex(i))
+        self.tab_group.idClicked.connect(lambda i: self.stack.setCurrentIndex(i))
         self.header.subtitle.setVisible(False)
-        self.export_btn = button("Export", "secondary")
+        self.export_btn = button(_("Export"), "secondary")
         self.export_btn.clicked.connect(self.export_results)
         self.body.setContentsMargins(20, 14, 20, 16)
 
@@ -232,11 +282,11 @@ class IperfPage(Page):
         head = QVBoxLayout()
         head.setContentsMargins(14, 12, 14, 10)
         head.setSpacing(8)
-        self.list_title = section_label("Public servers")
-        self.refresh_link = link_button("Refresh list")
+        self.list_title = section_label(_("Public servers"))
+        self.refresh_link = link_button(_("Refresh list"))
         self.refresh_link.clicked.connect(self.refresh_servers)
         head.addLayout(hbox(self.list_title, "stretch", self.refresh_link))
-        self.server_filter = LineInput("Filter city, country or provider", height=30, mono=False)
+        self.server_filter = LineInput(_("Filter city, country or provider"), height=30, mono=False)
         self.server_filter.textChanged.connect(self.filter_servers)
         self.region_combo = QComboBox()
         self.region_combo.setFont(ui_font(12))
@@ -244,7 +294,7 @@ class IperfPage(Page):
         self.region_combo.currentTextChanged.connect(self.filter_servers)
         head.addLayout(hbox(self.server_filter, self.region_combo, spacing=6))
         servers.body.addLayout(head)
-        self.server_table = make_table(["Location", "Provider", "Gb/s"], stretch_column=0, row_height=40,
+        self.server_table = make_table([_("Location"), _("Provider"), "Gb/s"], stretch_column=0, row_height=40,
                                        embedded=True)
         self.server_table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.server_table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -266,17 +316,35 @@ class IperfPage(Page):
 
         # Test settings
         form = Card(margins=(14, 12, 14, 12), spacing=10)
-        self.host_input = LineInput("host or IP", height=34)
+        self.host_input = LineInput(_("host or IP"), height=34)
         self.host_input.setText(self.settings.value("host", "", type=str))
         self.port_input = LineInput("5201", height=34)
         self.port_input.setFixedWidth(128)
         self.port_input.setText(self.settings.value("ports", "5201", type=str))
-        self.port_input.setToolTip("A port or a range such as 5201-5209. Busy ports are skipped.")
+        self.port_input.setToolTip(_("A port or a range such as 5201-5209. Busy ports are skipped."))
         for field in (self.host_input, self.port_input):
             field.textChanged.connect(self.update_command)
         self.host_input.returnPressed.connect(self.start_client)
-        self.direction_group, direction_row = chip_group(self, DIRECTIONS, "both")
+        self.direction_group, direction_row = chip_group(self, [(key, _(text)) for key, text in DIRECTIONS], "both")
         self.direction_group.buttonClicked.connect(self.update_command)
+        saved_protocol = self.settings.value("protocol", "tcp", type=str)
+        self.protocol_group, protocol_row = chip_group(self, PROTOCOLS, saved_protocol if saved_protocol == "udp" else "tcp")
+        self.protocol_group.buttonClicked.connect(self.on_protocol_changed)
+        self.bitrate_input = QDoubleSpinBox()
+        self.bitrate_input.setRange(0.1, 1000.0)
+        self.bitrate_input.setDecimals(1)
+        self.bitrate_input.setSingleStep(1.0)
+        self.bitrate_input.setSuffix(" Mbit/s")
+        self.bitrate_input.setFont(mono_font(12.5))
+        self.bitrate_input.setFixedSize(130, 30)
+        self.bitrate_input.setKeyboardTracking(False)
+        self.bitrate_input.setToolTip(_("Target rate of each stream, sent evenly spread (iperf3 -b)."))
+        try:
+            self.bitrate_input.setValue(float(self.settings.value("bitrate", 10.0)))
+        except (TypeError, ValueError):
+            self.bitrate_input.setValue(10.0)
+        self.bitrate_input.valueChanged.connect(self.update_command)
+        self.bitrate_label = Label(_("Bitrate"), 12, color=Colors.TEXT_MUTED)
         self.streams_combo = QComboBox()
         self.streams_combo.addItems(["1", "2", "4", "8", "16"])
         self.streams_combo.setCurrentText("4")
@@ -287,35 +355,38 @@ class IperfPage(Page):
             combo.setFont(ui_font(12))
             combo.setFixedSize(80, 30)
             combo.currentTextChanged.connect(self.update_command)
-        self.run_btn = button("Run test", "primary", 34)
+        self.run_btn = button(_("Run test"), "primary", 34)
         self.run_btn.clicked.connect(self.start_client)
-        self.stop_btn = button("Stop", "stop", 34)
+        self.stop_btn = button(_("Stop"), "stop", 34)
         self.stop_btn.clicked.connect(self.stop_client)
         self.stop_btn.setVisible(False)
         # Two rows so the controls never get squeezed below their size in the narrow column
-        form.body.addLayout(hbox(Label("Server", 12, color=Colors.TEXT_MUTED), self.host_input, 6,
-                                 Label("Port", 12, color=Colors.TEXT_MUTED), self.port_input, 6,
+        form.body.addLayout(hbox(Label(_("Server"), 12, color=Colors.TEXT_MUTED), self.host_input, 6,
+                                 Label(_("Port"), 12, color=Colors.TEXT_MUTED), self.port_input, 6,
                                  self.run_btn, self.stop_btn, spacing=8))
-        form.body.addLayout(hbox(Label("Direction", 12, color=Colors.TEXT_MUTED), direction_row, 18,
-                                 Label("Streams", 12, color=Colors.TEXT_MUTED), self.streams_combo, "stretch",
+        form.body.addLayout(hbox(Label(_("Direction"), 12, color=Colors.TEXT_MUTED), direction_row, 18,
+                                 Label(_("Protocol"), 12, color=Colors.TEXT_MUTED), protocol_row, 18,
+                                 Label(_("Streams"), 12, color=Colors.TEXT_MUTED), self.streams_combo, "stretch",
                                  spacing=6))
-        form.body.addLayout(hbox(Label("Duration", 12, color=Colors.TEXT_MUTED), self.duration_combo, "stretch",
-                                 spacing=6))
+        form.body.addLayout(hbox(Label(_("Duration"), 12, color=Colors.TEXT_MUTED), self.duration_combo, 18,
+                                 self.bitrate_label, self.bitrate_input, "stretch", spacing=6))
+        self.bitrate_label.setVisible(saved_protocol == "udp")
+        self.bitrate_input.setVisible(saved_protocol == "udp")
         # The commands get their own full-width row so arguments are never split across lines
         self.command_label = CommandLabel()
-        copy_cmd = link_button("Copy command")
+        copy_cmd = link_button(_("Copy command"))
         copy_cmd.clicked.connect(lambda: QApplication.clipboard().setText(self.command_text))
-        terminal_label = Label("Same test in a terminal:", 11.5, color=Colors.TEXT_MUTED)
+        terminal_label = Label(_("Same test in a terminal:"), 11.5, color=Colors.TEXT_MUTED)
         form.body.addLayout(hbox(terminal_label, "stretch", copy_cmd, spacing=6))
         form.body.addWidget(self.command_label)
         right.addWidget(form)
 
         # Results area
         self.client_views = QStackedWidget()
-        self.client_empty = EmptyPane("Pick a server and run a test",
-                                      "Download measures server → you (iperf3 -R), upload measures you → server. "
-                                      "Several streams fill fast links better. Public servers allow one test at a "
-                                      "time; busy ports are skipped automatically.")
+        self.client_empty = EmptyPane(_("Pick a server and run a test"),
+                                      _("Download measures server → you (iperf3 -R), upload measures you → server. "
+                                        "Several streams fill fast links better. Public servers allow one test at a "
+                                        "time; busy ports are skipped automatically."))
         self.client_views.addWidget(self.client_empty)
 
         live = QWidget()
@@ -328,7 +399,7 @@ class IperfPage(Page):
         gauge_card.body.addWidget(self.gauge, 1)
         ll.addWidget(gauge_card)
         chart_card = Card(margins=(16, 12, 16, 10))
-        self.live_title = section_label("Throughput")
+        self.live_title = section_label(_("Throughput"))
         chart_card.body.addWidget(self.live_title)
         self.live_chart = ThroughputChart(Colors.SERIES_DOWN)
         chart_card.body.addWidget(self.live_chart, 1)
@@ -342,8 +413,8 @@ class IperfPage(Page):
         dl.setSpacing(12)
         cards = QHBoxLayout()
         cards.setSpacing(12)
-        self.download_card = ResultCard("Download", Colors.SERIES_DOWN)
-        self.upload_card = ResultCard("Upload", Colors.SERIES_UP)
+        self.download_card = ResultCard(_("Download"), Colors.SERIES_DOWN)
+        self.upload_card = ResultCard(_("Upload"), Colors.SERIES_UP)
         cards.addWidget(self.download_card, 1)
         cards.addWidget(self.upload_card, 1)
         dl.addLayout(cards)
@@ -351,8 +422,8 @@ class IperfPage(Page):
         charts.setSpacing(12)
         self.download_chart = ThroughputChart(Colors.SERIES_DOWN)
         self.upload_chart = ThroughputChart(Colors.SERIES_UP)
-        for title, chart in (("Download · Mbps per second", self.download_chart),
-                             ("Upload · Mbps per second", self.upload_chart)):
+        for title, chart in ((_("Download · Mbps per second"), self.download_chart),
+                             (_("Upload · Mbps per second"), self.upload_chart)):
             card = Card(margins=(16, 12, 16, 10))
             card.body.addWidget(section_label(title))
             card.body.addWidget(chart, 1)
@@ -362,7 +433,7 @@ class IperfPage(Page):
         self.done_view = done
         right.addWidget(self.client_views, 1)
 
-        self.client_log = LogPane("Log")
+        self.client_log = LogPane(_("Log"))
         self.client_log.setFixedHeight(150)
         right.addWidget(self.client_log)
         layout.addLayout(right, 1)
@@ -376,7 +447,7 @@ class IperfPage(Page):
         current = self.region_combo.currentText()
         self.region_combo.blockSignals(True)
         self.region_combo.clear()
-        self.region_combo.addItems(["All regions"] + regions)
+        self.region_combo.addItems([_("All regions")] + regions)
         if current and self.region_combo.findText(current) >= 0:
             self.region_combo.setCurrentText(current)
         elif "Europe" in regions:
@@ -399,20 +470,21 @@ class IperfPage(Page):
             speed.setForeground(QColor(Colors.TEXT_MUTED))
             for column, item in enumerate((location, provider, speed)):
                 table.setItem(row, column, item)
-        self.list_source.setText(f"{len(self.servers)} servers · updated {data.get('fetched', '?')} · from "
-                                 f"iperf3serverlist.net by R0GGER (MIT). Availability changes often.")
+        self.list_source.setText(_("{count} servers · updated {date} · from iperf3serverlist.net by R0GGER (MIT). "
+                                   "Availability changes often.").format(count=len(self.servers),
+                                                                         date=data.get('fetched', '?')))
         self.filter_servers()
 
-    def filter_servers(self, *_):
+    def filter_servers(self, *_args):
         needle = self.server_filter.text().strip().lower()
         region = self.region_combo.currentText()
         shown = 0
         for row, server in enumerate(self.servers):
             haystack = " ".join((server['site'], server['country'], server['provider'], server['host'])).lower()
-            visible = (region in ("", "All regions") or server['continent'] == region) and needle in haystack
+            visible = (region in ("", _("All regions")) or server['continent'] == region) and needle in haystack
             self.server_table.setRowHidden(row, not visible)
             shown += visible
-        self.list_title.setText(f"PUBLIC SERVERS · {shown}")
+        self.list_title.setText(_("PUBLIC SERVERS · {count}").format(count=shown))
 
     def on_server_selected(self):
         rows = self.server_table.selectionModel().selectedRows()
@@ -425,18 +497,18 @@ class IperfPage(Page):
     def refresh_servers(self):
         if self.list_thread and self.list_thread.isRunning():
             return
-        self.refresh_link.setText("Refreshing…")
+        self.refresh_link.setText(_("Refreshing…"))
         self.list_thread = ServerListThread(self)
         self.list_thread.done.connect(self.on_servers_refreshed)
         self.list_thread.start()
 
     def on_servers_refreshed(self, result):
-        self.refresh_link.setText("Refresh list")
+        self.refresh_link.setText(_("Refresh list"))
         if isinstance(result, Exception):
-            self.client_log.append_line(f"Could not refresh the server list: {result}", Colors.RED)
+            self.client_log.append_line(_("Could not refresh the server list: {error}").format(error=result), Colors.RED)
             return
         self.load_servers(result)
-        self.client_log.append_line(f"Server list updated: {len(result['servers'])} servers.", Colors.GREEN)
+        self.client_log.append_line(_("Server list updated: {count} servers.").format(count=len(result['servers'])), Colors.GREEN)
 
     # ---- client run
     def test_settings(self):
@@ -447,13 +519,24 @@ class IperfPage(Page):
         duration = int(self.duration_combo.currentText().split()[0])
         return host, ports, direction, streams, duration
 
+    def udp_settings(self):
+        """('udp' or 'tcp', target Mbit/s)."""
+        return selected_key(self.protocol_group) or "tcp", self.bitrate_input.value()
+
+    def on_protocol_changed(self, *_args):
+        udp = self.udp_settings()[0] == "udp"
+        self.bitrate_label.setVisible(udp)
+        self.bitrate_input.setVisible(udp)
+        self.update_command()
+
     def update_command(self, *_):
         host, ports, direction, streams, duration = self.test_settings()
+        protocol, bitrate = self.udp_settings()
         if direction == "both":
-            text = (iperf_command(host, ports[0], "download", streams, duration) + "\n"
-                    + iperf_command(host, ports[0], "upload", streams, duration))
+            text = (iperf_command(host, ports[0], "download", streams, duration, protocol, bitrate) + "\n"
+                    + iperf_command(host, ports[0], "upload", streams, duration, protocol, bitrate))
         else:
-            text = iperf_command(host, ports[0], direction, streams, duration)
+            text = iperf_command(host, ports[0], direction, streams, duration, protocol, bitrate)
         self.command_text = text
         self.command_label.set_command(text)
 
@@ -466,6 +549,9 @@ class IperfPage(Page):
             return
         self.settings.setValue("host", host)
         self.settings.setValue("ports", self.port_input.text().strip())
+        protocol, bitrate = self.udp_settings()
+        self.settings.setValue("protocol", protocol)
+        self.settings.setValue("bitrate", bitrate)
         directions = ["download", "upload"] if direction == "both" else [direction]
         self.client_running = True
         self.update_running()
@@ -477,7 +563,7 @@ class IperfPage(Page):
         self.live_chart.reset()
         self.gauge.set_value(None, Colors.BLUE, "", "Mbps")
         self.client_views.setCurrentWidget(self.live_view)
-        self.client_thread = ClientThread(host, ports, directions, streams, duration, self)
+        self.client_thread = ClientThread(host, ports, directions, streams, duration, self, protocol, bitrate)
         self.client_thread.phase.connect(self.on_phase)
         self.client_thread.interval.connect(self.on_interval)
         self.client_thread.log.connect(self.client_log.append_line)
@@ -488,8 +574,8 @@ class IperfPage(Page):
         color = Colors.SERIES_DOWN if direction == "download" else Colors.SERIES_UP
         self.samples[direction] = []
         self.live_chart.reset(color)
-        self.live_title.setText(f"{direction.upper()} · {self.host_input.text().strip()}:{port}")
-        self.gauge.set_value(None, color, direction.capitalize(), "Mbps ↓" if direction == "download" else "Mbps ↑")
+        self.live_title.setText(f"{i18n.upper(_(direction.capitalize()))} · {self.host_input.text().strip()}:{port}")
+        self.gauge.set_value(None, color, _(direction.capitalize()), "Mbps ↓" if direction == "download" else "Mbps ↑")
 
     def on_interval(self, direction, seconds, value):
         self.samples[direction].append((seconds, value))
@@ -500,7 +586,7 @@ class IperfPage(Page):
     def stop_client(self):
         if self.client_thread and self.client_thread.isRunning():
             self.stop_btn.setEnabled(False)
-            self.stop_btn.setText("Stopping…")
+            self.stop_btn.setText(_("Stopping…"))
             self.client_thread.stop()
 
     def on_client_done(self, results):
@@ -509,7 +595,7 @@ class IperfPage(Page):
         self.run_btn.setVisible(True)
         self.stop_btn.setVisible(False)
         self.stop_btn.setEnabled(True)
-        self.stop_btn.setText("Stop")
+        self.stop_btn.setText(_("Stop"))
         results['samples'] = self.samples
         results['completed'] = datetime.now().isoformat(timespec='seconds')
         self.show_client_results(results)
@@ -518,7 +604,8 @@ class IperfPage(Page):
         if ok:
             parts = [f"{'↓' if d == 'download' else '↑'} {(r.get('receiver_mbps') or r.get('sender_mbps') or 0):.0f}"
                      for d, r in ok.items()]
-            recent_store().add('iperf', results['host'], " · ".join(parts) + " Mbps", results)
+            recent_store().add('iperf', results['host'],
+                               " · ".join(parts) + " Mbps" + (" UDP" if results.get('protocol') == 'udp' else ""), results)
 
     def show_client_results(self, results):
         self.last_results = results
@@ -534,6 +621,8 @@ class IperfPage(Page):
                     f"{direction.capitalize()}: receiver {result.get('receiver_mbps') or 0:.1f} Mbps, "
                     f"sender {result.get('sender_mbps') or 0:.1f} Mbps ({result.get('parallel')} streams, "
                     f"{result.get('duration')} s)", Colors.GREEN)
+                if result.get('protocol') == 'udp':
+                    self.client_log.append_line(udp_summary_text(result), Colors.GREEN)
         self.client_views.setCurrentWidget(self.done_view)
         self.header.set_actions(self.export_btn)
 
@@ -549,7 +638,8 @@ class IperfPage(Page):
 
     def export_results(self):
         results = self.last_results or {}
-        lines = [f"iPerf3 test against {results.get('host', '')}", f"Completed: {results.get('completed', '')}",
+        lines = [f"iPerf3 {str(results.get('protocol', 'tcp')).upper()} test against {results.get('host', '')}",
+                 f"Completed: {results.get('completed', '')}",
                  f"Streams: {results.get('streams')}  Duration: {results.get('duration')} s", ""]
         for direction, result in results.get('tests', {}).items():
             lines.append(f"[{direction}] port {result.get('port')}")
@@ -558,11 +648,15 @@ class IperfPage(Page):
                 continue
             lines.append(f"  Receiver: {result.get('receiver_mbps')} Mbps   Sender: {result.get('sender_mbps')} Mbps")
             lines.append(f"  Bytes received: {result.get('received_bytes')}   Bytes sent: {result.get('sent_bytes')}")
+            if result.get('protocol') == 'udp':
+                lines.append(f"  UDP: jitter {result.get('jitter_ms')} ms, lost {result.get('lost_packets')}"
+                             f"/{result.get('packets')} datagrams ({result.get('lost_percent')} %), "
+                             f"target {result.get('bitrate_mbps')} Mbit/s per stream")
             for sample in result.get('intervals', []):
                 lines.append(f"  {sample['t']:>6.1f} s  {sample['mbps']:>9.1f} Mbps")
         lines += ["", "Log:", self.client_log.plain_text()]
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        self.save_text("Save Log File", f"iperf_results_{timestamp}.txt", "\n".join(lines) + "\n")
+        self.save_text(_("Save Log File"), f"iperf_results_{timestamp}.txt", "\n".join(lines) + "\n")
 
     # ================================================================ server
     def build_server(self):
@@ -582,10 +676,10 @@ class IperfPage(Page):
         self.server_status_dot = StatusDot(Colors.TEXT_FAINT, 8)
         self.server_pulse = PulseDot(Colors.GREEN, 8)
         self.server_pulse.setVisible(False)
-        self.server_status = Label("Server is stopped", 12.5, 500, Colors.TEXT_MUTED)
-        self.server_btn = button("Start server", "primary", 32)
+        self.server_status = Label(_("Server is stopped"), 12.5, 500, Colors.TEXT_MUTED)
+        self.server_btn = button(_("Start server"), "primary", 32)
         self.server_btn.clicked.connect(self.toggle_server)
-        control.body.addLayout(hbox(Label("Listen on TCP port", 12, color=Colors.TEXT_MUTED), self.server_port, 14,
+        control.body.addLayout(hbox(Label(_("Listen on TCP port"), 12, color=Colors.TEXT_MUTED), self.server_port, 14,
                                     self.server_status_dot, self.server_pulse, self.server_status, "stretch",
                                     self.server_btn, spacing=8))
         layout.addWidget(control)
@@ -594,33 +688,38 @@ class IperfPage(Page):
         row.setSpacing(12)
         help_card = Card(margins=(16, 12, 16, 12), spacing=8)
         help_card.setFixedWidth(470)
-        help_card.body.addWidget(section_label("Connect from another device"))
+        help_card.body.addWidget(section_label(_("Connect from another device")))
         self.connect_rows = QVBoxLayout()
         self.connect_rows.setSpacing(6)
         help_card.body.addLayout(self.connect_rows)
-        note = Label("Run one of these commands on the other device (iperf3 or this app). Without -R the other "
-                     "device uploads to this one; with -R this computer sends. If nothing connects, allow the "
-                     "port in your firewall, e.g. sudo firewall-cmd --add-port=5201/tcp", 11.5,
+        note = Label(_("Run one of these commands on the other device (iperf3 or this app). Without -R the other "
+                      "device uploads to this one; with -R this computer sends. If nothing connects, allow the "
+                      "port in your firewall, e.g. sudo firewall-cmd --add-port=5201/tcp"), 11.5,
                      color=Colors.TEXT_MUTED)
         note.setWordWrap(True)
         help_card.body.addWidget(note)
+        udp_note = Label(_("UDP tests use the same port number: add -u -b 10M to the command."), 11.5,
+                         color=Colors.TEXT_MUTED)
+        udp_note.setWordWrap(True)
+        help_card.body.addWidget(udp_note)
         help_card.body.addStretch(1)
         row.addWidget(help_card)
 
         live_card = Card(margins=(16, 12, 16, 10))
-        self.server_live_title = section_label("Live throughput")
+        self.server_live_title = section_label(_("Live throughput"))
         live_card.body.addWidget(self.server_live_title)
         self.server_chart = ThroughputChart(Colors.SERIES_DOWN)
         live_card.body.addWidget(self.server_chart, 1)
         row.addWidget(live_card, 1)
         layout.addLayout(row, 1)
 
-        self.session_table = make_table(["Time", "Client", "Direction", "Streams", "Mbps"], stretch_column=2)
-        for column, width in ((0, 100), (1, 220), (3, 90), (4, 120)):
+        self.session_table = make_table([_("Time"), _("Client"), _("Protocol"), _("Direction"), _("Streams"), "Mbps"],
+                                        stretch_column=3)
+        for column, width in ((0, 100), (1, 220), (2, 90), (4, 90), (5, 120)):
             self.session_table.horizontalHeader().resizeSection(column, width)
         self.session_table.setFixedHeight(150)
         layout.addWidget(self.session_table)
-        self.server_log = LogPane("Server log")
+        self.server_log = LogPane(_("Server log"))
         self.server_log.setFixedHeight(130)
         layout.addWidget(self.server_log)
         self.update_connect_help()
@@ -634,17 +733,17 @@ class IperfPage(Page):
                     addresses.append((name, addr.address))
         return addresses
 
-    def update_connect_help(self, *_):
+    def update_connect_help(self, *_args):
         clear_layout(self.connect_rows)
         port = self.server_port.value()
         port_part = f" -p {port}" if port != DEFAULT_PORT else ""
-        addresses = self.local_addresses() or [("", "<this computer's IP>")]
+        addresses = self.local_addresses() or [("", _("<this computer's IP>"))]
         for name, address in addresses[:3]:
             for suffix in ("", " -R"):
                 command = f"iperf3 -c {address}{port_part}{suffix}"
                 label = Label(command, 12, color=Colors.TEXT_STRONG, mono=True)
                 label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-                copy = link_button("Copy")
+                copy = link_button(_("Copy"))
                 copy.clicked.connect(lambda _=False, c=command: QApplication.clipboard().setText(c))
                 self.connect_rows.addLayout(hbox(label, "stretch", Label(name, 11, color=Colors.TEXT_MUTED,
                                                                          mono=True), copy, spacing=8))
@@ -652,46 +751,49 @@ class IperfPage(Page):
     def toggle_server(self):
         if self.server_running:
             self.server_btn.setEnabled(False)
-            self.server_btn.setText("Stopping…")
+            self.server_btn.setText(_("Stopping…"))
             self.server_thread.stop()
             return
         self.server_thread = ServerThread(self.server_port.value(), self)
         self.server_thread.event.connect(self.on_server_event)
         self.server_running = True
         self.server_port.setEnabled(False)
-        self.server_btn.setText("Stop server")
+        self.server_btn.setText(_("Stop server"))
         set_prop(self.server_btn, "variant", "stop")
         self.update_running()
         self.server_thread.start()
 
     def on_server_event(self, kind, data):
         if kind == 'listening':
-            self.server_status.setText(f"Listening on port {data['port']} · waiting for a client")
+            self.server_status.setText(_("Listening on port {port} · waiting for a client").format(port=data['port']))
             self.server_status.set_color(Colors.GREEN)
             self.server_status_dot.setVisible(False)
             self.server_pulse.setVisible(True)
-            self.server_log.append_line(f"Server listening on TCP port {data['port']}", Colors.GREEN)
+            self.server_log.append_line(_("Server listening on TCP port {port}").format(port=data['port']), Colors.GREEN)
         elif kind == 'client':
-            direction = "this computer sends (-R)" if data['reverse'] else "client sends"
-            self.server_status.setText(f"Testing with {data['address']}")
+            direction = _("this computer sends (-R)") if data['reverse'] else _("client sends")
+            self.server_status.setText(_("Testing with {address}").format(address=data['address']))
             self.server_chart.reset(Colors.SERIES_DOWN if data['reverse'] else Colors.SERIES_UP)
-            self.server_live_title.setText(f"LIVE · {data['address']} · {direction}")
-            self.server_log.append_line(f"Accepted {data['address']}: {data['parallel']} stream(s), "
-                                        f"{data['duration']:.0f} s, {direction}. Client: {data['version']}")
+            self.server_live_title.setText(_("LIVE · {address} · {direction}").format(address=data['address'], direction=direction))
+            self.server_log.append_line(_("Accepted {address}: {streams} stream(s), {seconds} s, {direction}. Client: {version}").format(
+                address=data['address'], streams=data['parallel'], seconds=f"{data['duration']:.0f}",
+                direction=direction, version=data['version']))
         elif kind == 'interval':
             self.server_chart.add(data['t'], data['mbps'])
         elif kind == 'result':
             self.session_table.insertRow(0)
-            values = (datetime.now().strftime("%H:%M:%S"), data['address'], data['direction'],
-                      str(data['parallel']), f"{data['local_mbps']:.1f}")
+            values = (datetime.now().strftime("%H:%M:%S"), data['address'], str(data.get('protocol', 'tcp')).upper(),
+                      data['direction'], str(data['parallel']), f"{data['local_mbps']:.1f}")
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
-                item.setFont(mono_font(12) if column != 2 else ui_font(12.5))
-                item.setForeground(QColor(Colors.TEXT_STRONG if column == 4 else Colors.TEXT))
+                item.setFont(mono_font(12) if column != 3 else ui_font(12.5))
+                item.setForeground(QColor(Colors.TEXT_STRONG if column == 5 else Colors.TEXT))
                 self.session_table.setItem(0, column, item)
-            self.server_status.setText(f"Listening on port {self.server_port.value()} · waiting for a client")
-            self.server_log.append_line(f"Finished with {data['address']}: {data['local_mbps']:.1f} Mbps over "
-                                        f"{data['seconds']:.1f} s", Colors.GREEN)
+            self.server_status.setText(_("Listening on port {port} · waiting for a client").format(port=self.server_port.value()))
+            self.server_log.append_line(_("Finished with {address}: {mbps} Mbps over {seconds} s").format(
+                address=data['address'], mbps=f"{data['local_mbps']:.1f}", seconds=f"{data['seconds']:.1f}"), Colors.GREEN)
+            if data.get('protocol') == 'udp':
+                self.server_log.append_line(udp_summary_text(data), Colors.GREEN)
         elif kind == 'error':
             self.server_log.append_line(str(data), Colors.RED)
             if not self.server_thread or not self.server_thread.server.listener:
@@ -702,14 +804,14 @@ class IperfPage(Page):
             self.update_running()
             self.server_port.setEnabled(True)
             self.server_btn.setEnabled(True)
-            self.server_btn.setText("Start server")
+            self.server_btn.setText(_("Start server"))
             set_prop(self.server_btn, "variant", "primary")
             self.server_pulse.setVisible(False)
             self.server_status_dot.setVisible(True)
             if "Could not" not in self.server_status.text():
-                self.server_status.setText("Server is stopped")
+                self.server_status.setText(_("Server is stopped"))
                 self.server_status.set_color(Colors.TEXT_MUTED)
-            self.server_log.append_line("Server stopped.", Colors.TEXT_MUTED)
+            self.server_log.append_line(_("Server stopped."), Colors.TEXT_MUTED)
 
     # ================================================================ shared
     def update_running(self):

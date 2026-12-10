@@ -1,9 +1,9 @@
-"""Game connection: find the Counter-Strike 2 server (a Valve SDR relay) the game talks to and
+"""Game connection: find the Counter-Strike 2 (or another Valve SDR game) server (a Valve SDR relay) the game talks to and
 localize packet loss on the path to it (home network, internet provider, transit, Valve).
 
 Steps:
 - fetch_relays() downloads Valve's relay list (SDR config) and caches it in the state directory.
-- find_game_process() finds cs2.exe and the local UDP ports it owns.
+- find_game_process() finds the game process (cs2.exe by default) and the local UDP ports it owns.
 - capture_game_peers() runs a short, elevated, header-only pktmon capture and returns the remote
   addresses the game's ports exchanged packets with (UDP has no remote address in the socket table).
 - scan_relays() pings one address of every relay site to compare them.
@@ -31,6 +31,7 @@ import ctypes
 import ipaddress
 import json
 import logging
+import math
 import os
 import re
 import socket
@@ -45,9 +46,11 @@ from datetime import datetime
 import psutil
 
 from network.monitor import _percentile
+from network.netutil import is_private_address, jitter_ms
 from network.ping import ping_reply
 from network.trace import TraceRoute
 from utils import winnet
+from utils.i18n import _, N_
 from utils.paths import run_command, state_dir
 
 SDR_CONFIG_URL = "https://api.steampowered.com/ISteamApps/GetSDRConfig/v1/?appid=730"
@@ -55,18 +58,88 @@ SDR_CACHE_NAME = "valve-sdr-config.json"
 GAME_PROCESS_NAMES = ("cs2.exe", "cs2")
 BURST_GAP_S = 0.003          # packets closer than this belong to one server tick (one burst)
 LATE_GAP_MS = 40             # a gap between bursts longer than this is a visible hitch at 64 tick
+LATE_GAP_TICKS = 2.5         # a hitch is a gap of about 2.5 server ticks: 2.5 * 15.6 ms = 39 ms -> 40 ms at 64 tick
+LATE_GAP_STEP_MS = 5         # late-gap limits are rounded up to a multiple of this
 TRACE_GIVE_UP_TIMEOUTS = 6   # consecutive silent hops after which the trace is stopped
 MAX_DIAGNOSIS_S = 3600       # longest path diagnosis; bounds the kept history (3600 rounds x hops)
 CGNAT = ipaddress.ip_network("100.64.0.0/10")
 ERROR_CANCELLED = 1223       # the user declined the UAC prompt
 
 MIN_TARGET_PROBES = 10       # fewer probes to the target say nothing about its loss
-ZONE_LABELS = {"none": "No loss", "home": "Home network", "isp": "Internet provider",
-               "transit": "Transit network", "server": "Valve server", "inconclusive": "Inconclusive"}
+ZONE_LABELS = {"none": N_("No loss"), "home": N_("Home network"), "isp": N_("Internet provider"),
+               "transit": N_("Transit network"), "server": N_("Valve server"), "inconclusive": N_("Inconclusive")}
 
 
 class GameServerError(Exception):
     """An error whose message can be shown to the user as is."""
+
+
+def late_gap_for_tick(tick_rate):
+    """Gap limit (ms) above which a pause between bursts is a visible hitch at this tick rate:
+    LATE_GAP_TICKS server ticks (2.5 * 1000 / tick_rate ms), rounded up to a multiple of 5 ms.
+    64 tick: 39.06 -> 40 ms (LATE_GAP_MS); 30 tick: 83.3 -> 85 ms."""
+    if not tick_rate or tick_rate <= 0:
+        raise GameServerError(_("The tick rate must be a positive number."))
+    return int(math.ceil(LATE_GAP_TICKS * 1000.0 / tick_rate / LATE_GAP_STEP_MS - 1e-9) * LATE_GAP_STEP_MS)
+
+
+UNVERIFIED_NOTE = N_("Experimental: the server list comes from Steam for this game, but the tick rate and "
+                     "process name were not confirmed on a real match.")
+
+# Games on Valve's Steam Datagram Relay network. Only "cs2" was confirmed on a real match; the other
+# values are unconfirmed and shown as experimental.
+GAME_PROFILES = {
+    "cs2": {"name": "Counter-Strike 2", "appid": 730, "process_names": GAME_PROCESS_NAMES,
+            "tick_rate": 64, "late_gap_ms": LATE_GAP_MS, "verified": True, "note": ""},
+    "dota2": {"name": "Dota 2", "appid": 570, "process_names": ("dota2.exe", "dota2"),
+              "tick_rate": 30, "late_gap_ms": late_gap_for_tick(30), "verified": False,
+              "note": UNVERIFIED_NOTE},
+    "deadlock": {"name": "Deadlock", "appid": 1422450,
+                 "process_names": ("deadlock.exe", "project8.exe", "deadlock", "project8"),
+                 "tick_rate": 64, "late_gap_ms": late_gap_for_tick(64), "verified": False,
+                 "note": UNVERIFIED_NOTE},
+}
+DEFAULT_PROFILE = "cs2"
+
+
+def get_profile(profile=DEFAULT_PROFILE):
+    """The profile dict for a key of GAME_PROFILES, or a profile dict given directly (it needs an
+    'appid' and 'process_names'; a missing tick rate is 64, a missing late gap is derived from it).
+    None means the default (cs2). An unknown key raises GameServerError."""
+    if profile is None:
+        profile = DEFAULT_PROFILE
+    if isinstance(profile, dict):
+        if not profile.get("appid") or not profile.get("process_names"):
+            raise GameServerError(_("The game profile needs an app id and process names."))
+        result = dict(profile)
+        result.setdefault("name", str(result["appid"]))
+        result.setdefault("tick_rate", 64)
+        if not result.get("late_gap_ms"):
+            result["late_gap_ms"] = late_gap_for_tick(result["tick_rate"])
+        result.setdefault("verified", False)
+        result.setdefault("note", "")
+        return result
+    if profile not in GAME_PROFILES:
+        raise GameServerError(_("Unknown game profile: {profile}").format(profile=profile))
+    return GAME_PROFILES[profile]
+
+
+def sdr_config_url(profile=DEFAULT_PROFILE):
+    """Valve's relay list URL of the game (its Steam app id)."""
+    appid = get_profile(profile)["appid"]
+    if appid == 730:
+        return SDR_CONFIG_URL
+    return SDR_CONFIG_URL.rsplit("appid=", 1)[0] + f"appid={int(appid)}"
+
+
+def sdr_cache_name(profile=DEFAULT_PROFILE):
+    """Cache file name of the game's relay list: one file per app id, so one game's list is never
+    read for another. Counter-Strike 2 keeps the original name."""
+    appid = get_profile(profile)["appid"]
+    if appid == 730:
+        return SDR_CACHE_NAME
+    stem, ext = os.path.splitext(SDR_CACHE_NAME)
+    return f"{stem}-{int(appid)}{ext}"
 
 
 def _cancelled(cancel):
@@ -80,13 +153,7 @@ def _cancelled(cancel):
 
 def _is_private(ip):
     """Private, loopback, link-local or carrier-grade NAT (100.64.0.0/10) address."""
-    try:
-        address = ipaddress.ip_address(ip)
-    except (ValueError, TypeError):
-        return False
-    if address.version == 4 and address in CGNAT:
-        return True
-    return address.is_private or address.is_loopback or address.is_link_local
+    return is_private_address(ip, extended=True)
 
 
 def _same_prefix(a, b, prefix):
@@ -115,7 +182,7 @@ def ping_ms(ip, timeout=1.0):
 
 def _series_stats(times, sent, lost):
     """Loss and latency figures of one target (same fields as the monitor's session report)."""
-    jitter = (sum(abs(a - b) for a, b in zip(times, times[1:])) / (len(times) - 1)) if len(times) > 1 else None
+    jitter = jitter_ms(times)
 
     def r(value):
         return round(value, 2) if value is not None else None
@@ -134,7 +201,7 @@ def parse_sdr_config(data):
     Sites without relays (Valve's internal ones) are left out."""
     pops = (data or {}).get("pops") if isinstance(data, dict) else None
     if not isinstance(pops, dict):
-        raise GameServerError("The Valve relay list has an unexpected format.")
+        raise GameServerError(_("The Valve relay list has an unexpected format."))
     relays = []
     for pop, info in pops.items():
         if not isinstance(info, dict):
@@ -150,22 +217,22 @@ def parse_sdr_config(data):
     return relays
 
 
-def _sdr_cache_path():
-    return os.path.join(state_dir(), SDR_CACHE_NAME)
+def _sdr_cache_path(profile=DEFAULT_PROFILE):
+    return os.path.join(state_dir(), sdr_cache_name(profile))
 
 
-def fetch_relays(timeout=10):
-    """Valve's current relay list; falls back to the cached copy when the download fails."""
+def fetch_relays(timeout=10, profile=DEFAULT_PROFILE):
+    """Valve's current relay list of the game; falls back to the game's cached copy when the download fails."""
     error = None
     try:
-        request = urllib.request.Request(SDR_CONFIG_URL, headers={"User-Agent": "network-test-tool"})
+        request = urllib.request.Request(sdr_config_url(profile), headers={"User-Agent": "network-test-tool"})
         with urllib.request.urlopen(request, timeout=timeout) as response:
             data = json.loads(response.read().decode("utf-8"))
         relays = parse_sdr_config(data)
         if not relays:
-            raise GameServerError("The Valve relay list is empty.")
+            raise GameServerError(_("The Valve relay list is empty."))
         try:
-            with open(_sdr_cache_path(), "w", encoding="utf-8") as f:
+            with open(_sdr_cache_path(profile), "w", encoding="utf-8") as f:
                 json.dump(data, f)
         except OSError as e:
             logging.debug(f"Cannot cache the Valve relay list: {e}")
@@ -174,14 +241,14 @@ def fetch_relays(timeout=10):
         error = e
         logging.info(f"Valve relay list download failed, using the cache: {e}")
     try:
-        with open(_sdr_cache_path(), encoding="utf-8") as f:
+        with open(_sdr_cache_path(profile), encoding="utf-8") as f:
             relays = parse_sdr_config(json.load(f))
         if relays:
             return relays
     except (OSError, ValueError, GameServerError):
         pass
-    raise GameServerError(f"Cannot download Valve's relay list and no saved copy exists ({error}). "
-                          "Check the internet connection and try again.")
+    raise GameServerError(_("Cannot download Valve's relay list and no saved copy exists ({error}). "
+                            "Check the internet connection and try again.").format(error=error))
 
 
 def find_relay(ip, relays):
@@ -197,13 +264,14 @@ def find_relay(ip, relays):
 
 # ---------------------------------------------------------------------------- game process
 
-def find_game_process(names=GAME_PROCESS_NAMES):
-    """{'pid', 'name', 'udp_ports'} of the running game, or None.
+def find_game_process(names=None, profile=DEFAULT_PROFILE):
+    """{'pid', 'name', 'udp_ports'} of the running game, or None. names defaults to the process
+    names of the profile (cs2.exe for the default).
 
     Only system-wide snapshots are read (process list and UDP table); the game process itself is
     never opened (see "Anti-cheat safety" above). With several matches the one owning the most UDP
     ports wins."""
-    wanted = {n.lower() for n in names}
+    wanted = {n.lower() for n in (names or get_profile(profile)["process_names"])}
     candidates = {}
     for proc in psutil.process_iter(["pid", "name"]):
         name = (proc.info.get("name") or "")
@@ -295,12 +363,16 @@ def parse_pktmon_text(text, local_ports):
     return (peers, sorted(times.get((*top, "rx"), [])), sorted(times.get((*top, "tx"), [])))
 
 
-def stream_stats(times, tick_rate=64):
+def stream_stats(times, tick_rate=64, late_gap_ms=None):
     """Regularity of a packet stream. Packets less than 3 ms apart form one burst (one server tick
     can be sent as several packets); a healthy 64-tick stream has ~64 bursts per second and no gap
-    much longer than 1/64 s."""
+    much longer than 1/64 s. late_gap_ms (default: late_gap_for_tick(tick_rate), 40 ms at 64 tick)
+    is the gap limit; 'gaps_over_40ms' keeps its name and counts the gaps over that limit."""
     ordered = sorted(times or [])
+    if late_gap_ms is None:
+        late_gap_ms = late_gap_for_tick(tick_rate)
     stats = {"packets": len(ordered), "bursts_per_s": None, "expected_per_s": tick_rate,
+             "late_gap_ms": late_gap_ms,
              "median_gap_ms": None, "max_gap_ms": None, "gaps_over_40ms": 0}
     if not ordered:
         return stats
@@ -317,7 +389,7 @@ def stream_stats(times, tick_rate=64):
         middle = len(ordered_gaps) // 2
         median = ordered_gaps[middle] if len(ordered_gaps) % 2 else (ordered_gaps[middle - 1] + ordered_gaps[middle]) / 2
         stats.update(median_gap_ms=round(median, 1), max_gap_ms=round(max(gaps), 1),
-                     gaps_over_40ms=sum(1 for g in gaps if g > LATE_GAP_MS))
+                     gaps_over_40ms=sum(1 for g in gaps if g > late_gap_ms))
     return stats
 
 
@@ -325,7 +397,7 @@ def _ps_quote(text):
     return "'" + str(text).replace("'", "''") + "'"
 
 
-CAPTURE_BUSY_MESSAGE = "Another packet capture (pktmon) is already in use; stop it and try again."
+CAPTURE_BUSY_MESSAGE = N_("Another packet capture (pktmon) is already in use; stop it and try again.")
 
 
 def build_capture_script(etl_path, txt_path, cancel_path, status_path, seconds):
@@ -440,11 +512,11 @@ def _run_powershell_script(script_path, timeout, cancel=None, cancel_path=None):
     if not shell32.ShellExecuteExW(ctypes.byref(info)):
         error = ctypes.get_last_error()
         if error == ERROR_CANCELLED:
-            raise GameServerError("Administrator permission was declined. The capture needs it to see which "
-                                  "server the game talks to.")
-        raise GameServerError(f"Cannot start the capture (Windows error {error}).")
+            raise GameServerError(_("Administrator permission was declined. The capture needs it to see which "
+                                    "server the game talks to."))
+        raise GameServerError(_("Cannot start the capture (Windows error {error}).").format(error=error))
     if not info.hProcess:
-        raise GameServerError("Cannot start the capture (no process handle).")
+        raise GameServerError(_("Cannot start the capture (no process handle)."))
     try:
         deadline = time.monotonic() + timeout
         cancel_sent = False
@@ -461,8 +533,8 @@ def _run_powershell_script(script_path, timeout, cancel=None, cancel_path=None):
                 cancel_sent = True
                 deadline = time.monotonic() + 30
             elif cancel_sent and time.monotonic() > deadline:
-                raise GameServerError("The capture did not finish in time. Run 'pktmon stop' in an administrator "
-                                      "terminal if a capture is still running.")
+                raise GameServerError(_("The capture did not finish in time. Run 'pktmon stop' in an administrator "
+                                        "terminal if a capture is still running."))
         code = ctypes.c_uint32(0)
         kernel32.GetExitCodeProcess(info.hProcess, ctypes.byref(code))
         return code.value
@@ -470,15 +542,20 @@ def _run_powershell_script(script_path, timeout, cancel=None, cancel_path=None):
         kernel32.CloseHandle(info.hProcess)
 
 
-def capture_game_peers(ports, seconds=10, cancel=None, debug=False, tick_rate=64):
+def capture_game_peers(ports, seconds=10, cancel=None, debug=False, tick_rate=64, profile=None):
     """Capture UDP headers for `seconds` and return the remote peers of the game's local ports.
 
     Returns {'peers', 'stream' (inbound stream of the top peer), 'stream_tx', 'started', 'seconds'}.
     Windows only; needs administrator rights (asks with UAC). With debug the .etl/.txt are kept in
-    the state directory and their paths returned under 'files'.
+    the state directory and their paths returned under 'files'. With a profile (key or dict) its tick
+    rate and late-gap limit replace tick_rate.
     """
+    late_gap = None
+    if profile is not None:
+        chosen = get_profile(profile)
+        tick_rate, late_gap = chosen["tick_rate"], chosen["late_gap_ms"]
     if not sys.platform.startswith("win"):
-        raise GameServerError("Finding the game server needs Windows (pktmon).")
+        raise GameServerError(_("Finding the game server needs Windows (pktmon)."))
     seconds = max(1, int(seconds))
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     folder = state_dir()
@@ -496,20 +573,20 @@ def capture_game_peers(ports, seconds=10, cancel=None, debug=False, tick_rate=64
         except OSError:
             status = "error: the capture script did not report a result"
         if status == "busy":
-            raise GameServerError(CAPTURE_BUSY_MESSAGE)
+            raise GameServerError(_(CAPTURE_BUSY_MESSAGE))
         if status == "cancelled" or _cancelled(cancel):
-            raise GameServerError("The capture was cancelled.")
+            raise GameServerError(_("The capture was cancelled."))
         if status != "ok":
-            raise GameServerError(f"The capture failed ({status.removeprefix('error: ')}).")
+            raise GameServerError(_("The capture failed ({reason}).").format(reason=status.removeprefix("error: ")))
         try:
             with open(paths["txt"], "rb") as f:
                 raw = f.read()
         except OSError as e:
-            raise GameServerError(f"Cannot read the capture output ({e}).")
+            raise GameServerError(_("Cannot read the capture output ({error}).").format(error=e))
         text = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8", "replace")
         peers, rx_times, tx_times = parse_pktmon_text(text, ports)
-        result = {"peers": peers, "stream": stream_stats(rx_times, tick_rate),
-                  "stream_tx": stream_stats(tx_times, tick_rate),
+        result = {"peers": peers, "stream": stream_stats(rx_times, tick_rate, late_gap),
+                  "stream_tx": stream_stats(tx_times, tick_rate, late_gap),
                   "started": started.isoformat(timespec="seconds"), "seconds": seconds}
         if debug:
             result["files"] = {"etl": paths["etl"], "txt": paths["txt"]}
@@ -528,8 +605,9 @@ def capture_game_peers(ports, seconds=10, cancel=None, debug=False, tick_rate=64
 
 def scan_relays(relays, seconds=20, interval=1.0, callback=None, cancel=None):
     """Ping the first address of every relay site once per interval for `seconds`, all sites in parallel.
-    Returns [{'pop', 'desc', 'ip', 'sent', 'lost', 'loss_percent', 'avg_ms', 'p95_ms', 'jitter_ms'}]
-    sorted by loss, then average latency. callback(fraction) reports progress after every round."""
+    Returns [{'pop', 'desc', 'ip', 'sent', 'lost', 'loss_percent', 'avg_ms', 'p95_ms', 'jitter_ms',
+    'silent', 'status'}] sorted by loss, then average latency. A relay that answered none of its probes has
+    silent=True, status 'no_reply' and loss_percent None; it is ranked last. callback(fraction) reports progress after every round."""
     targets = [(r["pop"], r["desc"], r["ips"][0]) for r in relays or [] if r.get("ips")]
     if not targets:
         return []
@@ -557,11 +635,49 @@ def scan_relays(relays, seconds=20, interval=1.0, callback=None, cancel=None):
         series = samples[ip]
         times = [ms for ms in series if ms is not None]
         stats = _series_stats(times, len(series), len(series) - len(times))
+        # No reply to any probe: the relay most likely filters ICMP, which says nothing about the user's line
+        silent = bool(series) and not times
         results.append({"pop": pop, "desc": desc, "ip": ip, "sent": stats["sent"], "lost": stats["lost"],
-                        "loss_percent": stats["loss_percent"], "avg_ms": stats["avg_ms"],
-                        "p95_ms": stats["p95_ms"], "jitter_ms": stats["jitter_ms"]})
-    results.sort(key=lambda r: (r["loss_percent"], r["avg_ms"] if r["avg_ms"] is not None else float("inf")))
+                        "loss_percent": None if silent else stats["loss_percent"], "avg_ms": stats["avg_ms"],
+                        "p95_ms": stats["p95_ms"], "jitter_ms": stats["jitter_ms"],
+                        "silent": silent, "status": "no_reply" if silent else "ok"})
+    results.sort(key=scan_sort_key)
     return results
+
+
+def is_silent_relay(result):
+    """True for a scanned relay that answered none of its probes (not packet loss on the user's line)."""
+    if result.get("silent") is not None:
+        return bool(result["silent"])
+    sent = result.get("sent") or 0
+    return sent > 0 and (result.get("lost") or 0) >= sent    # results made before the flag existed
+
+
+def scan_sort_key(result):
+    """Ranking of scan rows: answering relays by loss then latency; silent and unprobed relays last."""
+    if is_silent_relay(result):
+        return (2, 0.0, 0.0)
+    loss = result.get("loss_percent")
+    avg = result.get("avg_ms")
+    return (0 if result.get("sent") else 1, loss if loss is not None else 100.0,
+            avg if avg is not None else float("inf"))
+
+
+def scan_silent_count(results):
+    return sum(1 for r in results or [] if is_silent_relay(r))
+
+
+def scan_summary(results):
+    """One sentence about relays that did not answer ping ('' when there is nothing to say)."""
+    probed = [r for r in results or [] if r.get("sent")]
+    silent = scan_silent_count(probed)
+    if not silent:
+        return ""
+    if silent == len(probed):
+        return _("No relay answered ping. The probes are probably blocked by a firewall, or there is no "
+                 "connection.")
+    return _("{count} relay(s) did not answer ping; this is normal for some relays and is not packet loss "
+             "on your connection.").format(count=silent)
 
 
 # ---------------------------------------------------------------------------- ASN lookup
@@ -633,25 +749,25 @@ def localize_loss(hops, target_loss_threshold=1.0, min_probes=MIN_TARGET_PROBES)
 
     responsive = [h for h in hops or [] if h.get("address") and h.get("sent", 1)]
     if not responsive:
-        return inconclusive("No hop answered, so the loss cannot be located.")
+        return inconclusive(_("No hop answered, so the loss cannot be located."))
     target = next((h for h in reversed(responsive) if h.get("is_target")), responsive[-1])
     sent = target.get("sent")
     if sent is not None and sent < min_probes:
-        return inconclusive(f"Only {sent} probe(s) reached the measurement; at least {min_probes} are needed to "
-                            "judge packet loss. Run the diagnosis longer.")
+        return inconclusive(_("Only {sent} probe(s) reached the measurement; at least {min_probes} are needed to "
+                              "judge packet loss. Run the diagnosis longer.").format(sent=sent, min_probes=min_probes))
     if sent and (target.get("lost") or 0) >= sent:
-        return inconclusive("The server does not answer pings, so loss cannot be located; use Detect server's "
-                            "game-stream stats instead.")
+        return inconclusive(_("The server does not answer pings, so loss cannot be located; use Detect server's "
+                              "game-stream stats instead."))
     # A router that answered the trace but never answers ping (lost == sent) tells nothing
     responsive = [h for h in responsive[:responsive.index(target) + 1]
                   if h is target or not h.get("sent") or (h.get("lost") or 0) < h["sent"]]
     target_loss = target.get("loss_percent") or 0.0
     if target_loss < target_loss_threshold:
         return {"zone": "none", "hop": None,
-                "summary": f"No notable packet loss to the server ({target_loss:.1f}%)."}
+                "summary": _("No notable packet loss to the server ({loss:.1f}%).").format(loss=target_loss)}
     if len(responsive) < 2:
-        return inconclusive(f"{target_loss:.1f}% of packets to the server are lost, but no router on the way "
-                            "answered pings, so the loss cannot be located.")
+        return inconclusive(_("{loss:.1f}% of packets to the server are lost, but no router on the way "
+                              "answered pings, so the loss cannot be located.").format(loss=target_loss))
 
     level = max(target_loss_threshold, 0.5 * target_loss)
     start = target
@@ -665,34 +781,40 @@ def localize_loss(hops, target_loss_threshold=1.0, min_probes=MIN_TARGET_PROBES)
     target_asn = target.get("asn")
     position = responsive.index(start)
     address = start["address"]
-    loss_text = f"{target_loss:.1f}% of packets to the server are lost"
-    where = f"hop {start.get('index')} ({address})"
+    loss_text = _("{loss:.1f}% of packets to the server are lost").format(loss=target_loss)
+    where = _("hop {index} ({address})").format(index=start.get("index"), address=address)
     have_asn = any(h.get("asn") for h in responsive)
+    owner = start.get("owner")
 
     if start.get("gateway") or start.get("index") == 1 or position == 0:
-        zone, summary = "home", (f"{loss_text}, starting at your router ({address}): the problem is in your home "
-                                 "network (cable, Wi-Fi, network adapter or router).")
+        zone, summary = "home", _("{loss_text}, starting at your router ({address}): the problem is in your home "
+                                  "network (cable, Wi-Fi, network adapter or router).").format(
+            loss_text=loss_text, address=address)
     elif start is target:
-        zone, summary = "server", (f"{loss_text}, and the loss appears only at the server itself: the problem is "
-                                   "at Valve's relay or on its link.")
+        zone, summary = "server", _("{loss_text}, and the loss appears only at the server itself: the problem is "
+                                    "at Valve's relay or on its link.").format(loss_text=loss_text)
     elif isp_asn and start.get("asn") == isp_asn and isp_asn != target_asn:
-        zone, summary = "isp", (f"{loss_text}, starting at {where} inside your internet provider's network "
-                                f"(AS{isp_asn}{', ' + start['owner'] if start.get('owner') else ''}).")
+        zone, summary = "isp", _("{loss_text}, starting at {where} inside your internet provider's network "
+                                 "({asn}).").format(loss_text=loss_text, where=where,
+                                                    asn=f"AS{isp_asn}{', ' + owner if owner else ''}")
     elif (target_asn and start.get("asn") == target_asn) or _same_prefix(address, target["address"], 16):
-        zone, summary = "server", (f"{loss_text}, starting at {where} inside Valve's network: the problem is on "
-                                   "Valve's side.")
+        zone, summary = "server", _("{loss_text}, starting at {where} inside Valve's network: the problem is on "
+                                    "Valve's side.").format(loss_text=loss_text, where=where)
     elif _is_private(address) and (first_public is None or position < first_public):
-        zone, summary = "isp", (f"{loss_text}, starting at {where}, a private address behind your router: "
-                                "the problem is in your internet provider's network.")
+        zone, summary = "isp", _("{loss_text}, starting at {where}, a private address behind your router: "
+                                 "the problem is in your internet provider's network.").format(
+            loss_text=loss_text, where=where)
     elif start.get("asn"):
-        zone, summary = "transit", (f"{loss_text}, starting at {where} in a transit network between your provider "
-                                    f"and Valve (AS{start['asn']}{', ' + start['owner'] if start.get('owner') else ''}).")
+        zone, summary = "transit", _("{loss_text}, starting at {where} in a transit network between your provider "
+                                     "and Valve ({asn}).").format(loss_text=loss_text, where=where,
+                                                                  asn=f"AS{start['asn']}{', ' + owner if owner else ''}")
     elif have_asn:
-        zone, summary = "transit", (f"{loss_text}, starting at {where} between your provider and Valve; the owner "
-                                    "of that router is unknown.")
+        zone, summary = "transit", _("{loss_text}, starting at {where} between your provider and Valve; the owner "
+                                     "of that router is unknown.").format(loss_text=loss_text, where=where)
     else:
-        zone, summary = "transit", (f"{loss_text}, starting at {where}. Network ownership is unknown, so it is "
-                                    "probably a transit network between your provider and Valve.")
+        zone, summary = "transit", _("{loss_text}, starting at {where}. Network ownership is unknown, so it is "
+                                     "probably a transit network between your provider and Valve.").format(
+            loss_text=loss_text, where=where)
     return {"zone": zone, "hop": start.get("index"), "summary": summary}
 
 
@@ -753,7 +875,7 @@ class PathDiagnosis:
         try:
             target_ip = socket.gethostbyname(self.target)
         except (OSError, UnicodeError):
-            raise GameServerError(f"Cannot resolve {self.target}.")
+            raise GameServerError(_("Cannot resolve {target}.").format(target=self.target))
         self.target_ip = target_ip
         trace = []
         silent = [0]
@@ -818,11 +940,11 @@ class PathDiagnosis:
         if self._stop.is_set():
             # Cancelled before any round: report() says so with rounds == 0 and cancelled == True
             self.ended = datetime.now()
-            self._event("Stopped during the route trace; no hop was probed.", tone="warn")
+            self._event(_("Stopped during the route trace; no hop was probed."), tone="warn")
             return   # no callback after stop()
         answered = sum(1 for h in self.hops if h.get("trace_ms") is not None)
-        self._event(f"Traceroute to {self.target} finished: {len(self.hops)} hops listed, "
-                    f"{answered} answered the trace.")
+        self._event(_("Traceroute to {target} finished: {hops} hops listed, {answered} answered the trace.").format(
+            target=self.target, hops=len(self.hops), answered=answered))
         self.callback({"phase": "trace", "hops": self._hop_stats()})
 
         pool = ThreadPoolExecutor(max_workers=len(probed) + len(self.compare) + 4)
@@ -830,9 +952,14 @@ class PathDiagnosis:
                    if not _is_private(self.hops[i]["address"])]
         timeout = min(1.0, self.interval)
         begin = time.monotonic()
-        self._event(f"Probing started: {len(probed)} hop(s)"
-                    f"{f' and {len(self.compare)} comparison target(s)' if self.compare else ''}, "
-                    f"one ping each every {self.interval:g} s.")
+        if self.compare:
+            started_text = _("Probing started: {hops} hop(s) and {targets} comparison target(s), "
+                             "one ping each every {interval:g} s.").format(
+                hops=len(probed), targets=len(self.compare), interval=self.interval)
+        else:
+            started_text = _("Probing started: {hops} hop(s), one ping each every {interval:g} s.").format(
+                hops=len(probed), interval=self.interval)
+        self._event(started_text)
         try:
             while not self._stop.is_set() and time.monotonic() - begin < self.duration:
                 tick = time.monotonic()
@@ -860,8 +987,9 @@ class PathDiagnosis:
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
             self.ended = datetime.now()
-            how = "stopped by the user" if self._stop.is_set() else "planned duration reached"
-            self._event(f"Probing ended after {len(self.round_times)} round(s), {how}.")
+            how = _("stopped by the user") if self._stop.is_set() else _("planned duration reached")
+            self._event(_("Probing ended after {rounds} round(s), {how}.").format(
+                rounds=len(self.round_times), how=how))
 
     def report(self):
         """The result: hop statistics, the verdict, every round ('round_times' and per hop 'samples',
@@ -885,7 +1013,8 @@ class PathDiagnosis:
         if target and target["samples"]:
             for burst in loss_bursts(target["samples"], round_times):
                 events.append({"time": burst["start"], "end": burst["end"], "tone": "bad",
-                               "text": f"Loss at the server: {burst['lost']} of {burst['sent']} pings lost."})
+                               "text": _("Loss at the server: {lost} of {sent} pings lost.").format(
+                                   lost=burst["lost"], sent=burst["sent"])})
         events.sort(key=lambda e: e["time"])
         return {"target": self.target, "relay": self.relay, "host": socket.gethostname(),
                 "started": self.started.isoformat(timespec="seconds") if self.started else None,
@@ -925,34 +1054,37 @@ def report_markdown(report):
     verdict = report.get("verdict") or {}
     target = report.get("target", "")
     if relay:
-        target = f"{target} (Valve relay {relay.get('pop', '')}, {relay.get('desc', '')})"
-    lines = ["# Game connection diagnosis", "",
-             f"- Target: {target}",
-             f"- Started: {report.get('started')}",
-             f"- Duration: {report.get('duration_s', 0)} s (one ping per hop every "
-             f"{report.get('interval_s', 1.0):g} s)",
-             f"- Verdict: **{ZONE_LABELS.get(verdict.get('zone'), 'Unknown')}**: {verdict.get('summary', '')}", "",
-             "## Hops", "",
-             "| Hop | Address | Network | Loss | Min | Avg | p95 | Max | Jitter |",
+        target = _("{target} (Valve relay {pop}, {desc})").format(
+            target=target, pop=relay.get("pop", ""), desc=relay.get("desc", ""))
+    zone_label = _(ZONE_LABELS[verdict["zone"]]) if verdict.get("zone") in ZONE_LABELS else _("Unknown")
+    lines = ["# " + _("Game connection diagnosis"), "",
+             _("- Target: {target}").format(target=target),
+             _("- Started: {time}").format(time=report.get("started")),
+             _("- Duration: {seconds} s (one ping per hop every {interval:g} s)").format(
+                 seconds=report.get("duration_s", 0), interval=report.get("interval_s", 1.0)),
+             _("- Verdict: **{zone}**: {summary}").format(zone=zone_label, summary=verdict.get("summary", "")), "",
+             "## " + _("Hops"), "",
+             "| " + " | ".join([_("Hop"), _("Address"), _("Network"), _("Loss"), _("Min"), _("Avg"), "p95",
+                                _("Max"), _("Jitter")]) + " |",
              "|---|---|---|---|---|---|---|---|---|"]
 
     def ms(value):
         return "—" if value is None else f"{value:.1f} ms"
     for hop in report.get("hops", []):
         network = f"AS{hop['asn']} {hop.get('owner') or ''}".strip() if hop.get("asn") else (
-            "private" if hop.get("address") and _is_private(hop["address"]) else "—")
-        label = hop.get("address") or "no reply"
+            _("private") if hop.get("address") and _is_private(hop["address"]) else "—")
+        label = hop.get("address") or _("no reply")
         if hop.get("gateway"):
-            label += " (router)"
+            label += _(" (router)")
         if hop.get("is_target"):
-            label += " (server)"
+            label += _(" (server)")
         loss = f"{hop['loss_percent']:.1f}% ({hop['lost']}/{hop['sent']})" if hop.get("sent") else "—"
         lines.append(f"| {hop.get('index')} | {label} | {network} | {loss} | {ms(hop.get('min_ms'))} | "
                      f"{ms(hop.get('avg_ms'))} | {ms(hop.get('p95_ms'))} | {ms(hop.get('max_ms'))} | "
                      f"{ms(hop.get('jitter_ms'))} |")
-    lines += ["", "Routers often answer ping slowly or not at all because they handle it at low priority. "
-              "Loss at a hop that does not continue to the later hops is not a problem; only loss that starts "
-              "at a hop and persists to the server counts.", ""]
+    lines += ["", _("Routers often answer ping slowly or not at all because they handle it at low priority. "
+                    "Loss at a hop that does not continue to the later hops is not a problem; only loss that starts "
+                    "at a hop and persists to the server counts."), ""]
     return "\n".join(lines)
 
 

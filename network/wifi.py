@@ -37,6 +37,7 @@ import sys
 import types
 from datetime import datetime
 
+from utils.i18n import _, N_
 from utils.paths import run_command
 
 try:
@@ -51,9 +52,9 @@ IS_WINDOWS = sys.platform.startswith("win")
 IS_MAC = sys.platform == "darwin"
 
 WEAK_DBM = -70                 # below this, calls and video start to suffer
-LOCATION_MESSAGE = ("Windows is blocking Wi-Fi details because location access is off. Turn on "
-                    "Settings > Privacy & security > Location > 'Let desktop apps access your location' "
-                    "and try again.")
+LOCATION_MESSAGE = N_("Windows is blocking Wi-Fi details because location access is off. Turn on "
+                      "Settings > Privacy & security > Location > 'Let desktop apps access your location' "
+                      "and try again.")
 STATUS_KEYS = ("available", "reason", "message", "interface", "ssid", "bssid", "signal_percent", "rssi_dbm",
                "band", "channel", "frequency_mhz", "radio_type", "rx_rate_mbps", "tx_rate_mbps", "auth",
                "connected")
@@ -411,14 +412,14 @@ def _windows_status_from_raw(raw):
     """Build the wifi_status() dict from _windows_raw() data (pure; tested offline)."""
     error = raw.get("error")
     if error == ERROR_SERVICE_NOT_ACTIVE:
-        return _empty_status("no_wifi", "No Wi-Fi adapter (the WLAN AutoConfig service is not running).")
+        return _empty_status("no_wifi", _("No Wi-Fi adapter (the WLAN AutoConfig service is not running)."))
     if error == ERROR_ACCESS_DENIED:
-        return _empty_status("location_permission", LOCATION_MESSAGE)
+        return _empty_status("location_permission", _(LOCATION_MESSAGE))
     if error:
-        return _empty_status("error", f"The Windows Wi-Fi API failed (error {error}).")
+        return _empty_status("error", _("The Windows Wi-Fi API failed (error {error}).").format(error=error))
     interfaces = raw.get("interfaces") or []
     if not interfaces:
-        return _empty_status("no_wifi", "No Wi-Fi adapter found. The computer may be on Ethernet only.")
+        return _empty_status("no_wifi", _("No Wi-Fi adapter found. The computer may be on Ethernet only."))
     # Prefer an interface that reports a connection
     iface = next((i for i in interfaces if i.get("state") == WLAN_INTERFACE_STATE_CONNECTED), interfaces[0])
     name = iface.get("name") or iface.get("description") or ""
@@ -432,15 +433,15 @@ def _windows_status_from_raw(raw):
     if blocked:
         # Windows hides the network identity (Location privacy block). Signal and channel are still
         # readable while connected, so they are kept: the link can be monitored without the SSID.
-        status = _empty_status("location_permission", LOCATION_MESSAGE, name)
+        status = _empty_status("location_permission", _(LOCATION_MESSAGE), name)
         if connected:
             status.update(connected=True, rssi_dbm=rssi, channel=iface.get("channel") or None)
             _finish(status)
             if status["rssi_dbm"] is not None:
-                status["message"] += " Signal strength and channel are still shown."
+                status["message"] += _(" Signal strength and channel are still shown.")
         return status
     if not connected or not conn:
-        return _empty_status("disconnected", "The Wi-Fi adapter is not connected to a network.", name)
+        return _empty_status("disconnected", _("The Wi-Fi adapter is not connected to a network."), name)
     status = _empty_status(None, "", name)
     status.update(available=True, connected=True, ssid=conn.get("ssid") or None, bssid=conn.get("bssid"),
                   signal_percent=conn.get("quality"), radio_type=PHY_TYPES.get(conn.get("phy")),
@@ -494,7 +495,7 @@ def parse_netsh_interfaces(text):
     for line in (text or "").splitlines():
         if ":" not in line:
             continue
-        label, _, value = line.partition(":")
+        label, _sep, value = line.partition(":")
         label, value = label.strip(), value.strip()
         if not label or label.startswith("There ") or "\t" in label:
             continue
@@ -508,7 +509,7 @@ def parse_netsh_interfaces(text):
         if current is not None:
             current.append((label, value))
     if not blocks:
-        return _empty_status("no_wifi", "No Wi-Fi adapter found. The computer may be on Ethernet only.")
+        return _empty_status("no_wifi", _("No Wi-Fi adapter found. The computer may be on Ethernet only."))
     parsed = [_parse_netsh_block(b) for b in blocks]
     status = next((p for p in parsed if p["bssid"]), parsed[0])
     return status
@@ -547,7 +548,7 @@ def _parse_netsh_block(pairs):
         _finish(status)
         status["message"] = _status_message(status)
     else:
-        status.update(reason="disconnected", message="The Wi-Fi adapter is not connected to a network.")
+        status.update(reason="disconnected", message=_("The Wi-Fi adapter is not connected to a network."))
     return status
 
 
@@ -555,10 +556,10 @@ def _netsh_status():
     try:
         result = run_command(["netsh", "wlan", "show", "interfaces"], timeout=10)
     except (OSError, ValueError) as exc:
-        return _empty_status("error", f"netsh failed: {exc}")
+        return _empty_status("error", _("netsh failed: {error}").format(error=exc))
     text = (result.stdout or "") + (result.stderr or "")
     if re.search(r"location|konum", text, re.IGNORECASE) and "SSID" not in text:
-        return _empty_status("location_permission", LOCATION_MESSAGE)
+        return _empty_status("location_permission", _(LOCATION_MESSAGE))
     return parse_netsh_interfaces(result.stdout)
 
 
@@ -625,7 +626,7 @@ def parse_iw_link(text):
     info["connected"] = True
     info["bssid"] = _mac(match.group(1))
     for line in text.splitlines():
-        label, _, value = line.strip().partition(":")
+        label, _sep, value = line.strip().partition(":")
         label, value = label.strip().lower(), value.strip()
         if label == "ssid":
             info["ssid"] = value or None
@@ -658,7 +659,7 @@ def parse_iw_scan(text):
             continue
         if current is None:
             continue
-        label, _, value = line.strip().partition(":")
+        label, _sep, value = line.strip().partition(":")
         label = label.strip().lower()
         if label == "freq":
             current["freq"] = _number(value, int)
@@ -697,7 +698,7 @@ def _linux_status():
     interfaces = _linux_wifi_interfaces()
     nm = _nmcli_list()
     if not interfaces and not nm:
-        return _empty_status("no_wifi", "No Wi-Fi adapter found. The computer may be on Ethernet only.")
+        return _empty_status("no_wifi", _("No Wi-Fi adapter found. The computer may be on Ethernet only."))
     active = next((n for n in nm or [] if n.get("active")), None)
     iface = (active or {}).get("device") or (interfaces[0] if interfaces else "")
     link = None
@@ -706,8 +707,8 @@ def _linux_status():
         link = parse_iw_link(text) if text is not None else None
     if not active and not (link and link["connected"]):
         if nm is None and link is None:
-            return _empty_status("unsupported", "Neither nmcli nor iw is available to read the Wi-Fi link.", iface)
-        return _empty_status("disconnected", "The Wi-Fi adapter is not connected to a network.", iface)
+            return _empty_status("unsupported", _("Neither nmcli nor iw is available to read the Wi-Fi link."), iface)
+        return _empty_status("disconnected", _("The Wi-Fi adapter is not connected to a network."), iface)
     status = _empty_status(None, "", iface)
     status.update(available=True, connected=True)
     if active:
@@ -774,14 +775,14 @@ def _mac_network(item):
 def _mac_status():
     interfaces = _mac_profile()
     if interfaces is None:
-        return _empty_status("unsupported", "system_profiler did not return Wi-Fi information.")
+        return _empty_status("unsupported", _("system_profiler did not return Wi-Fi information."))
     if not interfaces:
-        return _empty_status("no_wifi", "No Wi-Fi adapter found.")
+        return _empty_status("no_wifi", _("No Wi-Fi adapter found."))
     iface = next((i for i in interfaces if i.get("spairport_current_network_information")), interfaces[0])
     current = iface.get("spairport_current_network_information")
     name = iface.get("_name") or ""
     if not current:
-        return _empty_status("disconnected", "The Wi-Fi adapter is not connected to a network.", name)
+        return _empty_status("disconnected", _("The Wi-Fi adapter is not connected to a network."), name)
     net = _mac_network(current)
     status = _empty_status(None, "", name)
     status.update(available=True, connected=True, ssid=net["ssid"], rssi_dbm=net["rssi_dbm"],
@@ -805,14 +806,15 @@ def _mac_networks():
 # ---------------------------------------------------------------------------- public API
 
 def _status_message(status):
-    parts = [f"Connected to {status['ssid'] or 'a hidden network'}"]
+    parts = [_("Connected to {ssid}").format(ssid=status["ssid"] or _("a hidden network"))]
     if status.get("band"):
-        parts.append(f"{status['band']}" + (f" channel {status['channel']}" if status.get("channel") else ""))
+        parts.append(_("{band} channel {channel}").format(band=status["band"], channel=status["channel"])
+                     if status.get("channel") else f"{status['band']}")
     if status.get("rssi_dbm") is not None:
         parts.append(f"{status['rssi_dbm']} dBm ({status.get('signal_percent')} %)")
     text = ", ".join(parts)
     if status.get("rssi_dbm") is not None and status["rssi_dbm"] < WEAK_DBM:
-        text += ". The signal is weak; move closer to the access point."
+        text += _(". The signal is weak; move closer to the access point.")
     return text
 
 
@@ -828,9 +830,9 @@ def wifi_status():
             return _mac_status()
         if sys.platform.startswith("linux"):
             return _linux_status()
-        return _empty_status("unsupported", f"Wi-Fi diagnostics are not supported on {sys.platform}.")
+        return _empty_status("unsupported", _("Wi-Fi diagnostics are not supported on {platform}.").format(platform=sys.platform))
     except Exception as exc:  # noqa: BLE001 - the contract is to never raise
-        return _empty_status("error", f"Could not read the Wi-Fi status: {exc}")
+        return _empty_status("error", _("Could not read the Wi-Fi status: {error}").format(error=exc))
 
 
 def nearby_networks():
@@ -953,7 +955,7 @@ class WifiTracker:
             if self._connected:
                 self.disconnect_count += 1
                 last = self._last or {}
-                emit("disconnect", f"Wi-Fi disconnected from {last.get('ssid') or 'the network'}",
+                emit("disconnect", _("Wi-Fi disconnected from {ssid}").format(ssid=last.get("ssid") or _("the network")),
                      ssid=last.get("ssid"), bssid=last.get("bssid"), reason=status.get("reason"))
             self._connected = False
             self._weak = False
@@ -962,21 +964,21 @@ class WifiTracker:
 
         last = self._last
         if self._connected is False:
-            emit("reconnect", f"Wi-Fi reconnected to {status.get('ssid') or 'a network'}",
+            emit("reconnect", _("Wi-Fi reconnected to {ssid}").format(ssid=status.get("ssid") or _("a network")),
                  ssid=status.get("ssid"), bssid=status.get("bssid"))
         if last:
             if status.get("ssid") and last.get("ssid") and status["ssid"] != last["ssid"]:
-                emit("ssid_change", f"Wi-Fi network changed from {last.get('ssid')} to {status.get('ssid')}",
+                emit("ssid_change", _("Wi-Fi network changed from {old} to {new}").format(old=last.get("ssid"), new=status.get("ssid")),
                      old=last.get("ssid"), new=status.get("ssid"))
                 self._reset_baselines()
             elif status.get("bssid") and last.get("bssid") and status["bssid"] != last["bssid"]:
                 self.roam_count += 1
-                emit("roam", f"Roamed to another access point ({last['bssid']} -> {status['bssid']})",
+                emit("roam", _("Roamed to another access point ({old} -> {new})").format(old=last["bssid"], new=status["bssid"]),
                      old=last["bssid"], new=status["bssid"], ssid=status.get("ssid"),
                      old_rssi=last.get("rssi_dbm"), new_rssi=status.get("rssi_dbm"))
                 self._reset_baselines()
             if status.get("band") and last.get("band") and status["band"] != last["band"]:
-                emit("band_change", f"Wi-Fi band changed from {last['band']} to {status['band']}",
+                emit("band_change", _("Wi-Fi band changed from {old} to {new}").format(old=last["band"], new=status["band"]),
                      old=last["band"], new=status["band"])
         elif self._connected is False:
             self._reset_baselines()
@@ -988,15 +990,15 @@ class WifiTracker:
             self.min_rssi = rssi if self.min_rssi is None else min(self.min_rssi, rssi)
             if not self._weak and rssi < self.weak_dbm:
                 self._weak = True
-                emit("signal_weak", f"Wi-Fi signal is weak ({rssi} dBm)", rssi_dbm=rssi, threshold=self.weak_dbm)
+                emit("signal_weak", _("Wi-Fi signal is weak ({rssi} dBm)").format(rssi=rssi), rssi_dbm=rssi, threshold=self.weak_dbm)
             elif self._weak and rssi >= self.weak_dbm + self.RECOVER_MARGIN_DB:
                 self._weak = False
-                emit("signal_recovered", f"Wi-Fi signal recovered ({rssi} dBm)", rssi_dbm=rssi)
+                emit("signal_recovered", _("Wi-Fi signal recovered ({rssi} dBm)").format(rssi=rssi), rssi_dbm=rssi)
             if len(self._rssi_history) >= self.MIN_HISTORY:
                 median = statistics.median(self._rssi_history)
                 if median - rssi >= self.signal_drop_db:
                     if not self._signal_dropped:
-                        emit("signal_drop", f"Wi-Fi signal dropped by {median - rssi:g} dB to {rssi} dBm",
+                        emit("signal_drop", _("Wi-Fi signal dropped by {drop:g} dB to {rssi} dBm").format(drop=median - rssi, rssi=rssi),
                              rssi_dbm=rssi, median_dbm=median)
                     self._signal_dropped = True
                 else:
@@ -1009,7 +1011,7 @@ class WifiTracker:
                 median = statistics.median(self._rate_history)
                 if median > 0 and rate < median * self.rate_drop_ratio:
                     if not self._rate_dropped:
-                        emit("rate_drop", f"Wi-Fi receive rate dropped to {rate:g} Mbps (usually {median:g} Mbps)",
+                        emit("rate_drop", _("Wi-Fi receive rate dropped to {rate:g} Mbps (usually {median:g} Mbps)").format(rate=rate, median=median),
                              rx_rate_mbps=rate, median_mbps=median)
                     self._rate_dropped = True
                 else:

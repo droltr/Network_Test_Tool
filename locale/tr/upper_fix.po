@@ -1,0 +1,5 @@
+msgid "Traceroute {host}"
+msgstr "Traceroute {host}"
+
+msgid "Speed test engine (bundled, with local modifications)"
+msgstr "Hız testi altyapısı (pakete dahil, yerel değişikliklerle)"

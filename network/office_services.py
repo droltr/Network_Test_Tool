@@ -50,6 +50,8 @@ from datetime import datetime, timezone
 
 import psutil
 
+from network.netutil import jitter_ms
+from utils.i18n import _
 from utils.paths import resource_path, state_dir
 
 M365_ENDPOINTS_URL = "https://endpoints.office.com/endpoints/worldwide?clientrequestid={guid}"
@@ -131,7 +133,7 @@ def validate_services(data):
     (port defaults to 443, optimize to False, verified to True, path to '/'). Raises
     OfficeServicesError with a readable message."""
     if not isinstance(data, dict) or not isinstance(data.get("services"), list):
-        raise OfficeServicesError("The service list has an unexpected format.")
+        raise OfficeServicesError(_("The service list has an unexpected format."))
     services, seen = [], set()
     for index, service in enumerate(data["services"]):
         where = f"service #{index + 1}"
@@ -177,7 +179,7 @@ def load_services(path=None):
     try:
         data = _read_json(path)
     except (OSError, ValueError) as e:
-        raise OfficeServicesError(f"Cannot read the service list ({e}).") from e
+        raise OfficeServicesError(_("Cannot read the service list ({error}).").format(error=e)) from e
     return validate_services(data)
 
 
@@ -222,7 +224,7 @@ def proxy_settings():
         https_proxy = proxies.get("https") or proxies.get("all")
         for scheme in sorted(proxies):
             if scheme != "no":
-                details.append(f"{scheme} proxy: {_strip_credentials(proxies[scheme])}")
+                details.append(_("{scheme} proxy: {url}").format(scheme=scheme, url=_strip_credentials(proxies[scheme])))
     except Exception as e:  # noqa: BLE001 (registry/env oddities must not break a scan)
         logging.debug(f"Cannot read proxy settings: {e}")
     if sys.platform.startswith("win"):
@@ -299,7 +301,7 @@ def _resolve(host, port, timeout, family=socket.AF_UNSPEC, socktype=socket.SOCK_
             box = _DNS_LOOKUPS.get(key)
             if box is None:
                 if len(_DNS_LOOKUPS) >= DNS_LOOKUP_LIMIT:
-                    raise TimeoutError("name lookup timed out: DNS worker limit reached")
+                    raise TimeoutError(_("name lookup timed out: DNS worker limit reached"))
                 box = {"done": threading.Event(), "socktype": socktype}
 
                 def worker(box=box):
@@ -318,13 +320,13 @@ def _resolve(host, port, timeout, family=socket.AF_UNSPEC, socktype=socket.SOCK_
                     del _DNS_LOOKUPS[key]
                     raise
         if not box["done"].wait(max(0.0, deadline - time.monotonic())):
-            raise TimeoutError(f"name lookup timed out after {timeout:g} s")
+            raise TimeoutError(_("name lookup timed out after {seconds:g} s").format(seconds=timeout))
         if box["socktype"] == socktype:
             break
         # Different socket types share the slot, but need their own result.
         box["thread"].join(max(0.0, deadline - time.monotonic()))
         if time.monotonic() >= deadline:
-            raise TimeoutError(f"name lookup timed out after {timeout:g} s")
+            raise TimeoutError(_("name lookup timed out after {seconds:g} s").format(seconds=timeout))
     if "error" in box:
         raise box["error"]
     infos = sorted(box.get("value") or [], key=lambda info: 0 if info[0] == socket.AF_INET else 1)
@@ -334,7 +336,7 @@ def _resolve(host, port, timeout, family=socket.AF_UNSPEC, socktype=socket.SOCK_
             seen.add(sockaddr[0])
             result.append((family_, sockaddr))
     if not result:
-        raise OSError(f"no address found for {host}")
+        raise OSError(_("no address found for {host}").format(host=host))
     return result
 
 
@@ -376,7 +378,7 @@ def _connect(host, port, timeout):
         except OSError as e:
             last_error = e
             sock.close()
-    raise last_error or TimeoutError(f"connection timed out after {timeout:g} s")
+    raise last_error or TimeoutError(_("connection timed out after {seconds:g} s").format(seconds=timeout))
 
 
 def tcp_connect(host, port, timeout=3):
@@ -458,7 +460,11 @@ def https_get(host, path="/", timeout=6):
             extra["status"] = response.status
     except urllib.error.HTTPError as e:      # 3xx (no redirect), 4xx, 5xx: the server answered
         extra["status"] = e.code
-        e.close()
+        try:
+            e.close()
+        except Exception:  # noqa: BLE001
+            # Python 3.9: close() raises when the error has no body (fp is None)
+            pass
     except Exception as e:  # noqa: BLE001
         reason = getattr(e, "reason", None)
         return _result(False, _ms(start), _error_text(reason if reason is not None else e), **extra)
@@ -538,12 +544,12 @@ def _stun_exchange(sock, timeout):
     while True:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise TimeoutError(f"no STUN answer within {timeout:g} s")
+            raise TimeoutError(_("no STUN answer within {seconds:g} s").format(seconds=timeout))
         sock.settimeout(remaining)
         try:
             data = sock.recv(2048)
         except socket.timeout as e:
-            raise TimeoutError(f"no STUN answer within {timeout:g} s") from e
+            raise TimeoutError(_("no STUN answer within {seconds:g} s").format(seconds=timeout)) from e
         rtt = _ms(start)
         try:
             return rtt, parse_stun_response(data, transaction_id)
@@ -590,8 +596,7 @@ def _series_summary(rtts):
     sent = len(rtts)
     received = [r for r in rtts if r is not None]
     lost = sent - len(received)
-    jitter = (sum(abs(a - b) for a, b in zip(received, received[1:])) / (len(received) - 1)
-              if len(received) > 1 else None)
+    jitter = jitter_ms(received)
     return {"sent": sent, "lost": lost, "rtts": rtts,
             "loss_pct": round(100 * lost / sent, 2) if sent else None,
             "avg_ms": round(sum(received) / len(received), 2) if received else None,
@@ -809,12 +814,12 @@ def parse_m365_endpoints(data):
     """Endpoint sets from the web service answer: list of dicts with id, serviceArea, category,
     urls, ips, tcpPorts, udpPorts, required. Raises OfficeServicesError on an unexpected format."""
     if not isinstance(data, list) or not data:
-        raise OfficeServicesError("The Microsoft 365 endpoint list has an unexpected format.")
+        raise OfficeServicesError(_("The Microsoft 365 endpoint list has an unexpected format."))
     sets = []
     for item in data:
         if not isinstance(item, dict) or "id" not in item or item.get("category") not in ("Optimize", "Allow",
                                                                                             "Default"):
-            raise OfficeServicesError("The Microsoft 365 endpoint list has an unexpected format.")
+            raise OfficeServicesError(_("The Microsoft 365 endpoint list has an unexpected format."))
         sets.append({"id": item["id"], "serviceArea": item.get("serviceArea"), "category": item["category"],
                      "required": bool(item.get("required")), "urls": list(item.get("urls") or []),
                      "ips": list(item.get("ips") or []), "tcpPorts": item.get("tcpPorts", ""),

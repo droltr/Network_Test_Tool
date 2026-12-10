@@ -1,11 +1,13 @@
 """Diagnose host: ping and trace route to one target in parallel."""
+import logging
 import socket
 from datetime import datetime
 
-from PyQt5.QtCore import Qt, QThread, QSettings, pyqtSignal
-from PyQt5.QtWidgets import (QWidget, QFrame, QHBoxLayout, QVBoxLayout, QGridLayout, QStackedWidget,
+from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtWidgets import (QWidget, QFrame, QHBoxLayout, QVBoxLayout, QGridLayout, QStackedWidget,
                              QProgressBar, QCompleter, QScrollArea)
 
+from gui.app_settings import app_settings
 from gui.pages.base import Page, finish_thread
 from gui.recent import recent_store
 from gui.styles.modern_theme import Colors
@@ -13,10 +15,13 @@ from gui.widgets.charts import LatencyChart
 from gui.widgets.common import (Card, Label, LineInput, ToggleChip, StatStrip, EmptyPane, ErrorCard,
                                 section_label, button, link_button, hbox, clear_layout, relative_time, fmt_ms)
 from gui.widgets.route import HopList
+from network import targets
 from network.detector import NetworkDetector
 from network.ping import PingTester
+from network.quick_targets import KIND_DIAGNOSE, detect_gateways, quick_targets
 from network.system_tools import SystemTools
 from network.trace import TraceRoute
+from utils.i18n import _
 
 PING_COUNT = 20
 MAX_HOPS = 15
@@ -24,7 +29,7 @@ MAX_HOPS = 15
 
 class ResolveThread(QThread):
     """Resolve the target first; on failure collect the checks shown in the error card."""
-    resolved = pyqtSignal(bool, str, list)   # ok, address or message, checks
+    resolved = Signal(bool, str, list)   # ok, address or message, checks
 
     def __init__(self, host, flush_dns=False, parent=None):
         super().__init__(parent)
@@ -32,6 +37,13 @@ class ResolveThread(QThread):
         self.flush_dns = flush_dns
 
     def run(self):
+        try:
+            self._resolve()
+        except Exception:
+            logging.getLogger(__name__).exception("Resolving %s failed", self.host)
+            self.resolved.emit(False, "name", [])
+
+    def _resolve(self):
         if self.flush_dns:
             SystemTools().flush_dns()
         try:
@@ -45,18 +57,19 @@ class ResolveThread(QThread):
         gateways = [g for g in detector.get_default_gateway() if g != 'N/A']
         if gateways:
             ms = detector._ping_time(gateways[0])
-            checks.append((f"Gateway {gateways[0]}", f"reachable · {ms:.1f} ms" if ms is not None else "no reply",
+            checks.append((_("Gateway {address}").format(address=gateways[0]),
+                           _("reachable · {ms:.1f} ms").format(ms=ms) if ms is not None else _("no reply"),
                            ms is not None))
         dns_servers = [d for d in detector.get_dns_servers() if d != 'N/A']
         dns_ok = detector.test_dns_resolution()
         label = f"DNS {dns_servers[0]}" if dns_servers else "DNS"
-        checks.append((label, "answering" if dns_ok else "no answer", dns_ok))
+        checks.append((label, _("answering") if dns_ok else _("no answer"), dns_ok))
         self.resolved.emit(False, "dns" if not dns_ok else "name", checks)
 
 
 class PingThread(QThread):
-    reply = pyqtSignal(dict)
-    result_ready = pyqtSignal(dict)
+    reply = Signal(dict)
+    result_ready = Signal(dict)
 
     def __init__(self, host, count, parent=None):
         super().__init__(parent)
@@ -75,7 +88,7 @@ class PingThread(QThread):
 
 
 class TraceThread(QThread):
-    hop = pyqtSignal(dict)
+    hop = Signal(dict)
 
     def __init__(self, host, parent=None):
         super().__init__(parent)
@@ -83,14 +96,19 @@ class TraceThread(QThread):
         self.tracer = TraceRoute()
 
     def run(self):
-        self.tracer.run_trace(self.host, self.hop.emit, max_hops=MAX_HOPS)
+        try:
+            self.tracer.run_trace(self.host, self.hop.emit, max_hops=MAX_HOPS)
+        except Exception as exc:
+            # Same path as a traceroute that reports an error: the page shows "Trace route failed"
+            logging.getLogger(__name__).exception("Traceroute failed")
+            self.hop.emit({'error': str(exc) or exc.__class__.__name__})
 
     def stop(self):
         self.tracer.stop()
 
 
 class ClickableCard(Card):
-    clicked = pyqtSignal()
+    clicked = Signal()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -127,33 +145,38 @@ class ProgressBlock(QWidget):
 
 class DiagnosePage(Page):
     def __init__(self):
-        super().__init__("Diagnose host", "Latency and route to one target")
-        self.settings = QSettings("NetworkTools", "PingTest")
-        self.history = self.settings.value("host_history", [], type=list)
+        super().__init__(_("Diagnose host"), _("Latency and route to one target"))
+        self.settings = app_settings("PingTest")
+        history = self.settings.value("host_history", [], type=list)
+        if isinstance(history, str):
+            history = [history]
+        self.history = list(history) if history else []
         self.ping_thread = None
         self.trace_thread = None
         self.resolve_thread = None
+        self.quick_target_list = []
         self.reset_data()
 
-        self.export_btn = button("Export", "secondary")
+        self.export_btn = button(_("Export"), "secondary")
         self.export_btn.clicked.connect(self.export_results)
-        self.again_btn = button("Run again", "primary")
+        self.again_btn = button(_("Run again"), "primary")
         self.again_btn.clicked.connect(self.start)
 
         # Host bar
         bar = Card(margins=(12, 12, 12, 12))
         row = QHBoxLayout()
         row.setSpacing(10)
-        self.host_input = LineInput("hostname or IP, e.g. 8.8.8.8")
+        self.host_input = LineInput(_("hostname or IP, e.g. 8.8.8.8"))
         self.host_input.returnPressed.connect(self.start)
         self.host_input.setCompleter(QCompleter(self.history, self))
+        self.default_placeholder = self.host_input.placeholderText()
         self.ping_chip = ToggleChip("Ping", f"×{PING_COUNT}")
-        self.trace_chip = ToggleChip("Trace", f"≤{MAX_HOPS} hops")
+        self.trace_chip = ToggleChip(_("Trace"), _("≤{count} hops").format(count=MAX_HOPS))
         self.ping_progress = ProgressBlock("blue")
         self.trace_progress = ProgressBlock("purple")
-        self.run_btn = button("Run", "primary", 36, width=64)
+        self.run_btn = button(_("Run"), "primary", 36, width=64)
         self.run_btn.clicked.connect(self.start)
-        self.stop_btn = button("Stop", "stop", 36, width=66)
+        self.stop_btn = button(_("Stop"), "stop", 36, width=66)
         self.stop_btn.clicked.connect(self.stop)
         row.addWidget(self.host_input, 1)
         for widget in (self.ping_chip, self.trace_chip):
@@ -173,15 +196,20 @@ class DiagnosePage(Page):
         idle_layout = QVBoxLayout(idle)
         idle_layout.setContentsMargins(0, 2, 0, 0)
         idle_layout.setSpacing(12)
-        self.recent_label = section_label("Recent targets")
+        self.quick_label = section_label(_("Ready targets"))
+        idle_layout.addWidget(self.quick_label)
+        self.quick_row = QHBoxLayout()
+        self.quick_row.setSpacing(8)
+        idle_layout.addLayout(self.quick_row)
+        self.recent_label = section_label(_("Recent targets"))
         idle_layout.addWidget(self.recent_label)
         self.recent_grid = QGridLayout()
         self.recent_grid.setSpacing(10)
         idle_layout.addLayout(self.recent_grid)
         panes = QHBoxLayout()
         panes.setSpacing(12)
-        panes.addWidget(EmptyPane("Latency", "Each reply is charted as it arrives"), 3)
-        panes.addWidget(EmptyPane("Route", "Hops appear here during the trace"), 2)
+        panes.addWidget(EmptyPane(_("Latency"), _("Each reply is charted as it arrives")), 3)
+        panes.addWidget(EmptyPane(_("Route"), _("Hops appear here during the trace")), 2)
         idle_layout.addLayout(panes, 1)
         self.views.addWidget(idle)
         self.idle_view = idle
@@ -191,16 +219,16 @@ class DiagnosePage(Page):
         result_layout = QVBoxLayout(result)
         result_layout.setContentsMargins(0, 0, 0, 0)
         result_layout.setSpacing(12)
-        self.results_strip = StatStrip([("sent", "Sent"), ("received", "Received"), ("lost", "Lost"),
-                                        ("min", "Min"), ("avg", "Avg"), ("max", "Max"),
-                                        ("hops", "Hops"), ("noreply", "Silent hops")])
+        self.results_strip = StatStrip([("sent", _("Sent")), ("received", _("Received")), ("lost", _("Lost")),
+                                        ("min", _("Min")), ("avg", _("Avg")), ("max", _("Max")),
+                                        ("hops", _("Hops")), ("noreply", _("Silent hops"))])
         result_layout.addWidget(self.results_strip)
         panes = QHBoxLayout()
         panes.setSpacing(12)
 
         self.latency_card = Card(margins=(0, 0, 0, 12), spacing=0)
-        self.live_strip = StatStrip([("sent", "Sent"), ("received", "Received"), ("lost", "Lost"),
-                                     ("min", "Min"), ("avg", "Avg"), ("max", "Max")])
+        self.live_strip = StatStrip([("sent", _("Sent")), ("received", _("Received")), ("lost", _("Lost")),
+                                     ("min", _("Min")), ("avg", _("Avg")), ("max", _("Max"))])
         self.live_strip.set_embedded(True)
         self.latency_card.body.addWidget(self.live_strip)
         self.chart = LatencyChart()
@@ -215,7 +243,7 @@ class DiagnosePage(Page):
 
         self.route_card = Card(margins=(16, 12, 14, 12), spacing=8)
         self.route_card.setFixedWidth(400)
-        self.route_title = section_label("Route")
+        self.route_title = section_label(_("Route"))
         self.route_card.body.addWidget(self.route_title)
         self.hop_list = HopList()
         scroll = QScrollArea()
@@ -240,6 +268,7 @@ class DiagnosePage(Page):
         self.error_card = ErrorCard()
         self.views.addWidget(self.error_card)
 
+        self.refresh_quick_targets()
         self.show_idle()
         recent_store().changed.connect(self.update_recent_targets)
 
@@ -271,7 +300,7 @@ class DiagnosePage(Page):
     def show_idle(self):
         self.ping_enabled = self.trace_enabled = True
         self.set_bar_mode(False)
-        self.header.set_subtitle("Latency and route to one target")
+        self.header.set_subtitle(_("Latency and route to one target"))
         self.header.set_actions()
         self.update_recent_targets()
         self.views.setCurrentWidget(self.idle_view)
@@ -294,6 +323,41 @@ class DiagnosePage(Page):
             self.recent_grid.addWidget(card, 0, column)
         for column in range(4):
             self.recent_grid.setColumnStretch(column, 1)
+
+    # ------------------------------------------------------------ ready targets
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.refresh_quick_targets()   # the network may have changed since the page was last shown
+
+    def refresh_quick_targets(self):
+        """Rebuild the "Ready targets" chips from the detected gateway(s) plus Google and Claude."""
+        self.quick_target_list = quick_targets(KIND_DIAGNOSE, detect_gateways())
+        clear_layout(self.quick_row)
+        for item in self.quick_target_list:
+            text = "{label} · {host}".format(label=_(item['label']), host=item['host'])
+            chip = button(text, "chip", 26)
+            chip.setMinimumWidth(chip.fontMetrics().horizontalAdvance(text) + 28)
+            chip.setProperty("key", item['key'])
+            chip.clicked.connect(lambda _checked=False, host=item['host']: self.pick_quick_target(host))
+            self.quick_row.addWidget(chip)
+        self.quick_row.addStretch(1)
+        self.update_completer()
+        gateway = next((item['host'] for item in self.quick_target_list if item['key'] == 'gateway'), None)
+        self.host_input.setPlaceholderText(gateway if gateway and not self.host_input.text() else self.default_placeholder)
+
+    def pick_quick_target(self, host):
+        """Fill the host field and move focus to Run; the test is not started."""
+        if self.running:
+            return
+        self.host_input.setText(host)
+        self.host_input.set_error(False)
+        self.run_btn.setFocus()
+
+    def update_completer(self):
+        """History first, then the ready targets; only the history is stored."""
+        names = list(self.history)
+        names += [item['host'] for item in self.quick_target_list if item['host'] not in names]
+        self.host_input.setCompleter(QCompleter(names, self))
 
     def run_target(self, target):
         if self.running:
@@ -335,7 +399,7 @@ class DiagnosePage(Page):
 
     def on_resolved(self, ok, value, checks):
         self.run_btn.setEnabled(True)
-        self.run_btn.setText("Run")
+        self.run_btn.setText(_("Run"))
         if not ok:
             self.set_running(False)
             self.show_resolve_error(value, checks)
@@ -355,20 +419,20 @@ class DiagnosePage(Page):
         self.latency_card.setVisible(self.ping_enabled)
         self.route_card.setVisible(self.trace_enabled)
         self.route_note.setVisible(False)
-        self.route_title.setText("ROUTE")
+        self.route_title.setText(_("ROUTE"))
         self.set_legend(live=True)
         self.views.setCurrentWidget(self.result_view)
 
         if self.ping_enabled:
             self.ping_done = False
-            self.ping_progress.set(f"Ping · reply 0 / {PING_COUNT}", "0%", 0, PING_COUNT)
+            self.ping_progress.set(_("Ping · reply {n} / {total}").format(n=0, total=PING_COUNT), "0%", 0, PING_COUNT)
             self.ping_thread = PingThread(self.target, PING_COUNT, self)
             self.ping_thread.reply.connect(self.on_reply)
             self.ping_thread.result_ready.connect(self.on_ping_done)
             self.ping_thread.start()
         if self.trace_enabled:
             self.trace_done = False
-            self.trace_progress.set("Trace · hop 1", f"≤{MAX_HOPS}", 0, MAX_HOPS)
+            self.trace_progress.set(_("Trace · hop {n}").format(n=1), f"≤{MAX_HOPS}", 0, MAX_HOPS)
             self.hop_list.set_probing(1)
             self.trace_thread = TraceThread(self.target, self)
             self.trace_thread.hop.connect(self.on_hop)
@@ -379,7 +443,8 @@ class DiagnosePage(Page):
         self.replies.append((response['sequence'], response['time']))
         self.chart.add_reply(response['sequence'], response['time'])
         n = len(self.replies)
-        self.ping_progress.set(f"Ping · reply {n} / {PING_COUNT}", f"{n * 100 // PING_COUNT}%", n, PING_COUNT)
+        self.ping_progress.set(_("Ping · reply {n} / {total}").format(n=n, total=PING_COUNT), f"{n * 100 // PING_COUNT}%", n,
+                               PING_COUNT)
         self.update_stats(self.live_strip)
 
     def on_hop(self, hop):
@@ -393,7 +458,8 @@ class DiagnosePage(Page):
             self.hop_list.set_probing(None)
         else:
             self.hop_list.set_probing(number + 1)
-        self.trace_progress.set(f"Trace · hop {min(number + 1, MAX_HOPS)}", f"≤{MAX_HOPS}", number, MAX_HOPS)
+        self.trace_progress.set(_("Trace · hop {n}").format(n=min(number + 1, MAX_HOPS)), f"≤{MAX_HOPS}", number,
+                                MAX_HOPS)
 
     def on_ping_done(self, result):
         self.ping_result = result
@@ -453,7 +519,7 @@ class DiagnosePage(Page):
         self.ping_chip.check.setChecked(self.ping_enabled)
         self.trace_chip.check.setChecked(self.trace_enabled)
         when = self.completed_at.strftime("%H:%M") if self.completed_at else ""
-        self.header.set_subtitle_parts(self.target, f"completed {when}")
+        self.header.set_subtitle_parts(self.target, _("completed {time}").format(time=when))
         self.header.set_actions(self.export_btn, self.again_btn)
         self.views.setCurrentWidget(self.result_view)
         self.latency_card.setVisible(self.ping_enabled)
@@ -475,55 +541,62 @@ class DiagnosePage(Page):
         if self.trace_enabled:
             self.results_strip.set("hops", hop_count if reached else (f"{hop_count}+" if hop_count else None))
             if silent:
-                self.results_strip.set("noreply", "hop " + ", ".join(map(str, silent)), Colors.RED)
+                self.results_strip.set("noreply", _("hop {hops}").format(hops=", ".join(map(str, silent))), Colors.RED)
             else:
                 self.results_strip.set("noreply", "0", Colors.TEXT_STRONG)
         else:
             self.results_strip.set("hops", None)
             self.results_strip.set("noreply", None)
-        self.route_title.setText(f"ROUTE · {hop_count} HOP{'S' if hop_count != 1 else ''}" if hop_count else "ROUTE")
+        if hop_count:
+            title = _("ROUTE · {count} HOP") if hop_count == 1 else _("ROUTE · {count} HOPS")
+            self.route_title.setText(title.format(count=hop_count))
+        else:
+            self.route_title.setText(_("ROUTE"))
         if self.trace_error and not self.hops:
             self.route_note_text.setText(self.trace_error)
             self.route_note.setVisible(True)
         elif silent:
             if len(silent) == 1:
-                which = f"Hop {silent[0]} did"
+                note = _("Hop {hops} did not reply, but later hops did. Routers often drop "
+                         "these probes on purpose; the path itself is working.").format(hops=silent[0])
             else:
-                which = f"Hops {', '.join(map(str, silent[:-1]))} and {silent[-1]} did"
-            self.route_note_text.setText(f"{which} not reply, but later hops did. Routers often drop "
-                                         "these probes on purpose; the path itself is working.")
+                note = _("Hops {hops} and {last} did not reply, but later hops did. Routers often drop "
+                         "these probes on purpose; the path itself is working.").format(
+                             hops=", ".join(map(str, silent[:-1])), last=silent[-1])
+            self.route_note_text.setText(note)
             self.route_note.setVisible(True)
         elif self.hops and not reached:
-            self.route_note_text.setText(f"The trace stopped at hop {hop_count} without reaching {self.target}. "
-                                         "A firewall may be dropping the probes.")
+            self.route_note_text.setText(_("The trace stopped at hop {hop} without reaching {target}. "
+                                           "A firewall may be dropping the probes.").format(
+                                               hop=hop_count, target=self.target))
             self.route_note.setVisible(True)
         else:
             self.route_note.setVisible(False)
 
     def set_legend(self, live):
         clear_layout(self.legend)
-        self.legend.addWidget(Label("ms per reply" + (" · live" if live else ""), 11.5, color=Colors.TEXT_MUTED))
+        self.legend.addWidget(Label(_("ms per reply · live") if live else _("ms per reply"), 11.5, color=Colors.TEXT_MUTED))
         if not live:
             stats = self.ping_stats()
             if 'avg' in stats:
-                self.legend.addWidget(Label(f"- - avg {stats['avg']:.1f}", 11.5, color=Colors.GREEN))
+                self.legend.addWidget(Label(_("- - avg {avg:.1f}").format(avg=stats['avg']), 11.5, color=Colors.GREEN))
             lost = [seq for seq, ms in self.replies if ms is None]
             if lost:
                 shown = ", ".join(map(str, lost[:5])) + ("…" if len(lost) > 5 else "")
-                self.legend.addWidget(Label(f"¦ seq {shown} lost", 11.5, color=Colors.RED))
+                self.legend.addWidget(Label(_("¦ seq {seq} lost").format(seq=shown), 11.5, color=Colors.RED))
         self.legend.addStretch(1)
 
     def store_result(self):
         stats = self.ping_stats()
         parts = []
         if self.ping_enabled and 'avg' in stats:
-            parts.append(f"avg {stats['avg']:.1f} ms")
+            parts.append(_("avg {avg:.1f} ms").format(avg=stats['avg']))
         if self.ping_enabled and stats['sent']:
-            parts.append(f"{stats['lost'] * 100 / stats['sent']:.0f}% loss")
+            parts.append(_("{loss:.0f}% loss").format(loss=stats['lost'] * 100 / stats['sent']))
         if self.trace_enabled and self.hops:
             count = max(h['hop'] for h in self.hops)
-            parts.append(f"{count} hop{'s' if count != 1 else ''}")
-        recent_store().add('diagnose', self.target, " · ".join(parts) or "no reply", {
+            parts.append((_("{count} hop") if count == 1 else _("{count} hops")).format(count=count))
+        recent_store().add('diagnose', self.target, " · ".join(parts) or _("no reply"), {
             'replies': self.replies,
             'hops': self.hops,
             'ping': self.ping_enabled,
@@ -558,33 +631,38 @@ class DiagnosePage(Page):
         self.host_input.set_error(True)
         self.header.set_subtitle(self.target, mono=True)
         self.header.set_actions()
-        flush = button("Flush DNS and retry", "primary", 32)
+        flush = button(_("Flush DNS and retry"), "primary", 32)
         flush.clicked.connect(lambda: self.start(flush_dns=True))
-        trouble = button("Run troubleshooter", "secondary", 32)
+        trouble = button(_("Run troubleshooter"), "secondary", 32)
         trouble.clicked.connect(lambda: self.navigate.emit('trouble', {'action': 'run'}))
-        fallback = link_button("Try 8.8.8.8 instead")
-        fallback.clicked.connect(lambda: self.run_target("8.8.8.8"))
-        what = "ping and trace were" if self.ping_enabled and self.trace_enabled else \
-            "ping was" if self.ping_enabled else "trace was"
+        fallback_host = targets.get("internet_ping_host")
+        fallback = link_button(_("Try {host} instead").format(host=fallback_host))
+        fallback.clicked.connect(lambda: self.run_target(fallback_host))
+        if self.ping_enabled and self.trace_enabled:
+            message = _("{target} did not resolve to an address, so ping and trace were not started.")
+        elif self.ping_enabled:
+            message = _("{target} did not resolve to an address, so ping was not started.")
+        else:
+            message = _("{target} did not resolve to an address, so trace was not started.")
         if reason == "dns":
-            help_text = "Your DNS server is not answering. Flushing the cache or switching DNS usually fixes this."
+            help_text = _("Your DNS server is not answering. Flushing the cache or switching DNS usually fixes this.")
             actions = [flush, trouble, fallback]
         else:
-            help_text = "DNS is working, so the name probably does not exist. Check the spelling."
+            help_text = _("DNS is working, so the name probably does not exist. Check the spelling.")
             actions = [trouble, fallback]
-        self.error_card.show_error("Could not resolve host",
-                                   f"{self.target} did not resolve to an address, so {what} not started.",
+        self.error_card.show_error(_("Could not resolve host"),
+                                   message.format(target=self.target),
                                    checks, help_text, actions)
         self.views.setCurrentWidget(self.error_card)
 
     def show_trace_error(self):
         self.set_bar_mode(False)
         self.header.set_actions()
-        retry = button("Try again", "primary", 32)
+        retry = button(_("Try again"), "primary", 32)
         retry.clicked.connect(self.start)
-        help_text = ("Install the traceroute package (for example: sudo dnf install traceroute) and try again."
+        help_text = (_("Install the traceroute package (for example: sudo dnf install traceroute) and try again.")
                      if "not found" in self.trace_error else "")
-        self.error_card.show_error("Trace route failed", self.trace_error, None, help_text, [retry])
+        self.error_card.show_error(_("Trace route failed"), self.trace_error, None, help_text, [retry])
         self.views.setCurrentWidget(self.error_card)
 
     # ------------------------------------------------------------ history / export
@@ -594,7 +672,7 @@ class DiagnosePage(Page):
         self.history.insert(0, host)
         del self.history[10:]  # Keep last 10 entries
         self.settings.setValue("host_history", self.history)
-        self.host_input.setCompleter(QCompleter(self.history, self))
+        self.update_completer()
 
     def export_results(self):
         lines = [f"Diagnose host: {self.target}"]
@@ -614,7 +692,7 @@ class DiagnosePage(Page):
             for hop in self.hops:
                 lines.append(f"{hop['hop']:>3}  {hop['ip']:<18} {hop['time']}")
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        self.save_text("Save Log File", f"ping_test_results_{timestamp}.txt", "\n".join(lines) + "\n")
+        self.save_text(_("Save Log File"), f"ping_test_results_{timestamp}.txt", "\n".join(lines) + "\n")
 
     def cleanup(self):
         self.stop()

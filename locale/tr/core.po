@@ -1,0 +1,229 @@
+# Turkish catalog: application window (main window, menus, Settings dialog, settings messages).
+
+msgid "Dashboard"
+msgstr "Pano"
+
+msgid "Diagnose host"
+msgstr "Sunucu tanılama"
+
+msgid "Port scanner"
+msgstr "Port tarayıcı"
+
+msgid "Speed test"
+msgstr "Hız testi"
+
+msgid "iPerf3"
+msgstr "iPerf3"
+
+msgid "Game connection"
+msgstr "Oyun bağlantısı"
+
+msgid "Office apps"
+msgstr "Ofis uygulamaları"
+
+msgid "Network health"
+msgstr "Ağ sağlığı"
+
+msgid "Advanced"
+msgstr "Gelişmiş"
+
+msgid "Troubleshooter"
+msgstr "Sorun giderici"
+
+msgid "History"
+msgstr "Geçmiş"
+
+msgid "Ask AI agent"
+msgstr "Yapay zekâya sor"
+
+msgid "System default"
+msgstr "Sistem varsayılanı"
+
+msgid "Language"
+msgstr "Dil"
+
+msgid "One Dark"
+msgstr "One Dark"
+
+msgid "Bauhaus light"
+msgstr "Bauhaus açık"
+
+msgid "Bauhaus dark"
+msgstr "Bauhaus koyu"
+
+msgid "Support bundle"
+msgstr "Destek paketi"
+
+msgid "File"
+msgstr "Dosya"
+
+msgid "Exit"
+msgstr "Çıkış"
+
+msgid "Settings..."
+msgstr "Ayarlar..."
+
+msgid "Settings"
+msgstr "Ayarlar"
+
+msgid "View"
+msgstr "Görünüm"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Follow system"
+msgstr "Sistemi izle"
+
+msgid "Show sidebar"
+msgstr "Kenar çubuğunu göster"
+
+msgid "Go"
+msgstr "Git"
+
+msgid "Help"
+msgstr "Yardım"
+
+msgid "User guide"
+msgstr "Kullanım kılavuzu"
+
+msgid "Purpose of this tool"
+msgstr "Bu aracın amacı"
+
+msgid "Save support bundle..."
+msgstr "Destek paketini kaydet..."
+
+msgid "About"
+msgstr "Hakkında"
+
+msgid "Mask public IP addresses, MAC addresses and the computer name in the bundle?\n\nThe file is saved on this computer only. Nothing is sent."
+msgstr "Pakette genel IP adresleri, MAC adresleri ve bilgisayar adı maskelensin mi?\n\nDosya yalnızca bu bilgisayara kaydedilir. Hiçbir şey gönderilmez."
+
+msgid "Zip archive (*.zip)"
+msgstr "Zip arşivi (*.zip)"
+
+msgid "A test is running. Switching the theme stops it. Switch now?"
+msgstr "Bir test çalışıyor. Temayı değiştirmek testi durdurur. Şimdi değiştirilsin mi?"
+
+msgid "A test is running. Switching the language stops it. Switch now?"
+msgstr "Bir test çalışıyor. Dili değiştirmek testi durdurur. Şimdi değiştirilsin mi?"
+
+msgid "Saved {count} files to:\n{path}"
+msgstr "{count} dosya şuraya kaydedildi:\n{path}"
+
+msgid "Could not save the support bundle:\n{path}\n\n{reason}"
+msgstr "Destek paketi kaydedilemedi:\n{path}\n\n{reason}"
+
+msgid "The window is rebuilt when the language changes."
+msgstr "Dil değiştiğinde pencere yeniden oluşturulur."
+
+msgid "Internet ping host"
+msgstr "İnternet ping sunucusu"
+
+msgid "Pinged to check the internet connection. Used by Speed test (latency), the Dashboard, Network health, the Troubleshooter and the \"Try ... instead\" suggestion in Diagnose host."
+msgstr "İnternet bağlantısını denetlemek için ping atılır. Hız testi (gecikme), Pano, Ağ sağlığı, Sorun giderici ve Sunucu tanılamadaki \"Bunun yerine ... dene\" önerisi tarafından kullanılır."
+
+msgid "Secondary ping host"
+msgstr "İkinci ping sunucusu"
+
+msgid "A second host for comparison. Used by the Troubleshooter for the route check."
+msgstr "Karşılaştırma için ikinci bir sunucu. Sorun giderici tarafından yol denetiminde kullanılır."
+
+msgid "DNS test name"
+msgstr "DNS test adı"
+
+msgid "Resolved to check that DNS works. Used by the Dashboard connection path, Diagnose host and the Troubleshooter."
+msgstr "DNS'in çalıştığını denetlemek için çözümlenir. Pano bağlantı yolu, Sunucu tanılama ve Sorun giderici tarafından kullanılır."
+
+msgid "Web test address"
+msgstr "Web test adresi"
+
+msgid "Opened to check that web pages load (http:// or https://). Used by the Dashboard and the Troubleshooter."
+msgstr "Web sayfalarının yüklendiğini denetlemek için açılır (http:// veya https://). Pano ve Sorun giderici tarafından kullanılır."
+
+msgid "Keep test results in the local history"
+msgstr "Test sonuçlarını yerel geçmişte tut"
+
+msgid "Delete all history..."
+msgstr "Tüm geçmişi sil..."
+
+msgid "Keep running in the notification area when the window is closed"
+msgstr "Pencere kapatılınca bildirim alanında çalışmaya devam et"
+
+msgid "Notify when the connection goes offline"
+msgstr "Bağlantı çevrimdışı olunca bildir"
+
+msgid "Restore defaults"
+msgstr "Varsayılanları geri yükle"
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "Save"
+msgstr "Kaydet"
+
+msgid "Delete all history"
+msgstr "Tüm geçmişi sil"
+
+msgid "Delete every saved test result from the local history? This cannot be undone."
+msgstr "Yerel geçmişteki tüm kayıtlı test sonuçları silinsin mi? Bu işlem geri alınamaz."
+
+msgid "Test targets"
+msgstr "Test hedefleri"
+
+msgid "Notification area"
+msgstr "Bildirim alanı"
+
+msgid "Not available on this system"
+msgstr "Bu sistemde kullanılamıyor"
+
+msgid "History is turned off or not available."
+msgstr "Geçmiş kapalı veya kullanılamıyor."
+
+msgid "{count} stored entry"
+msgstr "{count} kayıt saklanıyor"
+
+msgid "{count} stored entries"
+msgstr "{count} kayıt saklanıyor"
+
+msgid "Enter a host name or IP address."
+msgstr "Bir sunucu adı veya IP adresi girin."
+
+msgid "Spaces are not allowed."
+msgstr "Boşluk kullanılamaz."
+
+msgid "Enter a web address."
+msgstr "Bir web adresi girin."
+
+msgid "The address must start with http:// or https://."
+msgstr "Adres http:// veya https:// ile başlamalıdır."
+
+msgid "The address needs a host name."
+msgstr "Adreste bir sunucu adı olmalıdır."
+
+msgid "Choose System default, English or Turkish."
+msgstr "Sistem varsayılanı, İngilizce veya Türkçe seçin."
+
+msgid "At most {count} characters."
+msgstr "En fazla {count} karakter."
+
+msgid "Check for updates..."
+msgstr "Güncellemeleri denetle..."
+
+msgid "Check for updates"
+msgstr "Güncelleme denetimi"
+
+msgid "Version {latest} is available. You have {current}."
+msgstr "Sürüm {latest} yayınlandı. Sizdeki sürüm: {current}."
+
+msgid "Open download page"
+msgstr "İndirme sayfasını aç"
+
+msgid "You have the latest version ({current})."
+msgstr "En son sürüm sizde ({current})."
+
+msgid "This version ({current}) is newer than the latest release ({latest})."
+msgstr "Bu sürüm ({current}), yayınlanan son sürümden ({latest}) daha yeni."
+
+msgid "Could not check for updates."
+msgstr "Güncellemeler denetlenemedi."

@@ -7,7 +7,7 @@ widget is created, because widgets read the tokens when they are built.
 """
 import os
 
-from PyQt5.QtGui import QColor, QFont, QFontDatabase
+from PySide6.QtGui import QColor, QFont, QFontDatabase
 
 from utils.paths import resource_path
 
@@ -146,7 +146,7 @@ def load_fonts():
             if name.lower().endswith((".ttf", ".otf")):
                 QFontDatabase.addApplicationFont(os.path.join(font_dir, name))
 
-    families = set(QFontDatabase().families())
+    families = set(QFontDatabase.families())
     UI_FAMILY = Theme.UI_FAMILY
     if UI_FAMILY not in families:
         UI_FAMILY = next((f for f in _UI_FALLBACKS if f in families), QFont().defaultFamily())

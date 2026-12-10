@@ -3,7 +3,6 @@
 The package is Markdown: instructions for the assistant, a short summary for humans and
 the full data as a JSON block. Nothing is sent anywhere by this module.
 """
-import ipaddress
 import json
 import platform
 import re
@@ -11,8 +10,10 @@ import socket
 from datetime import datetime
 
 from network.advanced import AdvancedDiagnostics
+from network import privacy
 from network.detector import NetworkDetector
-from version import __version__
+from network.privacy import IPV4_RE, KEEP_PUBLIC, MAC_RE  # noqa: F401  (re-exported)
+from version import __version__, display_version
 
 SCHEMA_VERSION = 1
 
@@ -63,6 +64,16 @@ assumptions explicitly.""",
 
 # ------------------------------------------------------------------ collection
 
+MEASUREMENT_NOTE = """How the numbers were measured: "icmp_ping" is the average round trip of ICMP echo
+requests (router, internet hosts, and the "ping DNS" step of the troubleshooter log; it shows only whether
+the host is reachable and how far away it is). "udp_dns_query_uncached" (connection monitor, DNS target)
+is one real DNS query with a random name sent to the DNS server itself, so it includes the server's own
+processing and any upstream lookup and is normally slower than a ping. "system_resolver_lookup" (the DNS
+node of the connection path) is a name lookup through the operating system resolver, which may answer from
+its cache and may not use the listed DNS server, so it can be far faster than both. These numbers measure
+different things and are not expected to match."""
+
+
 def collect_system_snapshot():
     """Current system, network and diagnostic state (runs pings; call off the GUI thread)."""
     detector = NetworkDetector()
@@ -109,11 +120,30 @@ def collect_system_snapshot():
     }
 
 
+def compact_ranges(numbers):
+    """'1-1024' or '22, 80, 443, 8000-8100' for a list of integers (sorted, duplicates dropped)."""
+    values = sorted({int(n) for n in numbers if isinstance(n, (int, float, str)) and str(n).lstrip("-").isdigit()})
+    parts, start, prev = [], None, None
+    for n in values + [None]:
+        if start is None:
+            start = prev = n
+        elif n is not None and n == prev + 1:
+            prev = n
+        else:
+            parts.append(str(start) if start == prev else f"{start}-{prev}")
+            start = prev = n
+    return ", ".join(parts)
+
+
 def recent_result_for_ai(entry):
     """Trim stored results to what helps an analysis (drop UI-only fields)."""
     data = dict(entry.get('data') or {})
     if entry.get('kind') == 'iperf':
         data.pop('samples', None)   # per-second samples are already in 'intervals'
+    if isinstance(data.get('all_ports'), (list, tuple)) and data['all_ports']:
+        ports = data.pop('all_ports')
+        data['ports_scanned'] = compact_ranges(ports)
+        data['ports_scanned_count'] = len(ports)
     return {
         "type": entry.get('kind'),
         "target": entry.get('target'),
@@ -125,23 +155,27 @@ def recent_result_for_ai(entry):
 
 # ------------------------------------------------------------------ privacy
 
-MAC_RE = re.compile(r"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b")
-IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
-# Well-known public resolvers stay readable; they help the analysis and identify no one
-KEEP_PUBLIC = {"8.8.8.8", "8.8.4.4", "1.1.1.1", "1.0.0.1", "9.9.9.9", "208.67.222.222", "208.67.220.220"}
+# MAC_RE, IPV4_RE and KEEP_PUBLIC are imported from network.privacy (shared with report_html)
 
 
-def redact(text, mask_mac=True, mask_public_ip=True, mask_hostname=True, hostname=None):
-    """Replace identifying values with stable placeholders (MAC_1, PUBLIC_IP_1, HOSTNAME)."""
-    if mask_hostname and hostname and len(hostname) > 1:
-        text = re.sub(re.escape(hostname), "HOSTNAME", text, flags=re.IGNORECASE)
+def redact(text, mask_mac=True, mask_public_ip=True, mask_hostname=True, hostname=None,
+           mask_user=True, home=None, username=None):
+    """Replace identifying values with stable placeholders (MAC_1, PUBLIC_IP_1, HOSTNAME).
+
+    mask_user (on by default) also hides the user's home folder ('~') and account name (USER) anywhere in
+    the text; home and username default to the current user's."""
+    if mask_user:
+        text = privacy.mask_user_paths(text, home=home, username=username)
+    host_re = privacy.hostname_regex(hostname) if mask_hostname else None
+    if host_re is not None:
+        text = host_re.sub("HOSTNAME", text)
 
     if mask_mac:
         macs = {}
 
         def mac_token(match):
-            value = match.group(0).lower().replace("-", ":")
-            if value in ("00:00:00:00:00:00", "ff:ff:ff:ff:ff:ff"):
+            value = privacy.mac_key(match)
+            if value is None:
                 return match.group(0)
             macs.setdefault(value, f"MAC_{len(macs) + 1}")
             return macs[value]
@@ -152,11 +186,7 @@ def redact(text, mask_mac=True, mask_public_ip=True, mask_hostname=True, hostnam
 
         def ip_token(match):
             value = match.group(0)
-            try:
-                address = ipaddress.ip_address(value)
-            except ValueError:
-                return value
-            if not address.is_global or value in KEEP_PUBLIC:
+            if not privacy.is_maskable_ip(value):
                 return value
             public.setdefault(value, f"PUBLIC_IP_{len(public) + 1}")
             return public[value]
@@ -174,7 +204,7 @@ def build_package(snapshot, recent_results, extra_logs, mode="simple", question=
     payload = {
         "schema": "network-test-tool/diagnostics",
         "schema_version": SCHEMA_VERSION,
-        "generated_by": f"Network Test Tool {__version__}",
+        "generated_by": f"Network Test Tool {display_version(__version__)}",
         "created": created,
         "snapshot": snapshot,
         "recent_tests": recent_results,
@@ -214,13 +244,14 @@ def build_package(snapshot, recent_results, extra_logs, mode="simple", question=
         lines.append(f"- {test['type']} · {test['target']} · {test['summary']} ({test['time']})")
     for name in extra_logs:
         lines.append(f"- Log included: {name}")
+    lines += ["", MEASUREMENT_NOTE]
     lines += ["", "## Data (JSON)", "", "```json", json.dumps(payload, indent=2, ensure_ascii=False, default=str),
               "```", ""]
 
     text = "\n".join(lines)
     hostname = ((snapshot or {}).get("system") or {}).get("hostname")
     return redact(text, privacy.get("mac", True), privacy.get("public_ip", True), privacy.get("hostname", True),
-                  hostname)
+                  hostname, mask_user=privacy.get("user_paths", True))
 
 
 def default_filename():

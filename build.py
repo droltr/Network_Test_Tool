@@ -19,7 +19,7 @@ SPEC = os.path.join(ROOT, "network-test-tool.spec")
 
 def ensure_dependencies():
     missing = []
-    for module, package in (("PyQt5", "PyQt5"), ("psutil", "psutil"), ("PyInstaller", "pyinstaller")):
+    for module, package in (("PySide6", "PySide6-Essentials"), ("psutil", "psutil"), ("PyInstaller", "pyinstaller")):
         try:
             __import__(module)
         except ImportError:

@@ -1,0 +1,712 @@
+# Turkish catalog: Diagnose host, Port scanner and Advanced pages.
+
+msgid "Diagnose host"
+msgstr "Sunucu tanılama"
+
+msgid "Port scanner"
+msgstr "Port tarayıcı"
+
+msgid "Advanced"
+msgstr "Gelişmiş"
+
+msgid "Gateway {address}"
+msgstr "Ağ geçidi {address}"
+
+msgid "reachable · {ms:.1f} ms"
+msgstr "erişilebilir · {ms:.1f} ms"
+
+msgid "no reply"
+msgstr "yanıt yok"
+
+msgid "answering"
+msgstr "yanıt veriyor"
+
+msgid "no answer"
+msgstr "yanıt yok"
+
+msgid "Latency and route to one target"
+msgstr "Tek bir hedefe gecikme ve rota"
+
+msgid "Export"
+msgstr "Dışa aktar"
+
+msgid "Run again"
+msgstr "Yeniden çalıştır"
+
+msgid "hostname or IP, e.g. 8.8.8.8"
+msgstr "sunucu adı veya IP, örn. 8.8.8.8"
+
+msgid "Trace"
+msgstr "İzleme"
+
+msgid "≤{count} hops"
+msgstr "≤{count} atlama"
+
+msgid "Run"
+msgstr "Çalıştır"
+
+msgid "Stop"
+msgstr "Durdur"
+
+msgid "Recent targets"
+msgstr "Son hedefler"
+
+msgid "Latency"
+msgstr "Gecikme"
+
+msgid "Each reply is charted as it arrives"
+msgstr "Her yanıt geldikçe grafiğe eklenir"
+
+msgid "Route"
+msgstr "Rota"
+
+msgid "Hops appear here during the trace"
+msgstr "Atlamalar izleme sırasında burada görünür"
+
+msgid "Sent"
+msgstr "Gönderilen"
+
+msgid "Received"
+msgstr "Alınan"
+
+msgid "Lost"
+msgstr "Kayıp"
+
+msgid "Min"
+msgstr "Min"
+
+msgid "Avg"
+msgstr "Ort."
+
+msgid "Max"
+msgstr "Maks"
+
+msgid "Hops"
+msgstr "Atlama sayısı"
+
+msgid "Silent hops"
+msgstr "Yanıtsız atlama"
+
+msgid "ROUTE"
+msgstr "ROTA"
+
+msgid "ROUTE · {count} HOP"
+msgstr "ROTA · {count} ATLAMA"
+
+msgid "ROUTE · {count} HOPS"
+msgstr "ROTA · {count} ATLAMA"
+
+msgid "Ping · reply {n} / {total}"
+msgstr "Ping · yanıt {n} / {total}"
+
+msgid "Trace · hop {n}"
+msgstr "İzleme · atlama {n}"
+
+msgid "completed {time}"
+msgstr "tamamlandı {time}"
+
+msgid "hop {hops}"
+msgstr "atlama {hops}"
+
+msgid "Hop {hops} did not reply, but later hops did. Routers often drop these probes on purpose; the path itself is working."
+msgstr "{hops}. atlama yanıt vermedi, ancak sonraki atlamalar verdi. Yönlendiriciler bu sorguları sıklıkla bilerek düşürür; yolun kendisi çalışıyor."
+
+msgid "Hops {hops} and {last} did not reply, but later hops did. Routers often drop these probes on purpose; the path itself is working."
+msgstr "{hops} ve {last}. atlamalar yanıt vermedi, ancak sonraki atlamalar verdi. Yönlendiriciler bu sorguları sıklıkla bilerek düşürür; yolun kendisi çalışıyor."
+
+msgid "The trace stopped at hop {hop} without reaching {target}. A firewall may be dropping the probes."
+msgstr "İzleme, {target} hedefine ulaşmadan {hop}. atlamada durdu. Bir güvenlik duvarı sorguları düşürüyor olabilir."
+
+msgid "ms per reply"
+msgstr "yanıt başına ms"
+
+msgid "ms per reply · live"
+msgstr "yanıt başına ms · canlı"
+
+msgid "- - avg {avg:.1f}"
+msgstr "- - ort. {avg:.1f}"
+
+msgid "¦ seq {seq} lost"
+msgstr "¦ sıra {seq} kayıp"
+
+msgid "avg {avg:.1f} ms"
+msgstr "ort. {avg:.1f} ms"
+
+msgid "{loss:.0f}% loss"
+msgstr "%{loss:.0f} kayıp"
+
+msgid "{count} hop"
+msgstr "{count} atlama"
+
+msgid "{count} hops"
+msgstr "{count} atlama"
+
+msgid "Flush DNS and retry"
+msgstr "DNS'i temizle ve yeniden dene"
+
+msgid "Run troubleshooter"
+msgstr "Sorun gidericiyi çalıştır"
+
+msgid "Try {host} instead"
+msgstr "Bunun yerine {host} dene"
+
+msgid "{target} did not resolve to an address, so ping and trace were not started."
+msgstr "{target} bir adrese çözümlenmedi, bu yüzden ping ve izleme başlatılmadı."
+
+msgid "{target} did not resolve to an address, so ping was not started."
+msgstr "{target} bir adrese çözümlenmedi, bu yüzden ping başlatılmadı."
+
+msgid "{target} did not resolve to an address, so trace was not started."
+msgstr "{target} bir adrese çözümlenmedi, bu yüzden izleme başlatılmadı."
+
+msgid "Your DNS server is not answering. Flushing the cache or switching DNS usually fixes this."
+msgstr "DNS sunucunuz yanıt vermiyor. Önbelleği temizlemek veya DNS'i değiştirmek genellikle sorunu çözer."
+
+msgid "DNS is working, so the name probably does not exist. Check the spelling."
+msgstr "DNS çalışıyor, bu yüzden ad büyük olasılıkla mevcut değil. Yazımı kontrol edin."
+
+msgid "Could not resolve host"
+msgstr "Sunucu çözümlenemedi"
+
+msgid "Try again"
+msgstr "Yeniden dene"
+
+msgid "Install the traceroute package (for example: sudo dnf install traceroute) and try again."
+msgstr "traceroute paketini kurun (örneğin: sudo dnf install traceroute) ve yeniden deneyin."
+
+msgid "Trace route failed"
+msgstr "İzleme başarısız oldu"
+
+msgid "Save Log File"
+msgstr "Günlük dosyasını kaydet"
+
+# Port scanner
+msgid "Only scan systems you are allowed to test"
+msgstr "Yalnızca test etmeye yetkili olduğunuz sistemleri tarayın"
+
+msgid "Target host"
+msgstr "Hedef sunucu"
+
+msgid "Common"
+msgstr "Yaygın"
+
+msgid "Web"
+msgstr "Web"
+
+msgid "FTP"
+msgstr "FTP"
+
+msgid "Mail"
+msgstr "E-posta"
+
+msgid "Database"
+msgstr "Veritabanı"
+
+msgid "Remote"
+msgstr "Uzak"
+
+msgid "All Common (1-1024)"
+msgstr "Tüm yaygın (1-1024)"
+
+msgid "Custom range…"
+msgstr "Özel aralık…"
+
+msgid "Start"
+msgstr "Başlat"
+
+msgid "End"
+msgstr "Bitiş"
+
+msgid "to"
+msgstr "-"
+
+msgid "timeout"
+msgstr "zaman aşımı"
+
+msgid "Scan"
+msgstr "Tara"
+
+msgid "No scan yet"
+msgstr "Henüz tarama yok"
+
+msgid "The port map fills in as ports are checked."
+msgstr "Port haritası, portlar denetlendikçe dolar."
+
+msgid "Port map"
+msgstr "Port haritası"
+
+msgid "Port"
+msgstr "Port"
+
+msgid "Service"
+msgstr "Hizmet"
+
+msgid "State"
+msgstr "Durum"
+
+msgid "{count} ports"
+msgstr "{count} port"
+
+msgid "Invalid range"
+msgstr "Geçersiz aralık"
+
+msgid "No valid ports to scan"
+msgstr "Taranacak geçerli port yok"
+
+msgid "Enter a start and end port between 1 and 65535, with the start not above the end."
+msgstr "1 ile 65535 arasında bir başlangıç ve bitiş portu girin; başlangıç bitişten büyük olmamalı."
+
+msgid "{host} did not resolve to an address, so the scan was not started."
+msgstr "{host} bir adrese çözümlenmedi, bu yüzden tarama başlatılmadı."
+
+msgid "Check the spelling, or scan an IP address instead."
+msgstr "Yazımı kontrol edin veya bunun yerine bir IP adresi tarayın."
+
+msgid "OPEN SO FAR"
+msgstr "ŞİMDİYE KADAR AÇIK"
+
+msgid "Scanning port {port}"
+msgstr "Port taranıyor: {port}"
+
+msgid "Port scan failed"
+msgstr "Port taraması başarısız oldu"
+
+msgid "Try again, or check that the target is reachable."
+msgstr "Yeniden deneyin veya hedefe erişilebildiğini kontrol edin."
+
+msgid "{open} open of {total}"
+msgstr "{total} içinde {open} açık"
+
+msgid "No open ports found."
+msgstr "Açık port bulunamadı."
+
+msgid "PORT"
+msgstr "PORT"
+
+msgid "SERVICE"
+msgstr "HİZMET"
+
+msgid "STATE"
+msgstr "DURUM"
+
+msgid "unknown"
+msgstr "bilinmiyor"
+
+msgid "open"
+msgstr "açık"
+
+msgid "Copy"
+msgstr "Kopyala"
+
+msgid "PORT MAP"
+msgstr "PORT HARİTASI"
+
+msgid "PORT MAP · {span}"
+msgstr "PORT HARİTASI · {span}"
+
+msgid "open {count}"
+msgstr "açık {count}"
+
+msgid "closed"
+msgstr "kapalı"
+
+msgid "pending"
+msgstr "bekliyor"
+
+msgid "closed {count}"
+msgstr "kapalı {count}"
+
+msgid "errors {count}"
+msgstr "hata {count}"
+
+# Advanced
+msgid "ARP table"
+msgstr "ARP tablosu"
+
+msgid "Connections"
+msgstr "Bağlantılar"
+
+msgid "NetBIOS"
+msgstr "NetBIOS"
+
+msgid "Filter IP or MAC"
+msgstr "IP veya MAC süz"
+
+msgid "Refresh"
+msgstr "Yenile"
+
+msgid "IP address"
+msgstr "IP adresi"
+
+msgid "MAC address"
+msgstr "MAC adresi"
+
+msgid "Type"
+msgstr "Tür"
+
+msgid "Interface"
+msgstr "Ağ bağdaştırıcısı"
+
+msgid "static"
+msgstr "statik"
+
+msgid "dynamic"
+msgstr "dinamik"
+
+msgid "Ping"
+msgstr "Ping"
+
+msgid "{count} entries"
+msgstr "{count} kayıt"
+
+msgid "Filter process, address or port"
+msgstr "İşlem, adres veya port süz"
+
+msgid "Process"
+msgstr "İşlem"
+
+msgid "Proto"
+msgstr "Protokol"
+
+msgid "Local"
+msgstr "Yerel"
+
+msgid "Status"
+msgstr "Durum"
+
+msgid "All"
+msgstr "Tümü"
+
+msgid "Established"
+msgstr "Kurulu"
+
+msgid "Listening"
+msgstr "Dinlemede"
+
+msgid "Enter IP address"
+msgstr "IP adresi girin"
+
+msgid "Lookup"
+msgstr "Sorgula"
+
+msgid "Ping this IP"
+msgstr "Bu IP'ye ping at"
+
+msgid "Output"
+msgstr "Çıktı"
+
+msgid "Looking up status of {ip}"
+msgstr "{ip} durumu sorgulanıyor"
+
+msgid "Lookup of {ip} failed: {message}"
+msgstr "{ip} sorgusu başarısız oldu: {message}"
+
+msgid "NetBIOS lookup is not available"
+msgstr "NetBIOS sorgusu kullanılamıyor"
+
+msgid "No response from {ip}"
+msgstr "{ip} yanıt vermedi"
+
+msgid "The host is offline or does not answer NetBIOS name queries (UDP 137)."
+msgstr "Sunucu çevrimdışı veya NetBIOS ad sorgularına (UDP 137) yanıt vermiyor."
+
+msgid "Asking for the public address"
+msgstr "Genel adres soruluyor"
+
+msgid "Checking the first hops"
+msgstr "İlk atlamalar denetleniyor"
+
+msgid "Checking IPv6"
+msgstr "IPv6 denetleniyor"
+
+msgid "Looking up the provider"
+msgstr "Sağlayıcı sorgulanıyor"
+
+msgid "Direct public address"
+msgstr "Doğrudan genel adres"
+
+msgid "Behind one router (normal)"
+msgstr "Tek yönlendirici arkasında (normal)"
+
+msgid "Carrier-grade NAT (CGNAT)"
+msgstr "Operatör düzeyinde NAT (CGNAT)"
+
+msgid "Double NAT"
+msgstr "Çift NAT"
+
+msgid "Could not determine"
+msgstr "Belirlenemedi"
+
+msgid "This device has the public address itself, so incoming connections can reach it unless a firewall blocks them. Port forwarding is not needed; check the firewall for hosting games or remote access."
+msgstr "Genel adres bu cihazın kendisinde olduğundan, bir güvenlik duvarı engellemedikçe gelen bağlantılar ona ulaşabilir. Port yönlendirme gerekmez; oyun barındırma veya uzaktan erişim için güvenlik duvarını denetleyin."
+
+msgid "One router shares the public address between your devices. This is normal: games and remote access work with a port forward on the router, or with UPnP. No sign of carrier-grade NAT was found."
+msgstr "Genel adresi cihazlarınız arasında tek bir yönlendirici paylaştırıyor. Bu normaldir: oyunlar ve uzaktan erişim, yönlendiricide port yönlendirme veya UPnP ile çalışır. Operatör düzeyinde NAT belirtisi bulunamadı."
+
+msgid "Your provider shares one public address between many customers, so port forwarding on your own router cannot work and hosting or remote access from outside fails. Ask the provider for a public (static) address, or use a relay or VPN service."
+msgstr "Sağlayıcınız tek bir genel adresi birçok müşteri arasında paylaştırıyor; bu yüzden kendi yönlendiricinizde port yönlendirme çalışmaz ve dışarıdan barındırma ya da uzaktan erişim başarısız olur. Sağlayıcıdan genel (sabit) bir adres isteyin veya bir aktarma ya da VPN hizmeti kullanın."
+
+msgid "Two routers in a row translate your traffic. Port forwarding must be set on both, which often fails for games and remote access. Put the second router in bridge or access-point mode, or forward the ports on both."
+msgstr "Art arda iki yönlendirici trafiğinizi çeviriyor. Port yönlendirme her ikisinde de ayarlanmalıdır; bu da oyunlarda ve uzaktan erişimde sık sık başarısız olur. İkinci yönlendiriciyi köprü veya erişim noktası kipine alın ya da portları ikisinde de yönlendirin."
+
+msgid "The public address could not be found, so the situation cannot be judged. Check the internet connection and that UDP port 3478 is not blocked, then try again."
+msgstr "Genel adres bulunamadığından durum değerlendirilemiyor. İnternet bağlantısını ve UDP 3478 portunun engellenmediğini denetleyip yeniden deneyin."
+
+msgid "DNS speed affects how fast names resolve, not download speed."
+msgstr "DNS hızı adların ne kadar hızlı çözüldüğünü etkiler, indirme hızını etkilemez."
+
+msgid "Find out how the internet sees this computer"
+msgstr "İnternetin bu bilgisayarı nasıl gördüğünü öğrenin"
+
+msgid "The check shows your public address and whether the connection is behind carrier-grade NAT or a second router. It contacts the Microsoft Teams STUN server, the first four hops toward the internet test target, one Cloudflare IPv6 address (only if this computer has a global IPv6 address) and Team Cymru's DNS service to name the provider."
+msgstr "Denetim genel adresinizi ve bağlantının operatör düzeyinde NAT veya ikinci bir yönlendirici arkasında olup olmadığını gösterir. Microsoft Teams STUN sunucusuna, internet test hedefine giden yolun ilk dört atlamasına, bir Cloudflare IPv6 adresine (yalnızca bu bilgisayarda genel bir IPv6 adresi varsa) ve sağlayıcıyı adlandırmak için Team Cymru'nun DNS hizmetine bağlanır."
+
+msgid "No global IPv6 address on this computer; IPv4 is used."
+msgstr "Bu bilgisayarda genel IPv6 adresi yok; IPv4 kullanılıyor."
+
+msgid "No DNS server answered, so there is nothing to compare."
+msgstr "Hiçbir DNS sunucusu yanıt vermedi, karşılaştırılacak bir şey yok."
+
+msgid "The system DNS did not answer"
+msgstr "Sistem DNS yanıt vermedi"
+
+msgid "No system DNS server was found"
+msgstr "Sistem DNS sunucusu bulunamadı"
+
+msgid "Internet address"
+msgstr "İnternet adresi"
+
+msgid "DNS comparison"
+msgstr "DNS karşılaştırması"
+
+msgid "Public address"
+msgstr "Genel adres"
+
+msgid "Connection type"
+msgstr "Bağlantı türü"
+
+msgid "IPv6"
+msgstr "IPv6"
+
+msgid "Local addresses"
+msgstr "Yerel adresler"
+
+msgid "Cancelling…"
+msgstr "İptal ediliyor…"
+
+msgid "Cancelled"
+msgstr "İptal edildi"
+
+msgid "Provider: not known"
+msgstr "Sağlayıcı: bilinmiyor"
+
+msgid "IPv6 works: a global address exists and the internet answers over IPv6."
+msgstr "IPv6 çalışıyor: genel bir adres var ve internet IPv6 üzerinden yanıt veriyor."
+
+msgid "none"
+msgstr "yok"
+
+msgid "Summary copied"
+msgstr "Özet kopyalandı"
+
+msgid "Median"
+msgstr "Medyan"
+
+msgid "Done"
+msgstr "Tamamlandı"
+
+msgid "System DNS"
+msgstr "Sistem DNS"
+
+msgid "System DNS ({provider})"
+msgstr "Sistem DNS ({provider})"
+
+msgid "{reason}; {provider} ({server}) answered in a median of {ms} ms."
+msgstr "{reason}; {provider} ({server}) medyan {ms} ms'de yanıt verdi."
+
+msgid "The check failed: {message}"
+msgstr "Denetim başarısız oldu: {message}"
+
+msgid "A global IPv6 address exists, but IPv6 does not reach the internet."
+msgstr "Genel bir IPv6 adresi var, ancak IPv6 internete ulaşmıyor."
+
+msgid "A global IPv6 address exists; reachability was not checked."
+msgstr "Genel bir IPv6 adresi var; erişilebilirlik denetlenmedi."
+
+msgid "Gateway: {address}"
+msgstr "Ağ geçidi: {address}"
+
+msgid "The comparison failed: {message}"
+msgstr "Karşılaştırma başarısız oldu: {message}"
+
+msgid "The system DNS ({server}, median {system_ms} ms) is close to the fastest ({fastest_ms} ms), so there is no clear gain from changing it."
+msgstr "Sistem DNS ({server}, medyan {system_ms} ms) en hızlıya ({fastest_ms} ms) yakın; bu yüzden değiştirmekten belirgin bir kazanç yok."
+
+msgid "{provider} ({server}) answered in a median of {ms} ms, while the system DNS ({system_server}) took {system_ms} ms."
+msgstr "{provider} ({server}) medyan {ms} ms'de yanıt verdi; sistem DNS ({system_server}) ise {system_ms} ms sürdü."
+
+msgid "Finished in {seconds} s"
+msgstr "{seconds} sn içinde tamamlandı"
+
+msgid "Provider: {provider}"
+msgstr "Sağlayıcı: {provider}"
+
+msgid "Names queried: {names}."
+msgstr "Sorgulanan adlar: {names}."
+
+msgid "Scan local network"
+msgstr "Yerel ağı tara"
+
+msgid "Copy list"
+msgstr "Listeyi kopyala"
+
+msgid "Name"
+msgstr "Ad"
+
+msgid "Responded"
+msgstr "Yanıt verdi"
+
+msgid "Yes"
+msgstr "Evet"
+
+msgid "No"
+msgstr "Hayır"
+
+msgid "Sends one ping to each address of your own network ({network}). Use it only on networks you are allowed to scan."
+msgstr "Kendi ağınızın ({network}) her adresine bir ping gönderir. Yalnızca taramaya izniniz olan ağlarda kullanın."
+
+msgid "Sends one ping to each address of your own network. Use it only on networks you are allowed to scan."
+msgstr "Kendi ağınızın her adresine bir ping gönderir. Yalnızca taramaya izniniz olan ağlarda kullanın."
+
+msgid "Looking for your network…"
+msgstr "Ağınız aranıyor…"
+
+msgid "{network} on {interface}"
+msgstr "{network} ({interface})"
+
+msgid "The scan failed: {message}"
+msgstr "Tarama başarısız: {message}"
+
+msgid "No private IPv4 network was found on an active adapter."
+msgstr "Etkin bir ağ bağdaştırıcısında özel IPv4 ağı bulunamadı."
+
+msgid "Several networks were found. Choose one, then scan again."
+msgstr "Birden çok ağ bulundu. Birini seçip yeniden tarayın."
+
+msgid "{count} devices found in {seconds} s"
+msgstr "{seconds} sn içinde {count} cihaz bulundu"
+
+msgid "List copied"
+msgstr "Liste kopyalandı"
+
+
+msgid "VPN comparison"
+msgstr "VPN karşılaştırması"
+
+msgid "Without VPN"
+msgstr "VPN'siz"
+
+msgid "With VPN"
+msgstr "VPN ile"
+
+msgid "Measure"
+msgstr "Ölç"
+
+msgid "Not measured yet"
+msgstr "Henüz ölçülmedi"
+
+msgid "Measured at {time}"
+msgstr "Ölçüm saati: {time}"
+
+msgid "Measuring…"
+msgstr "Ölçülüyor…"
+
+msgid "Connect your VPN, then measure again."
+msgstr "VPN'inize bağlanın, sonra yeniden ölçün."
+
+msgid "What the VPN changes"
+msgstr "VPN neyi değiştiriyor"
+
+msgid "VPN adapter"
+msgstr "VPN bağdaştırıcısı"
+
+msgid "DNS"
+msgstr "DNS"
+
+msgid "Clear"
+msgstr "Temizle"
+
+msgid "changed"
+msgstr "değişti"
+
+msgid "unchanged"
+msgstr "değişmedi"
+
+msgid "The measurement failed: {message}"
+msgstr "Ölçüm başarısız: {message}"
+
+msgid "No VPN effect seen"
+msgstr "VPN etkisi görülmedi"
+
+msgid "VPN works well"
+msgstr "VPN iyi çalışıyor"
+
+msgid "VPN is slower"
+msgstr "VPN daha yavaş"
+
+msgid "VPN is much slower"
+msgstr "VPN çok daha yavaş"
+
+msgid "VPN loses packets"
+msgstr "VPN paket kaybettiriyor"
+
+msgid "Not enough data"
+msgstr "Yeterli veri yok"
+
+msgid "Your public address and adapters did not change, so the VPN is probably not active, or it only sends part of your traffic through the tunnel (split tunnelling). Connect the VPN and measure again."
+msgstr "Genel adresiniz ve ağ bağdaştırıcılarınız değişmedi; VPN büyük olasılıkla etkin değil ya da trafiğinizin yalnızca bir kısmını tünelden geçiriyor (bölünmüş tünel). VPN'e bağlanıp yeniden ölçün."
+
+msgid "The VPN adds little delay and no extra packet loss. Calls, games and browsing should feel the same as without it."
+msgstr "VPN çok az gecikme ekliyor ve ek paket kaybı yok. Görüşmeler, oyunlar ve gezinme VPN'siz olduğu gibi hissedilmeli."
+
+msgid "The VPN adds a noticeable delay. Browsing and video are fine, but games and calls may feel less responsive. A VPN server closer to you can help."
+msgstr "VPN fark edilir bir gecikme ekliyor. Gezinme ve video sorunsuzdur ama oyunlar ve görüşmeler daha geç tepki verebilir. Size daha yakın bir VPN sunucusu yardımcı olabilir."
+
+msgid "The VPN adds a large delay. Pages open slowly, calls lag and online games are hard to play. Try a closer VPN server or another protocol."
+msgstr "VPN büyük bir gecikme ekliyor. Sayfalar yavaş açılır, görüşmeler takılır ve çevrimiçi oyunlar oynanmaz. Daha yakın bir VPN sunucusu ya da başka bir protokol deneyin."
+
+msgid "The VPN loses packets that the plain connection did not. Calls and games stutter or drop, and downloads slow down. Try another VPN server or protocol, or a wired connection."
+msgstr "VPN, düz bağlantının kaybetmediği paketleri kaybediyor. Görüşmeler ve oyunlar takılır ya da kopar, indirmeler yavaşlar. Başka bir VPN sunucusu ya da protokol veya kablolu bağlantı deneyin."
+
+msgid "A measurement is missing key values (public address, latency or packet loss), so the two cannot be compared. Check the internet connection and measure again."
+msgstr "Bir ölçümde temel değerler (genel adres, gecikme ya da paket kaybı) eksik, bu yüzden ikisi karşılaştırılamıyor. İnternet bağlantısını denetleyip yeniden ölçün."
+
+msgid "Looking up the public address"
+msgstr "Genel adres aranıyor"
+
+msgid "Checking VPN adapters"
+msgstr "VPN bağdaştırıcıları denetleniyor"
+
+msgid "Measuring latency"
+msgstr "Gecikme ölçülüyor"
+
+msgid "Measuring DNS speed"
+msgstr "DNS hızı ölçülüyor"
+
+msgid "A VPN adapter was already active during the first measurement. Disconnect the VPN before measuring without it."
+msgstr "İlk ölçümde bir VPN bağdaştırıcısı zaten etkindi. VPN'siz ölçmeden önce VPN bağlantısını kesin."
+
+msgid "The public address is missing from one measurement, so a change cannot be shown."
+msgstr "Ölçümlerden birinde genel adres yok, bu yüzden değişiklik gösterilemiyor."
+
+msgid "No ping reply was measured on one side, so the delay cannot be compared."
+msgstr "Bir tarafta ping yanıtı ölçülemedi, bu yüzden gecikme karşılaştırılamıyor."
+
+msgid "Both measurements are needed."
+msgstr "İki ölçüm de gerekli."
+
+msgid "DNS speed could not be compared."
+msgstr "DNS hızı karşılaştırılamadı."
+
+msgid "The internet provider seen from outside changed, which is expected with a VPN."
+msgstr "Dışarıdan görünen internet sağlayıcısı değişti; VPN ile bu beklenen bir durumdur."

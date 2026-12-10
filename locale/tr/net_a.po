@@ -1,0 +1,539 @@
+# Turkish catalog: texts produced by network/ modules (detector, troubleshooter, health, monitor, ping, trace,
+# advanced, system_tools, speed_test).
+
+msgid "This function is only available on Windows."
+msgstr "Bu işlev yalnızca Windows'ta kullanılabilir."
+
+msgid "Adapter '{name}' enabled successfully."
+msgstr "'{name}' bağdaştırıcısı etkinleştirildi."
+
+msgid "Adapter '{name}' disabled successfully."
+msgstr "'{name}' bağdaştırıcısı devre dışı bırakıldı."
+
+msgid "Failed to enable adapter. Make sure to run as administrator. Error: {error}"
+msgstr "Bağdaştırıcı etkinleştirilemedi. Yönetici olarak çalıştırdığınızdan emin olun. Hata: {error}"
+
+msgid "Failed to disable adapter. Make sure to run as administrator. Error: {error}"
+msgstr "Bağdaştırıcı devre dışı bırakılamadı. Yönetici olarak çalıştırdığınızdan emin olun. Hata: {error}"
+
+msgid "Failed to enable adapter: netsh did not finish."
+msgstr "Bağdaştırıcı etkinleştirilemedi: netsh tamamlanmadı."
+
+msgid "Failed to disable adapter: netsh did not finish."
+msgstr "Bağdaştırıcı devre dışı bırakılamadı: netsh tamamlanmadı."
+
+msgid "The 'netsh' command was not found. This script requires it to run."
+msgstr "'netsh' komutu bulunamadı. Bu betiğin çalışması için gereklidir."
+
+msgid "APIPA address detected on {name}"
+msgstr "{name} üzerinde APIPA adresi algılandı"
+
+msgid "DHCP server not responding. Try 'ipconfig /renew'"
+msgstr "DHCP sunucusu yanıt vermiyor. 'ipconfig /renew' komutunu deneyin"
+
+msgid "DHCP server not responding. Renew the DHCP lease."
+msgstr "DHCP sunucusu yanıt vermiyor. DHCP kirasını yenileyin."
+
+msgid "No default gateway configured"
+msgstr "Varsayılan ağ geçidi yapılandırılmamış"
+
+msgid "Check DHCP settings or configure static IP"
+msgstr "DHCP ayarlarını denetleyin veya sabit IP yapılandırın"
+
+msgid "Cannot reach default gateway"
+msgstr "Varsayılan ağ geçidine erişilemiyor"
+
+msgid "Check physical connection to router/switch"
+msgstr "Yönlendirici/anahtar bağlantısını fiziksel olarak denetleyin"
+
+msgid "DNS servers not responding"
+msgstr "DNS sunucuları yanıt vermiyor"
+
+msgid "Change DNS to 8.8.8.8 and 8.8.4.4"
+msgstr "DNS'i 8.8.8.8 ve 8.8.4.4 olarak değiştirin"
+
+msgid "Multiple active network adapters detected"
+msgstr "Birden fazla etkin ağ bağdaştırıcısı algılandı"
+
+msgid "Disable unused adapters to prevent routing issues"
+msgstr "Yönlendirme sorunlarını önlemek için kullanılmayan bağdaştırıcıları devre dışı bırakın"
+
+msgid "no address"
+msgstr "adres yok"
+
+msgid "resolving"
+msgstr "çözümleniyor"
+
+msgid "not resolving"
+msgstr "çözümlenmiyor"
+
+msgid "\n--- Troubleshooting stopped ---"
+msgstr "\n--- Sorun giderme durduruldu ---"
+
+msgid "--- Automated Network Troubleshooting --- ({time})\n"
+msgstr "--- Otomatik ağ sorun giderme --- ({time})\n"
+
+msgid "1. Gathering Device and Network Information..."
+msgstr "1. Cihaz ve ağ bilgileri toplanıyor..."
+
+msgid "    Hostname: {value}"
+msgstr "    Ana bilgisayar adı: {value}"
+
+msgid "    Operating System: {value}"
+msgstr "    İşletim sistemi: {value}"
+
+msgid "    Processor: {value}"
+msgstr "    İşlemci: {value}"
+
+msgid "    Python Version: {value}\n"
+msgstr "    Python sürümü: {value}\n"
+
+msgid "    Network Interfaces:"
+msgstr "    Ağ bağdaştırıcıları:"
+
+msgid "        Name: {value}"
+msgstr "        Ad: {value}"
+
+msgid "        Status: {value}"
+msgstr "        Durum: {value}"
+
+msgid "        IPv4: {value}"
+msgstr "        IPv4: {value}"
+
+msgid "        MAC: {value}\n"
+msgstr "        MAC: {value}\n"
+
+msgid "    Default Gateway: {value}"
+msgstr "    Varsayılan ağ geçidi: {value}"
+
+msgid "    DNS Servers: {value}\n"
+msgstr "    DNS sunucuları: {value}\n"
+
+msgid "2. Performing Connectivity Tests..."
+msgstr "2. Bağlantı testleri yapılıyor..."
+
+msgid "    Pinging gateway ({host})..."
+msgstr "    Ağ geçidine ping atılıyor ({host})..."
+
+msgid "        Success ({avg:.2f}ms avg)"
+msgstr "        Başarılı (ortalama {avg:.2f}ms)"
+
+msgid "        Success ({avg:.2f}ms avg)\n"
+msgstr "        Başarılı (ortalama {avg:.2f}ms)\n"
+
+msgid "        Failed to ping gateway."
+msgstr "        Ağ geçidine ping atılamadı."
+
+msgid "Check physical connection to router/switch."
+msgstr "Yönlendirici/anahtar bağlantısını fiziksel olarak denetleyin."
+
+msgid "Ensure router is powered on."
+msgstr "Yönlendiricinin açık olduğundan emin olun."
+
+msgid "    Gateway not found, skipping ping test."
+msgstr "    Ağ geçidi bulunamadı, ping testi atlanıyor."
+
+msgid "Check DHCP settings or configure static IP."
+msgstr "DHCP ayarlarını denetleyin veya sabit IP yapılandırın."
+
+msgid "    Pinging primary DNS server ({host})..."
+msgstr "    Birincil DNS sunucusuna ping atılıyor ({host})..."
+
+msgid "        Failed to ping DNS server."
+msgstr "        DNS sunucusuna ping atılamadı."
+
+msgid "Try changing DNS to Google (8.8.8.8) or Cloudflare (1.1.1.1)."
+msgstr "DNS'i Google (8.8.8.8) veya Cloudflare (1.1.1.1) olarak değiştirmeyi deneyin."
+
+msgid "    DNS server not found, skipping ping test."
+msgstr "    DNS sunucusu bulunamadı, ping testi atlanıyor."
+
+msgid "Configure DNS servers manually."
+msgstr "DNS sunucularını elle yapılandırın."
+
+msgid "    Pinging external host ({host})..."
+msgstr "    Dış sunucuya ping atılıyor ({host})..."
+
+msgid "        Failed to ping external host.\n"
+msgstr "        Dış sunucuya ping atılamadı.\n"
+
+msgid "Check internet subscription or ISP status."
+msgstr "İnternet aboneliğinizi veya sağlayıcı durumunu denetleyin."
+
+msgid "Verify firewall settings are not blocking traffic."
+msgstr "Güvenlik duvarı ayarlarının trafiği engellemediğini doğrulayın."
+
+msgid "3. Performing Traceroute to {host}..."
+msgstr "3. {host} hedefine traceroute yapılıyor..."
+
+msgid "\n--- Troubleshooting Complete ---"
+msgstr "\n--- Sorun giderme tamamlandı ---"
+
+msgid "not available"
+msgstr "kullanılamıyor"
+
+msgid "stopped at hop {hop}"
+msgstr "{hop}. atlamada durdu"
+
+msgid "Traceroute failed: {error}"
+msgstr "Traceroute başarısız: {error}"
+
+msgid "Reply from {host}: time={time:.1f}ms"
+msgstr "{host} yanıtı: süre={time:.1f}ms"
+
+msgid "Request timeout for {host}"
+msgstr "{host} için istek zaman aşımına uğradı"
+
+msgid "Traceroute command not found."
+msgstr "Traceroute komutu bulunamadı."
+
+msgid "Request timed out"
+msgstr "İstek zaman aşımına uğradı"
+
+msgid "Unreachable (reported by {ip})"
+msgstr "Erişilemiyor ({ip} bildirdi)"
+
+msgid "No response from {ip}"
+msgstr "{ip} yanıt vermedi"
+
+msgid "May ask for your password (polkit)"
+msgstr "Parolanız istenebilir (polkit)"
+
+msgid "Requires administrator privileges"
+msgstr "Yönetici ayrıcalıkları gerekir"
+
+msgid "Neither NetworkManager (nmcli) nor dhclient was found."
+msgstr "NetworkManager (nmcli) veya dhclient bulunamadı."
+
+msgid "No DNS cache service (systemd-resolved or nscd) was found. Nothing to flush."
+msgstr "DNS önbellek hizmeti (systemd-resolved veya nscd) bulunamadı. Temizlenecek bir şey yok."
+
+msgid "No connected NetworkManager device found for any adapter."
+msgstr "Hiçbir bağdaştırıcı için bağlı NetworkManager aygıtı bulunamadı."
+
+msgid "No connected NetworkManager device found for {target}."
+msgstr "{target} için bağlı NetworkManager aygıtı bulunamadı."
+
+msgid "This feature is only available on Windows."
+msgstr "Bu özellik yalnızca Windows'ta kullanılabilir."
+
+msgid "DNS cache flushed."
+msgstr "DNS önbelleği temizlendi."
+
+msgid "Failed to ping host"
+msgstr "Sunucuya ping atılamadı"
+
+msgid "Initializing speed test..."
+msgstr "Hız testi başlatılıyor..."
+
+msgid "Finding best server..."
+msgstr "En iyi sunucu aranıyor..."
+
+msgid "Testing ping..."
+msgstr "Ping testi yapılıyor..."
+
+msgid "Speed test completed!"
+msgstr "Hız testi tamamlandı."
+
+msgid "Speedtest Error: {error}"
+msgstr "Hız testi hatası: {error}"
+
+msgid "An unexpected error occurred: {error}"
+msgstr "Beklenmeyen bir hata oluştu: {error}"
+
+msgid "Error: {error}"
+msgstr "Hata: {error}"
+
+msgid "Interface {name} appeared"
+msgstr "{name} bağdaştırıcısı göründü"
+
+msgid "Interface {name} disappeared"
+msgstr "{name} bağdaştırıcısı kayboldu"
+
+msgid "Interface {name} went up"
+msgstr "{name} bağdaştırıcısı etkinleşti"
+
+msgid "Interface {name} went down"
+msgstr "{name} bağdaştırıcısı devre dışı kaldı"
+
+msgid "{name} address changed: {old} → {new}"
+msgstr "{name} adresi değişti: {old} → {new}"
+
+msgid "Default gateway changed: {old} → {new}"
+msgstr "Varsayılan ağ geçidi değişti: {old} → {new}"
+
+msgid "Cannot write the log: {error}"
+msgstr "Günlük yazılamıyor: {error}"
+
+msgid "Connection monitor: started {started}, ran {duration} s, probe every {interval} s"
+msgstr "Bağlantı izleyici: {started} tarihinde başladı, {duration} sn çalıştı, her {interval} sn'de bir yoklama"
+
+msgid ", avg {ms} ms"
+msgstr ", ort. {ms} ms"
+
+msgid "  {target}: {probes} probes, {loss}% lost{avg}"
+msgstr "  {target}: {probes} yoklama, %{loss} kayıp{avg}"
+
+msgid "Outages: {count}"
+msgstr "Kesintiler: {count}"
+
+msgid "  {start} {target} down ({layer}), {duration} s"
+msgstr "  {start} {target} kapalı ({layer}), {duration} sn"
+
+msgid "Unstable: {count} outage(s) ({layers})"
+msgstr "Kararsız: {count} kesinti ({layers})"
+
+msgid "{minutes:.1f} min · {count} outage · {loss:.1f}% internet loss"
+msgstr "{minutes:.1f} dk · {count} kesinti · %{loss:.1f} internet kaybı"
+
+msgid "{minutes:.1f} min · {count} outages · {loss:.1f}% internet loss"
+msgstr "{minutes:.1f} dk · {count} kesinti · %{loss:.1f} internet kaybı"
+
+msgid "Connection monitor session"
+msgstr "Bağlantı izleyici oturumu"
+
+msgid "- Started: {value}"
+msgstr "- Başlangıç: {value}"
+
+msgid "- Ended: {value}"
+msgstr "- Bitiş: {value}"
+
+msgid "- Duration: {minutes} min {seconds} s ({rounds} rounds, probe every {interval:g} s, outage after {threshold} failed probe(s))"
+msgstr "- Süre: {minutes} dk {seconds} sn ({rounds} tur, her {interval:g} sn'de bir yoklama, {threshold} başarısız yoklamadan sonra kesinti)"
+
+msgid "- Verdict: **{verdict}**"
+msgstr "- Sonuç: **{verdict}**"
+
+msgid "## Targets"
+msgstr "## Hedefler"
+
+msgid "| Target | Address | Loss | Min | Avg | p95 | Max | Jitter | Outages | Downtime |"
+msgstr "| Hedef | Adres | Kayıp | Min | Ort. | p95 | Maks. | Jitter | Kesintiler | Kapalı kalma |"
+
+msgid "## Outages"
+msgstr "## Kesintiler"
+
+msgid "| Start | End | Duration | Target | Layer |"
+msgstr "| Başlangıç | Bitiş | Süre | Hedef | Katman |"
+
+msgid "still down"
+msgstr "hâlâ kapalı"
+
+msgid "No outages in this session."
+msgstr "Bu oturumda kesinti olmadı."
+
+msgid "## Interface and gateway changes"
+msgstr "## Bağdaştırıcı ve ağ geçidi değişiklikleri"
+
+msgid "None."
+msgstr "Yok."
+
+msgid "Layers: *Local network* = the gateway did not answer (cable, Wi-Fi, adapter or router); *Internet provider* = the gateway answered but the internet did not; *DNS* = the internet answered but name lookups failed."
+msgstr "Katmanlar: *Yerel ağ* = ağ geçidi yanıt vermedi (kablo, Wi-Fi, bağdaştırıcı veya yönlendirici); *İnternet sağlayıcı* = ağ geçidi yanıt verdi ama internet vermedi; *DNS* = internet yanıt verdi ama ad sorguları başarısız oldu."
+
+msgid "resolv.conf"
+msgstr "resolv.conf"
+
+msgid "Winsock catalog"
+msgstr "Winsock kataloğu"
+
+msgid "  (interface down)"
+msgstr "  (bağdaştırıcı kapalı)"
+
+msgid "route {dst} points to {dev}, which is down or missing"
+msgstr "{dst} rotası kapalı veya eksik olan {dev} bağdaştırıcısını gösteriyor"
+
+msgid "0.0.0.0/1 + 128.0.0.0/1 routes override the default route; this is how VPN clients capture traffic"
+msgstr "0.0.0.0/1 + 128.0.0.0/1 rotaları varsayılan rotayı geçersiz kılıyor; VPN istemcileri trafiği böyle ele geçirir"
+
+msgid "Several default routes exist; the lowest metric wins."
+msgstr "Birden fazla varsayılan rota var; en düşük metrik kazanır."
+
+msgid "policy rule {priority}: table {table}"
+msgstr "ilke kuralı {priority}: tablo {table}"
+
+msgid "extra routing rules exist although no VPN interface is up"
+msgstr "Hiçbir VPN bağdaştırıcısı açık olmadığı hâlde ek yönlendirme kuralları var"
+
+msgid "0.0.0.0/1 + 128.0.0.0/1 routes override the default route (VPN style)"
+msgstr "0.0.0.0/1 + 128.0.0.0/1 rotaları varsayılan rotayı geçersiz kılıyor (VPN tarzı)"
+
+msgid "0/1 + 128.0/1 routes override the default route (VPN style)"
+msgstr "0/1 + 128.0/1 rotaları varsayılan rotayı geçersiz kılıyor (VPN tarzı)"
+
+msgid "No default route: traffic cannot leave this network."
+msgstr "Varsayılan rota yok: trafik bu ağdan çıkamıyor."
+
+msgid "Renew the DHCP lease or reconnect the network."
+msgstr "DHCP kirasını yenileyin veya ağa yeniden bağlanın."
+
+msgid "Problem: {problem}"
+msgstr "Sorun: {problem}"
+
+msgid "Disconnect or remove the leftover VPN connection; then renew the IP address. A reboot also clears routes that a removed VPN left behind."
+msgstr "Artık kalan VPN bağlantısını kesin veya kaldırın; ardından IP adresini yenileyin. Yeniden başlatma da kaldırılan bir VPN'in bıraktığı rotaları temizler."
+
+msgid "Default route looks normal."
+msgstr "Varsayılan rota normal görünüyor."
+
+msgid "No DNS server is configured."
+msgstr "Yapılandırılmış DNS sunucusu yok."
+
+msgid "Renew the IP address or set DNS manually (for example 1.1.1.1 and 8.8.8.8)."
+msgstr "IP adresini yenileyin veya DNS'i elle ayarlayın (örneğin 1.1.1.1 ve 8.8.8.8)."
+
+msgid "{server}: answered in {ms:.1f} ms (rcode {rcode})"
+msgstr "{server}: {ms:.1f} ms içinde yanıt verdi (rcode {rcode})"
+
+msgid "{server}: no answer within 2 s"
+msgstr "{server}: 2 sn içinde yanıt yok"
+
+msgid "up"
+msgstr "açık"
+
+msgid "down"
+msgstr "kapalı"
+
+msgid "per-link DNS on {iface} ({state}): {servers}"
+msgstr "{iface} üzerindeki bağlantıya özel DNS ({state}): {servers}"
+
+msgid "servers on {iface}"
+msgstr "{iface} üzerindeki sunucular"
+
+msgid "None of the configured DNS servers answer."
+msgstr "Yapılandırılmış DNS sunucularının hiçbiri yanıt vermiyor."
+
+msgid "Flush the DNS cache and renew the IP address. If a VPN was removed, its DNS servers may still be configured; remove them or switch to 1.1.1.1 / 8.8.8.8."
+msgstr "DNS önbelleğini temizleyin ve IP adresini yenileyin. Bir VPN kaldırıldıysa DNS sunucuları hâlâ yapılandırılmış olabilir; bunları kaldırın veya 1.1.1.1 / 8.8.8.8 kullanın."
+
+msgid "Some DNS servers do not answer: {servers}."
+msgstr "Bazı DNS sunucuları yanıt vermiyor: {servers}."
+
+msgid "Lookups that hit a dead server stall for seconds, which feels like short drops. Remove the dead server (often left by a VPN) and flush the DNS cache."
+msgstr "Yanıt vermeyen bir sunucuya giden sorgular saniyelerce takılır; bu kısa kopmalar gibi hissedilir. Yanıt vermeyen sunucuyu (genellikle bir VPN bırakır) kaldırın ve DNS önbelleğini temizleyin."
+
+msgid "All {count} DNS server(s) answer."
+msgstr "Tüm DNS sunucuları ({count}) yanıt veriyor."
+
+msgid "profile '{name}'"
+msgstr "profil '{name}'"
+
+msgid "No VPN adapters or VPN profiles found."
+msgstr "VPN bağdaştırıcısı veya VPN profili bulunamadı."
+
+msgid ", has an IPv4 address"
+msgstr ", IPv4 adresi var"
+
+msgid "{count} VPN connection(s) are active; traffic may go through them."
+msgstr "{count} VPN bağlantısı etkin; trafik bunlar üzerinden geçebilir."
+
+msgid "VPN adapters or profiles are present but not connected. If you removed that VPN, these are leftovers."
+msgstr "VPN bağdaştırıcıları veya profilleri var ama bağlı değil. O VPN'i kaldırdıysanız bunlar artık kalanlardır."
+
+msgid "Delete unused VPN profiles and adapters (Linux: nmcli connection delete <name>; Windows: Device Manager → Network adapters → uninstall the TAP/Wintun/WireGuard adapter)."
+msgstr "Kullanılmayan VPN profillerini ve bağdaştırıcılarını silin (Linux: nmcli connection delete <ad>; Windows: Aygıt Yöneticisi → Ağ bağdaştırıcıları → TAP/Wintun/WireGuard bağdaştırıcısını kaldırın)."
+
+msgid "Windows (WinINET) proxy is enabled for this user"
+msgstr "Bu kullanıcı için Windows (WinINET) proxy'si etkin"
+
+msgid "set"
+msgstr "ayarlı"
+
+msgid "WinHTTP proxy: {server}"
+msgstr "WinHTTP proxy: {server}"
+
+msgid "environment {var}={value}"
+msgstr "ortam {var}={value}"
+
+msgid "KDE proxy enabled (ProxyType={type}) in {path}"
+msgstr "KDE proxy etkin (ProxyType={type}): {path}"
+
+msgid "GNOME proxy mode: {mode}"
+msgstr "GNOME proxy modu: {mode}"
+
+msgid "A proxy is configured. If it is unreachable, web traffic fails while ping still works."
+msgstr "Bir proxy yapılandırılmış. Erişilemezse ping çalışırken web trafiği başarısız olur."
+
+msgid "Turn the proxy off in system settings if you did not set it up on purpose."
+msgstr "Proxy'yi bilerek kurmadıysanız sistem ayarlarından kapatın."
+
+msgid "No system proxy is configured."
+msgstr "Sistem proxy'si yapılandırılmamış."
+
+msgid "Skipped: {target} does not answer ping."
+msgstr "Atlandı: {target} ping'e yanıt vermiyor."
+
+msgid "Full-size 1500-byte packets reach the internet."
+msgstr "Tam boyutlu 1500 baytlık paketler internete ulaşıyor."
+
+msgid "Path MTU is {mtu} bytes and the network reports it correctly."
+msgstr "Yol MTU'su {mtu} bayt ve ağ bunu doğru bildiriyor."
+
+msgid "Largest unfragmented ping payload: {size} bytes"
+msgstr "Parçalanmayan en büyük ping yükü: {size} bayt"
+
+msgid "1492 is normal for PPPoE connections."
+msgstr "PPPoE bağlantıları için 1492 normaldir."
+
+msgid "Packets above {mtu} bytes are dropped silently (MTU black hole)."
+msgstr "{mtu} bayttan büyük paketler sessizce düşürülüyor (MTU kara deliği)."
+
+msgid "Some sites will hang or load partially. Lower the interface MTU to {mtu} or fix the router or VPN that drops the 'fragmentation needed' messages."
+msgstr "Bazı siteler takılır veya kısmen yüklenir. Bağdaştırıcı MTU'sunu {mtu} değerine düşürün veya 'fragmentation needed' iletilerini düşüren yönlendiriciyi ya da VPN'i düzeltin."
+
+msgid "No IPv6 default route; IPv4 is used."
+msgstr "IPv6 varsayılan rotası yok; IPv4 kullanılıyor."
+
+msgid "IPv6 works."
+msgstr "IPv6 çalışıyor."
+
+msgid "An IPv6 route exists but IPv6 does not reach the internet."
+msgstr "Bir IPv6 rotası var ama IPv6 internete ulaşmıyor."
+
+msgid "Connections may stall before falling back to IPv4. Fix IPv6 on the router or disable it on this connection."
+msgstr "Bağlantılar IPv4'e dönmeden önce takılabilir. IPv6'yı yönlendiricide düzeltin veya bu bağlantıda devre dışı bırakın."
+
+msgid "Cannot read {path}: {error}"
+msgstr "{path} okunamıyor: {error}"
+
+msgid "resolv.conf was written by a VPN tool."
+msgstr "resolv.conf bir VPN aracı tarafından yazılmış."
+
+msgid "Restore it: sudo ln -sf ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf, then restart NetworkManager."
+msgstr "Geri yükleyin: sudo ln -sf ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf, ardından NetworkManager'ı yeniden başlatın."
+
+msgid "resolv.conf is a static file, not managed by the network service."
+msgstr "resolv.conf sabit bir dosya; ağ hizmeti tarafından yönetilmiyor."
+
+msgid "Managed by the system resolver."
+msgstr "Sistem çözümleyicisi tarafından yönetiliyor."
+
+msgid "layered provider, "
+msgstr "katmanlı sağlayıcı, "
+
+msgid "unnamed"
+msgstr "adsız"
+
+msgid "{path} ({kind}{name}, {catalog}-bit catalog)"
+msgstr "{path} ({kind}{name}, {catalog} bit katalog)"
+
+msgid "The Winsock catalog could not be read."
+msgstr "Winsock kataloğu okunamadı."
+
+msgid "Non-Windows network providers are installed in Winsock (often left by VPN or security software)."
+msgstr "Winsock'ta Windows'a ait olmayan ağ sağlayıcıları kurulu (genellikle VPN veya güvenlik yazılımları bırakır)."
+
+msgid "Run 'netsh winsock reset' as administrator and restart."
+msgstr "Yönetici olarak 'netsh winsock reset' komutunu çalıştırın ve yeniden başlatın."
+
+msgid "Only Windows providers are registered ({count} catalog entries)."
+msgstr "Yalnızca Windows sağlayıcıları kayıtlı ({count} katalog girdisi)."
+
+msgid "Check could not run: {error}"
+msgstr "Denetim çalıştırılamadı: {error}"
+
+msgid "Network health scan"
+msgstr "Ağ sağlığı taraması"
+
+msgid "    Fix: {fix}"
+msgstr "    Çözüm: {fix}"

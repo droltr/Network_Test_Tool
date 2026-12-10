@@ -1,22 +1,28 @@
 """'Ask AI agent': prepare a diagnostic package for the user's own AI assistant."""
 import os
 
-from PyQt5.QtCore import Qt, QThread, QSettings, QStandardPaths, QUrl, pyqtSignal
-from PyQt5.QtGui import QDesktopServices
-from PyQt5.QtWidgets import (QDialog, QHBoxLayout, QVBoxLayout, QWidget, QCheckBox, QComboBox, QPlainTextEdit,
+from PySide6.QtCore import Qt, QThread, QStandardPaths, QUrl, Signal
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import (QDialog, QHBoxLayout, QVBoxLayout, QWidget, QCheckBox, QComboBox, QPlainTextEdit,
                              QListWidget, QListWidgetItem, QApplication, QAbstractItemView, QSizePolicy)
 
 from gui.file_dialogs import get_existing_directory, get_save_file_name
+from gui.app_settings import app_settings
 from gui.pages.base import finish_thread
 from gui.recent import recent_store, KIND_TITLES
 from gui.styles.modern_theme import Colors, mono_font, ui_font
 from gui.widgets.common import (Card, Label, LineInput, section_label, button, link_button, hbox, chip_group,
                                 selected_key, relative_time)
 from network import ai_handoff
+from utils.i18n import _, N_
+
+
+# Marked for the catalog; ai_handoff.MODES stays the English source of the exported package
+_MODE_TITLES = {"simple": N_("Simple explanation"), "expert": N_("Expert analysis")}
 
 
 class SnapshotThread(QThread):
-    done = pyqtSignal(object)
+    done = Signal(object)
 
     def run(self):
         try:
@@ -57,11 +63,11 @@ class AskAiDialog(QDialog):
     def __init__(self, logs_provider, parent=None):
         """logs_provider() returns {log name: text} for logs collected in this session."""
         super().__init__(parent)
-        self.setWindowTitle("Ask AI agent")
+        self.setWindowTitle(_("Ask AI agent"))
         self.resize(1120, 720)
         self.setMinimumSize(980, 640)
         self.setStyleSheet(f"QDialog {{ background: {Colors.BG}; }}")
-        self.settings = QSettings("NetworkTools", "AskAi")
+        self.settings = app_settings("AskAi")
         self.logs_provider = logs_provider
         self.snapshot = None
         self.thread = None
@@ -74,18 +80,18 @@ class AskAiDialog(QDialog):
         # ---------------------------------------------------------------- options
         options = QVBoxLayout()
         options.setSpacing(10)
-        intro = Label("Collects this computer's network information and your test results into one file, "
-                      "with instructions for an AI assistant. Paste it into ChatGPT, Claude, Gemini or any "
-                      "other assistant you use. Nothing is sent by this app.", 12, color=Colors.TEXT)
+        intro = Label(_("Collects this computer's network information and your test results into one file, "
+                        "with instructions for an AI assistant. Paste it into ChatGPT, Claude, Gemini or any "
+                        "other assistant you use. Nothing is sent by this app."), 12, color=Colors.TEXT)
         intro.setWordWrap(True)
         options.addWidget(intro)
 
         include = Card(margins=(14, 12, 14, 12), spacing=6)
-        include.body.addWidget(section_label("Include"))
-        self.include_system = QCheckBox("System, network information and detected issues")
+        include.body.addWidget(section_label(_("Include")))
+        self.include_system = QCheckBox(_("System, network information and detected issues"))
         self.include_system.setChecked(True)
         include.body.addWidget(self.include_system)
-        include.body.addWidget(Label("Recent test results", 12, color=Colors.TEXT_MUTED))
+        include.body.addWidget(Label(_("Recent test results"), 12, color=Colors.TEXT_MUTED))
         self.results_list = QListWidget()
         self.results_list.setSelectionMode(QAbstractItemView.NoSelection)
         self.results_list.setFixedHeight(130)
@@ -102,18 +108,18 @@ class AskAiDialog(QDialog):
         options.addWidget(include)
 
         analysis = Card(margins=(14, 12, 14, 12), spacing=8)
-        analysis.body.addWidget(section_label("Analysis"))
-        self.mode_group, mode_row = chip_group(self, list(ai_handoff.MODES.items()), "simple")
-        analysis.body.addLayout(hbox(Label("Mode", 12, color=Colors.TEXT_MUTED), mode_row, "stretch", spacing=8))
+        analysis.body.addWidget(section_label(_("Analysis")))
+        self.mode_group, mode_row = chip_group(self, [(key, _(text)) for key, text in _MODE_TITLES.items()], "simple")
+        analysis.body.addLayout(hbox(Label(_("Mode"), 12, color=Colors.TEXT_MUTED), mode_row, "stretch", spacing=8))
         self.language = QComboBox()
         self.language.addItems(ai_handoff.ANSWER_LANGUAGES)
         self.language.setFont(ui_font(12))
         self.language.setFixedHeight(30)
-        analysis.body.addLayout(hbox(Label("Answer in", 12, color=Colors.TEXT_MUTED), self.language, "stretch",
+        analysis.body.addLayout(hbox(Label(_("Answer in"), 12, color=Colors.TEXT_MUTED), self.language, "stretch",
                                      spacing=8))
         self.question = QPlainTextEdit()
-        self.question.setPlaceholderText("Your question (optional), e.g. \"My internet drops for a few seconds "
-                                         "every hour. Why?\"")
+        self.question.setPlaceholderText(_("Your question (optional), e.g. \"My internet drops for a few seconds "
+                                           "every hour. Why?\""))
         self.question.setFont(ui_font(12.5))
         self.question.setFixedHeight(70)
         self.question.setStyleSheet(f"QPlainTextEdit {{ border: 1px solid {Colors.BORDER}; border-radius: 6px; }}")
@@ -121,11 +127,11 @@ class AskAiDialog(QDialog):
         options.addWidget(analysis)
 
         privacy = Card(margins=(14, 12, 14, 12), spacing=6)
-        privacy.body.addWidget(section_label("Privacy"))
-        self.mask_mac = QCheckBox("Mask MAC addresses")
-        self.mask_ip = QCheckBox("Mask public IP addresses")
-        self.mask_ip.setToolTip("Local addresses stay visible")
-        self.mask_host = QCheckBox("Mask the computer name")
+        privacy.body.addWidget(section_label(_("Privacy")))
+        self.mask_mac = QCheckBox(_("Mask MAC addresses"))
+        self.mask_ip = QCheckBox(_("Mask public IP addresses"))
+        self.mask_ip.setToolTip(_("Local addresses stay visible"))
+        self.mask_host = QCheckBox(_("Mask the computer name"))
         for box in (self.mask_mac, self.mask_ip, self.mask_host):
             box.setChecked(True)
             privacy.body.addWidget(box)
@@ -141,9 +147,9 @@ class AskAiDialog(QDialog):
         right = QVBoxLayout()
         right.setSpacing(10)
         self.preview_info = Label("", 11.5, color=Colors.TEXT_MUTED)
-        refresh = link_button("Collect again")
+        refresh = link_button(_("Collect again"))
         refresh.clicked.connect(self.collect)
-        right.addLayout(hbox(section_label("Preview"), 8, self.preview_info, "stretch", refresh))
+        right.addLayout(hbox(section_label(_("Preview")), 8, self.preview_info, "stretch", refresh))
         self.preview = QPlainTextEdit()
         self.preview.setReadOnly(True)
         self.preview.setFont(mono_font(11.5))
@@ -153,30 +159,30 @@ class AskAiDialog(QDialog):
         self.preview.setLineWrapMode(QPlainTextEdit.NoWrap)
         right.addWidget(self.preview, 1)
 
-        self.folder_input = LineInput("Save folder", height=32)
+        self.folder_input = LineInput(_("Save folder"), height=32)
         self.folder_input.setText(self.settings.value("folder", default_folder(), type=str))
-        browse = button("Browse…", "secondary", 32)
+        browse = button(_("Browse…"), "secondary", 32)
         browse.clicked.connect(self.choose_folder)
-        right.addLayout(hbox(Label("Save folder", 12, color=Colors.TEXT_MUTED), self.folder_input, browse,
+        right.addLayout(hbox(Label(_("Save folder"), 12, color=Colors.TEXT_MUTED), self.folder_input, browse,
                              spacing=8))
 
-        self.copy_btn = button("Copy to clipboard", "primary", 34)
+        self.copy_btn = button(_("Copy to clipboard"), "primary", 34)
         self.copy_btn.clicked.connect(self.copy)
-        self.save_btn = button("Save to folder", "secondary", 34)
+        self.save_btn = button(_("Save to folder"), "secondary", 34)
         self.save_btn.clicked.connect(self.save_to_folder)
-        self.save_as_btn = button("Save as…", "secondary", 34)
+        self.save_as_btn = button(_("Save as…"), "secondary", 34)
         self.save_as_btn.clicked.connect(self.save_as)
         self.status = StatusLabel()
-        self.open_folder = link_button("Open folder")
+        self.open_folder = link_button(_("Open folder"))
         self.open_folder.setVisible(False)
         self.open_folder.clicked.connect(lambda: QDesktopServices.openUrl(
             QUrl.fromLocalFile(os.path.dirname(self.last_saved))))
-        close = button("Close", "secondary", 34)
+        close = button(_("Close"), "secondary", 34)
         close.clicked.connect(self.accept)
         right.addLayout(hbox(self.copy_btn, self.save_btn, self.save_as_btn, "stretch", close, spacing=8))
         # Status on its own row: a long saved path must not squeeze the buttons
         right.addLayout(hbox(self.status, self.open_folder, spacing=8))
-        hint = Label("Then open your AI assistant and paste (Ctrl+V), or attach the saved .md file.", 11.5,
+        hint = Label(_("Then open your AI assistant and paste (Ctrl+V), or attach the saved .md file."), 11.5,
                      color=Colors.TEXT_MUTED)
         right.addWidget(hint)
         root.addLayout(right, 1)
@@ -197,7 +203,7 @@ class AskAiDialog(QDialog):
         self.results_list.blockSignals(True)
         self.results_list.clear()
         for index, entry in enumerate(recent_store().items()[:15]):
-            text = (f"{KIND_TITLES.get(entry['kind'], entry['kind'])} · {entry['target']} · {entry['summary']} · "
+            text = (f"{_(KIND_TITLES.get(entry['kind'], entry['kind']))} · {entry['target']} · {entry['summary']} · "
                     f"{relative_time(entry['time'])}")
             item = QListWidgetItem(text)
             item.setToolTip(text)
@@ -207,13 +213,13 @@ class AskAiDialog(QDialog):
             item.setData(Qt.UserRole, entry['id'])
             self.results_list.addItem(item)
         if not self.results_list.count():
-            item = QListWidgetItem("No tests yet in this profile.")
+            item = QListWidgetItem(_("No tests yet in this profile."))
             item.setFlags(Qt.NoItemFlags)
             self.results_list.addItem(item)
         self.results_list.blockSignals(False)
 
         for name, text in self.logs_provider().items():
-            box = QCheckBox(f"{name} ({len(text.splitlines())} lines)")
+            box = QCheckBox(_("{name} ({count} lines)").format(name=name, count=len(text.splitlines())))
             box.setChecked(True)
             box.toggled.connect(self.render)
             self.logs_box.addWidget(box)
@@ -222,7 +228,7 @@ class AskAiDialog(QDialog):
     def collect(self):
         if self.thread and self.thread.isRunning():
             return
-        self.preview_info.setText("Collecting network information…")
+        self.preview_info.setText(_("Collecting network information…"))
         self.copy_btn.setEnabled(False)
         self.thread = SnapshotThread(self)
         self.thread.done.connect(self.on_snapshot)
@@ -256,22 +262,22 @@ class AskAiDialog(QDialog):
             privacy={"mac": self.mask_mac.isChecked(), "public_ip": self.mask_ip.isChecked(),
                      "hostname": self.mask_host.isChecked()})
 
-    def render(self, *_):
+    def render(self, *_args):
         if self.snapshot is None:
             return
         text = self.package()
         scroll = self.preview.verticalScrollBar().value()
         self.preview.setPlainText(text)
         self.preview.verticalScrollBar().setValue(scroll)
-        self.preview_info.setText(f"{len(text):,} characters · Markdown with a JSON data block")
+        self.preview_info.setText(_("{count} characters · Markdown with a JSON data block").format(count=f"{len(text):,}"))
 
     # ---------------------------------------------------------------- output
     def copy(self):
         QApplication.clipboard().setText(self.package())
-        self.show_status("Copied. Paste it into your AI assistant.", Colors.GREEN)
+        self.show_status(_("Copied. Paste it into your AI assistant."), Colors.GREEN)
 
     def choose_folder(self):
-        folder = get_existing_directory(self, "Choose save folder", self.folder_input.text())
+        folder = get_existing_directory(self, _("Choose save folder"), self.folder_input.text())
         if folder:
             self.folder_input.setText(folder)
             self.settings.setValue("folder", folder)
@@ -282,11 +288,11 @@ class AskAiDialog(QDialog):
             with open(path, "w", encoding="utf-8") as f:
                 f.write(self.package())
         except OSError as e:
-            self.show_status(f"Could not save: {e}", Colors.RED)
+            self.show_status(_("Could not save: {reason}").format(reason=e), Colors.RED)
             return
         self.last_saved = path
         self.settings.setValue("folder", os.path.dirname(path))
-        self.show_status(f"Saved {path}", Colors.GREEN)
+        self.show_status(_("Saved {path}").format(path=path), Colors.GREEN)
         self.open_folder.setVisible(True)
 
     def save_to_folder(self):
@@ -295,8 +301,8 @@ class AskAiDialog(QDialog):
 
     def save_as(self):
         start = os.path.join(self.folder_input.text().strip() or default_folder(), ai_handoff.default_filename())
-        path = get_save_file_name(self, "Save diagnostics for AI", start,
-                                  "Markdown (*.md);;Text Files (*.txt);;All Files (*)")
+        path = get_save_file_name(self, _("Save diagnostics for AI"), start,
+                                  _("Markdown (*.md);;Text Files (*.txt);;All Files (*)"))
         if path:
             self.folder_input.setText(os.path.dirname(path))
             self.write(path)
@@ -308,6 +314,9 @@ class AskAiDialog(QDialog):
     def done(self, result):
         # The snapshot runs system commands; a slow one is detached rather than blocking the close
         if not finish_thread(self.thread, 3000):
-            self.thread.done.disconnect()
+            try:
+                self.thread.done.disconnect()
+            except (TypeError, RuntimeError):
+                pass
             self.thread = None
         super().done(result)

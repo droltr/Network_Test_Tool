@@ -1,0 +1,7 @@
+# Turkish catalog: help dialog texts that no other catalog has.
+
+msgid "Not found"
+msgstr "Bulunamadı"
+
+msgid "The help page `{filename}` is missing from this build."
+msgstr "`{filename}` yardım sayfası bu sürümde yok."

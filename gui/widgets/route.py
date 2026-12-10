@@ -1,10 +1,11 @@
 """Vertical hop list for the Diagnose host route pane."""
-from PyQt5.QtCore import Qt, QRectF, QPointF
-from PyQt5.QtGui import QPainter, QPen, QColor, QFontMetricsF
-from PyQt5.QtWidgets import QWidget, QSizePolicy
+from PySide6.QtCore import Qt, QRectF, QPointF
+from PySide6.QtGui import QPainter, QPen, QColor, QFontMetricsF
+from PySide6.QtWidgets import QWidget, QSizePolicy
 
 from gui.styles.modern_theme import Colors, mono_font
 from gui.widgets.common import PulseClock
+from utils.i18n import _
 
 ROW_HEIGHT = 40
 BAR_WIDTH = 90
@@ -40,7 +41,7 @@ class HopList(QWidget):
     def _rows(self):
         rows = list(self.hops)
         if self.probing is not None:
-            rows.append({'hop': self.probing, 'ip': 'probing…', 'ms': None, 'status': 'probing'})
+            rows.append({'hop': self.probing, 'ip': _('probing…'), 'ms': None, 'status': 'probing'})
         return rows
 
     def _resize(self):
@@ -110,7 +111,7 @@ class HopList(QWidget):
             p.setFont(ms_font)
             if status == 'timeout':
                 p.setPen(QColor(Colors.RED))
-                text = "timeout"
+                text = _("timeout")
             elif ms is not None:
                 p.setPen(QColor(Colors.TEXT_MUTED))
                 text = f"{ms:.1f} ms"

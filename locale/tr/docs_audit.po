@@ -1,0 +1,4 @@
+# Turkish catalog: help topic titles added with the History and Command line guide pages.
+
+msgid "Command line mode"
+msgstr "Komut satırı modu"

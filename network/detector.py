@@ -10,13 +10,13 @@ import ipaddress
 import re
 import logging
 
+from network import targets
 from network.ping import ping_reply
 from utils import winnet
-from utils.paths import log_file_path, run_command
+from utils.i18n import _
+from utils.paths import run_command
 
-# Configure logging to a file in the per-user state directory
-logging.basicConfig(filename=log_file_path('network_detector_debug.log'), level=logging.DEBUG,
-                    format='%(asctime)s - %(levelname)s - %(message)s', encoding='utf-8')
+logger = logging.getLogger(__name__)
 
 # Try to import netifaces, use fallback if not available
 try:
@@ -40,20 +40,20 @@ class NetworkDetector:
                 'interfaces': self.get_network_interfaces(),
                 'timestamp': datetime.now().isoformat()
             }
-            logging.debug(f"NetworkDetector.get_network_info - Collected info: {info}")
+            logger.debug("get_network_info - collected %d fields, %d interfaces", len(info), len(info["interfaces"]))
             return info
         except Exception as e:
-            logging.error(f"NetworkDetector.get_network_info - {e}")
+            logger.error(f"NetworkDetector.get_network_info - {e}")
             return {'error': str(e)}
     
     def get_hostname(self):
         """Get computer hostname"""
         try:
             hostname = socket.gethostname()
-            logging.debug(f"get_hostname - {hostname}")
+            logger.debug(f"get_hostname - {hostname}")
             return hostname
         except Exception as e:
-            logging.error(f"get_hostname - {e}")
+            logger.error(f"get_hostname - {e}")
             return "N/A"
     
     def get_local_ip(self) -> list[str]:
@@ -64,9 +64,9 @@ class NetworkDetector:
                 for addr in addrs:
                     if addr.family == socket.AF_INET and not addr.address.startswith('127.'): # Exclude loopback
                         ip_addresses.append(addr.address)
-            logging.debug(f"get_local_ip - {ip_addresses}")
+            logger.debug(f"get_local_ip - {ip_addresses}")
         except Exception as e:
-            logging.error(f"get_local_ip - {e}")
+            logger.error(f"get_local_ip - {e}")
         return ip_addresses if ip_addresses else ["N/A"]
     
     def get_default_gateway(self) -> list[str]:
@@ -79,9 +79,9 @@ class NetworkDetector:
                     if gw_family in gws and gws[gw_family]:
                         for gw_info in gws[gw_family]:
                             gateways.append(gw_info[0])
-                logging.debug(f"get_default_gateway - {gateways}")
+                logger.debug(f"get_default_gateway - {gateways}")
             except Exception as e:
-                logging.error(f"get_default_gateway - {e}")
+                logger.error(f"get_default_gateway - {e}")
         
         if not gateways and self.platform == "windows":
             # IP Helper API instead of ipconfig, whose "Default Gateway" label is translated
@@ -89,13 +89,13 @@ class NetworkDetector:
                 if adapter['up']:
                     gateways += [g for g in adapter['gateways']
                                  if '.' in g and g != '0.0.0.0' and g not in gateways]
-            logging.debug(f"get_default_gateway (GetAdaptersAddresses) - {gateways}")
+            logger.debug(f"get_default_gateway (GetAdaptersAddresses) - {gateways}")
 
         if not gateways and self.platform == "linux":
             for _iface, gateway in self._linux_default_routes():
                 if gateway not in gateways:
                     gateways.append(gateway)
-            logging.debug(f"get_default_gateway (/proc/net/route) - {gateways}")
+            logger.debug(f"get_default_gateway (/proc/net/route) - {gateways}")
         return gateways if gateways else ["N/A"]
 
     def _linux_default_routes(self):
@@ -115,7 +115,7 @@ class NetworkDetector:
                     gateway = socket.inet_ntoa(bytes.fromhex(gateway_hex)[::-1])
                     routes.append((metric, iface, gateway))
         except (OSError, ValueError, StopIteration) as e:
-            logging.error(f"_linux_default_routes - {e}")
+            logger.error(f"_linux_default_routes - {e}")
         return [(iface, gateway) for _metric, iface, gateway in sorted(routes)]
 
     @staticmethod
@@ -124,7 +124,7 @@ class NetworkDetector:
         try:
             return winnet.adapter_addresses() or []
         except (OSError, ValueError) as e:
-            logging.error(f"GetAdaptersAddresses - {e}")
+            logger.error(f"GetAdaptersAddresses - {e}")
             return []
 
     def get_primary_interface(self):
@@ -146,7 +146,7 @@ class NetworkDetector:
         # Fallback: the address the OS would use to reach the internet
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-                s.connect(("8.8.8.8", 53))
+                s.connect(targets.get("dns_probe_address"))
                 ip = s.getsockname()[0]
             for name in addrs:
                 if ipv4_of(name) == ip:
@@ -181,9 +181,9 @@ class NetworkDetector:
                 upstream = [ip for ip in dns_servers if not ip.startswith('127.')]
                 if upstream:
                     dns_servers = upstream
-            logging.debug(f"get_dns_servers - {dns_servers}")
+            logger.debug(f"get_dns_servers - {dns_servers}")
         except Exception as e:
-            logging.error(f"get_dns_servers - {e}")
+            logger.error(f"get_dns_servers - {e}")
         return dns_servers if dns_servers else ["N/A"]
     
     def _resolvectl_dns_servers(self):
@@ -205,18 +205,18 @@ class NetworkDetector:
             for interface, addrs in interfaces.items():
                 for addr in addrs:
                     if addr.family == psutil.AF_LINK and addr.address != '00:00:00:00:00:00':
-                        logging.debug(f"get_mac_address - {addr.address}")
+                        logger.debug("get_mac_address - found")
                         return addr.address
-            logging.debug(f"get_mac_address - No MAC found")
+            logger.debug(f"get_mac_address - No MAC found")
             return "N/A"
         except Exception as e:
-            logging.error(f"get_mac_address - {e}")
+            logger.error(f"get_mac_address - {e}")
             return "N/A"
     
     def get_connection_status(self):
         """Get network connection status"""
         connections = []
-        logging.debug("Getting connection status...")
+        logger.debug("Getting connection status...")
         
         # Test internet connectivity
         try:
@@ -225,9 +225,9 @@ class NetworkDetector:
                 'status': 'Connected' if internet_status else 'Disconnected',
                 'description': 'Internet Connection'
             })
-            logging.debug(f"Internet connection status: {'Connected' if internet_status else 'Disconnected'}")
+            logger.debug(f"Internet connection status: {'Connected' if internet_status else 'Disconnected'}")
         except Exception as e:
-            logging.error(f"Error checking internet connection: {str(e)}")
+            logger.error(f"Error checking internet connection: {str(e)}")
             connections.append({
                 'status': 'Error',
                 'description': 'Internet Connection'
@@ -240,9 +240,9 @@ class NetworkDetector:
                 'status': 'Connected' if local_status else 'Disconnected',
                 'description': 'Local Network'
             })
-            logging.debug(f"Local network status: {'Connected' if local_status else 'Disconnected'}")
+            logger.debug(f"Local network status: {'Connected' if local_status else 'Disconnected'}")
         except Exception as e:
-            logging.error(f"Error checking local network: {str(e)}")
+            logger.error(f"Error checking local network: {str(e)}")
             connections.append({
                 'status': 'Error',
                 'description': 'Local Network'
@@ -255,15 +255,15 @@ class NetworkDetector:
                 'status': 'Working' if dns_status else 'Failed',
                 'description': 'DNS Resolution'
             })
-            logging.debug(f"DNS resolution status: {'Working' if dns_status else 'Failed'}")
+            logger.debug(f"DNS resolution status: {'Working' if dns_status else 'Failed'}")
         except Exception as e:
-            logging.error(f"Error checking DNS resolution: {str(e)}")
+            logger.error(f"Error checking DNS resolution: {str(e)}")
             connections.append({
                 'status': 'Error',
                 'description': 'DNS Resolution'
             })
         
-        logging.debug(f"Final connection statuses: {connections}")
+        logger.debug(f"Final connection statuses: {connections}")
         return connections
     
     def get_network_interfaces(self):
@@ -295,10 +295,10 @@ class NetworkDetector:
                 else:
                     iface['virtual'] = self.is_virtual_interface(iface['name'])
 
-            logging.debug(f"get_network_interfaces - Detected Interfaces: {interfaces}")
+            logger.debug("get_network_interfaces - detected %d interfaces", len(interfaces))
             return interfaces
         except Exception as e:
-            logging.error(f"get_network_interfaces - Error: {e}")
+            logger.error(f"get_network_interfaces - Error: {e}")
             return []
 
     def is_virtual_interface(self, name):
@@ -311,7 +311,7 @@ class NetworkDetector:
     def set_adapter_state(self, adapter_name, state):
         """Enable or disable a network adapter on Windows."""
         if self.platform != "windows":
-            return False, "This function is only available on Windows."
+            return False, _("This function is only available on Windows.")
         
         action = "enable" if state else "disable"
         try:
@@ -320,50 +320,59 @@ class NetworkDetector:
             command = ['netsh', 'interface', 'set', 'interface', adapter_name, f'admin={action}']
             result = run_command(command, timeout=20)
             if result.returncode == 0:
-                return True, f"Adapter '{adapter_name}' {action}d successfully."
+                if state:
+                    return True, _("Adapter '{name}' enabled successfully.").format(name=adapter_name)
+                return True, _("Adapter '{name}' disabled successfully.").format(name=adapter_name)
             error = (result.stderr or result.stdout).strip()
-            return False, f"Failed to {action} adapter. Make sure to run as administrator. Error: {error}"
+            if state:
+                return False, _("Failed to enable adapter. Make sure to run as administrator. Error: {error}").format(error=error)
+            return False, _("Failed to disable adapter. Make sure to run as administrator. Error: {error}").format(error=error)
         except subprocess.TimeoutExpired:
-            return False, f"Failed to {action} adapter: netsh did not finish."
+            if state:
+                return False, _("Failed to enable adapter: netsh did not finish.")
+            return False, _("Failed to disable adapter: netsh did not finish.")
         except FileNotFoundError:
-            return False, "The 'netsh' command was not found. This script requires it to run."
+            return False, _("The 'netsh' command was not found. This script requires it to run.")
 
     def check_internet_connection(self):
         """Test internet connectivity by trying to reach Google's DNS server and a well-known website."""
         try:
             # Try to connect to Google's public DNS server
-            socket.create_connection(("8.8.8.8", 53), timeout=2)
+            with socket.create_connection(targets.get("dns_probe_address"), timeout=2):
+                pass
             
             # Try to fetch a small page from a reliable website
             import urllib.request
-            urllib.request.urlopen("http://www.google.com", timeout=2)
-            logging.debug("Internet connection test: Connected")
+            with urllib.request.urlopen(targets.get("http_test_url"), timeout=2):
+                pass
+            logger.debug("Internet connection test: Connected")
             return True
         except Exception as e:
-            logging.debug(f"Internet connection test failed: {str(e)}")
+            logger.debug(f"Internet connection test failed: {str(e)}")
             return False
     
     def test_local_network(self):
         """Test local network connectivity by trying to reach the default gateway(s)."""
         gateways = self.get_default_gateway()
-        logging.debug(f"Testing local network with gateways: {gateways}")
+        logger.debug(f"Testing local network with gateways: {gateways}")
         for gateway in gateways:
             if gateway != "Unable to determine" and gateway != "N/A":
                 if self._ping_host(gateway):
-                    logging.debug(f"Local network test to {gateway} successful")
+                    logger.debug(f"Local network test to {gateway} successful")
                     return True
-                logging.debug(f"Ping to {gateway} got no reply")
-        logging.debug("Local network test failed for all gateways")
+                logger.debug(f"Ping to {gateway} got no reply")
+        logger.debug("Local network test failed for all gateways")
         return False
     
     def test_dns_resolution(self):
         """Test DNS resolution"""
         try:
-            resolved_ip = socket.gethostbyname("google.com")
-            logging.debug(f"DNS resolution successful: google.com -> {resolved_ip}")
+            dns_name = targets.get("dns_test_name")
+            resolved_ip = socket.gethostbyname(dns_name)
+            logger.debug(f"DNS resolution successful: {dns_name} -> {resolved_ip}")
             return True
         except Exception as e:
-            logging.debug(f"DNS resolution failed: {str(e)}")
+            logger.debug(f"DNS resolution failed: {str(e)}")
             return False
 
     def _ping_host(self, host):
@@ -390,9 +399,9 @@ class NetworkDetector:
                 issues.append({
                     "type": "apipa_address",
                     "severity": "warning",
-                    "message": f"APIPA address detected on {iface.get('name')}",
-                    "solution": ("DHCP server not responding. Try 'ipconfig /renew'" if self.platform == "windows"
-                                 else "DHCP server not responding. Renew the DHCP lease."),
+                    "message": _("APIPA address detected on {name}").format(name=iface.get('name')),
+                    "solution": (_("DHCP server not responding. Try 'ipconfig /renew'") if self.platform == "windows"
+                                 else _("DHCP server not responding. Renew the DHCP lease.")),
                     "adapter": iface.get('name'),
                     "address": ipv4
                 })
@@ -409,8 +418,8 @@ class NetworkDetector:
             issues.append({
                 "type": "no_gateway",
                 "severity": "critical",
-                "message": "No default gateway configured",
-                "solution": "Check DHCP settings or configure static IP"
+                "message": _("No default gateway configured"),
+                "solution": _("Check DHCP settings or configure static IP")
             })
             status = "critical"
 
@@ -426,22 +435,22 @@ class NetworkDetector:
                 issues.append({
                     "type": "gateway_unreachable",
                     "severity": "critical",
-                    "message": "Cannot reach default gateway",
-                    "solution": "Check physical connection to router/switch"
+                    "message": _("Cannot reach default gateway"),
+                    "solution": _("Check physical connection to router/switch")
                 })
                 status = "critical"
 
         # 4. DNS Resolution Failure
         # Check if we can ping 8.8.8.8 but not resolve google.com
-        can_ping_google_dns = self._ping_host("8.8.8.8")
+        can_ping_google_dns = self._ping_host(targets.get("internet_ping_host"))
         can_resolve = self.test_dns_resolution()
         
         if can_ping_google_dns and not can_resolve:
             issues.append({
                 "type": "dns_failure",
                 "severity": "critical",
-                "message": "DNS servers not responding",
-                "solution": "Change DNS to 8.8.8.8 and 8.8.4.4",
+                "message": _("DNS servers not responding"),
+                "solution": _("Change DNS to 8.8.8.8 and 8.8.4.4"),
                 "dns": info.get('dns', [])
             })
             status = "critical"
@@ -451,8 +460,8 @@ class NetworkDetector:
             issues.append({
                 "type": "multiple_adapters",
                 "severity": "warning",
-                "message": "Multiple active network adapters detected",
-                "solution": "Disable unused adapters to prevent routing issues"
+                "message": _("Multiple active network adapters detected"),
+                "solution": _("Disable unused adapters to prevent routing issues")
             })
             if status == "ok": status = "warning"
 
@@ -478,30 +487,35 @@ class NetworkDetector:
         gateways = [g for g in info.get('gateway', []) if g not in ('N/A', '0.0.0.0')]
         dns_servers = [d for d in info.get('dns', []) if d != 'N/A']
 
-        nodes = [{'name': 'This PC', 'status': 'ok' if local_ip else 'fail',
-                  'detail': local_ip or 'no address', 'ms': None, 'iface': iface}]
+        nodes = [{'name': _('This PC'), 'status': 'ok' if local_ip else 'fail',
+                  'detail': local_ip or _('no address'), 'ms': None, 'iface': iface,
+                  'method': 'local_address'}]
 
         gateway_ms = self._ping_time(gateways[0]) if gateways else None
-        nodes.append({'name': 'Gateway', 'status': 'ok' if gateway_ms is not None else 'fail',
-                      'detail': gateways[0] if gateways else 'none', 'ms': gateway_ms})
+        nodes.append({'name': _('Gateway'), 'status': 'ok' if gateway_ms is not None else 'fail',
+                      'detail': gateways[0] if gateways else _('none'), 'ms': gateway_ms,
+                      'method': 'icmp_ping'})
 
         start = time.perf_counter()
         try:
-            socket.getaddrinfo('google.com', 443, socket.AF_INET)
+            socket.getaddrinfo(targets.get("dns_test_name"), 443, socket.AF_INET)
             dns_ms = (time.perf_counter() - start) * 1000
         except OSError:
             dns_ms = None
         nodes.append({'name': 'DNS', 'status': 'ok' if dns_ms is not None else 'fail',
-                      'detail': 'resolving' if dns_ms is not None else 'not resolving',
-                      'ms': dns_ms, 'server': dns_servers[0] if dns_servers else None})
+                      'detail': _('resolving') if dns_ms is not None else _('not resolving'),
+                      'ms': dns_ms, 'server': dns_servers[0] if dns_servers else None,
+                      'method': 'system_resolver_lookup'})  # the OS cache may answer: not the server's own speed
 
-        internet_ms = self._ping_time('8.8.8.8')
+        internet_host = targets.get("internet_ping_host")
+        internet_ms = self._ping_time(internet_host)
         if internet_ms is not None:
-            nodes.append({'name': 'Internet', 'status': 'ok', 'detail': '8.8.8.8', 'ms': internet_ms})
+            nodes.append({'name': 'Internet', 'status': 'ok', 'detail': internet_host, 'ms': internet_ms,
+                          'method': 'icmp_ping'})
         elif nodes[1]['status'] == 'fail':
-            nodes.append({'name': 'Internet', 'status': 'unknown', 'detail': 'unknown', 'ms': None})
+            nodes.append({'name': 'Internet', 'status': 'unknown', 'detail': _('unknown'), 'ms': None})
         else:
-            nodes.append({'name': 'Internet', 'status': 'fail', 'detail': '8.8.8.8', 'ms': None})
+            nodes.append({'name': 'Internet', 'status': 'fail', 'detail': internet_host, 'ms': None})
         return nodes
 
     def get_network_status(self):

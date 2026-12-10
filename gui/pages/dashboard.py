@@ -4,13 +4,16 @@ import statistics
 import time
 from datetime import datetime
 
-from PyQt5.QtCore import Qt, QThread, QTimer, QUrl, pyqtSignal
-from PyQt5.QtGui import QDesktopServices
-from PyQt5.QtWidgets import (QGridLayout, QHBoxLayout, QVBoxLayout, QWidget, QFrame, QComboBox,
+from PySide6.QtCore import Qt, QThread, QTimer, Signal
+from PySide6.QtWidgets import (QGridLayout, QHBoxLayout, QVBoxLayout, QWidget, QFrame, QComboBox,
                              QMessageBox, QApplication)
 
+from gui.file_actions import open_local_file
 from gui.file_dialogs import get_save_file_name
 from gui.pages.base import Page, finish_thread
+from gui.workers import FuncThread
+from utils.i18n import _
+from utils import i18n
 from gui.recent import recent_store, KIND_TITLES
 from gui.styles.modern_theme import Colors, ui_font
 from gui.widgets.charts import ConnectionPath, Sparkline
@@ -34,7 +37,7 @@ def adapter_state(ipv4):
 
 
 class NetworkInfoThread(QThread):
-    info_ready = pyqtSignal(dict)
+    info_ready = Signal(dict)
 
     def run(self):
         detector = NetworkDetector()
@@ -51,7 +54,7 @@ class NetworkInfoThread(QThread):
 
 class GatewayPinger(QThread):
     """Pings the gateway every 2 s while the Dashboard is visible."""
-    sample = pyqtSignal(object)
+    sample = Signal(object)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -64,7 +67,13 @@ class GatewayPinger(QThread):
         while self._active:
             started = time.monotonic()
             if self.gateway:
-                self.sample.emit(self.detector._ping_time(self.gateway, timeout=1))
+                try:
+                    ms = self.detector._ping_time(self.gateway, timeout=1)
+                except Exception:
+                    # Report "no reply" and keep the loop alive instead of ending the thread
+                    logging.getLogger(__name__).exception("Gateway ping failed")
+                    ms = None
+                self.sample.emit(ms)
             while self._active and time.monotonic() - started < GATEWAY_PING_INTERVAL:
                 self.msleep(100)
 
@@ -72,38 +81,33 @@ class GatewayPinger(QThread):
         self._active = False
 
 
-class TaskThread(QThread):
-    """Runs a callable off the GUI thread (quick actions, reports)."""
-    done = pyqtSignal(object)
+class TaskThread(FuncThread):
+    """Runs a callable off the GUI thread (quick actions, reports); a failure is delivered through `done` as the exception."""
 
     def __init__(self, func, parent=None):
-        super().__init__(parent)
-        self.func = func
-
-    def run(self):
-        try:
-            self.done.emit(self.func())
-        except Exception as e:
-            self.done.emit(e)
+        super().__init__(func, parent)
+        self.failed.connect(lambda _message: self.done.emit(self.error))
 
 
 class DashboardPage(Page):
-    overall_status = pyqtSignal(str, str, str)   # online/local/offline, iface, ip
-    issues_changed = pyqtSignal(int)
+    overall_status = Signal(str, str, str)   # online/local/offline, iface, ip
+    issues_changed = Signal(int)
 
     def __init__(self):
-        super().__init__("Dashboard", "…", scroll=True)
+        super().__init__(_("Dashboard"), "…", scroll=True)
         self.system_tools = SystemTools()
         self.info_thread = None
         self.task_thread = None
         self.issues = []
         self.hostname = ""
 
-        self.refresh_btn = button("Refresh", "secondary")
+        self.refresh_btn = button(_("Refresh"), "secondary")
         self.refresh_btn.clicked.connect(self.refresh_info)
-        self.report_btn = button("Generate report", "primary")
+        self.report_btn = button(_("Generate report"), "primary")
         self.report_btn.clicked.connect(self.generate_report)
-        self.header.set_actions(self.refresh_btn, self.report_btn)
+        self.history_btn = button(_("History"), "secondary")
+        self.history_btn.clicked.connect(lambda: self.navigate.emit('history', {}))
+        self.header.set_actions(self.history_btn, self.refresh_btn, self.report_btn)
 
         grid = QGridLayout()
         grid.setHorizontalSpacing(12)
@@ -135,7 +139,7 @@ class DashboardPage(Page):
         latency_card = Card(margins=(16, 14, 16, 12))
         self.latency_now = Label("—", 12.5, 500, Colors.TEXT_STRONG, mono=True)
         self.latency_stats = Label("", 11, color=Colors.TEXT_MUTED, mono=True)
-        latency_card.body.addLayout(hbox(section_label("Gateway latency · last 10 min"), "stretch",
+        latency_card.body.addLayout(hbox(section_label(_("Gateway latency · last 10 min")), "stretch",
                                          self.latency_now, self.latency_stats))
         self.sparkline = Sparkline(capacity=int(600 / GATEWAY_PING_INTERVAL))
         latency_card.body.addWidget(self.sparkline, 1)
@@ -143,8 +147,8 @@ class DashboardPage(Page):
 
         # Last speed test
         speed_card = Card(margins=(16, 14, 16, 14))
-        self.speed_title = section_label("Last speed test")
-        run_link = link_button("Run")
+        self.speed_title = section_label(_("Last speed test"))
+        run_link = link_button(_("Run"))
         run_link.clicked.connect(lambda: self.navigate.emit('speed', {'action': 'run'}))
         speed_card.body.addLayout(hbox(self.speed_title, "stretch", run_link))
         self.speed_values = QHBoxLayout()
@@ -156,7 +160,7 @@ class DashboardPage(Page):
         # Adapters
         adapters_card = Card(margins=(0, 0, 0, 0), spacing=0)
         adapters_head = QWidget()
-        adapters_head.setLayout(hbox(section_label("Adapters"), margins=(16, 12, 16, 10)))
+        adapters_head.setLayout(hbox(section_label(_("Adapters")), margins=(16, 12, 16, 10)))
         adapters_card.body.addWidget(adapters_head)
         self.adapter_rows = QVBoxLayout()
         self.adapter_rows.setSpacing(0)
@@ -166,16 +170,16 @@ class DashboardPage(Page):
 
         # Quick actions
         actions_card = Card(margins=(16, 14, 16, 14))
-        actions_card.body.addWidget(section_label("Quick actions"))
+        actions_card.body.addWidget(section_label(_("Quick actions")))
         self.adapter_combo = QComboBox()
         self.adapter_combo.setFixedHeight(32)
         self.adapter_combo.setFont(ui_font(12.5))
-        self.adapter_combo.addItem("All adapters")
-        self.adapter_combo.setToolTip("Select target adapter for IP operations")
+        self.adapter_combo.addItem(_("All adapters"))
+        self.adapter_combo.setToolTip(_("Select target adapter for IP operations"))
         actions_card.body.addWidget(self.adapter_combo)
-        self.btn_renew = button("Renew IP", "ghost", 30)
-        self.btn_flush = button("Flush DNS", "ghost", 30)
-        self.btn_release = button("Release IP", "ghost", 30)
+        self.btn_renew = button(_("Renew IP"), "ghost", 30)
+        self.btn_flush = button(_("Flush DNS"), "ghost", 30)
+        self.btn_release = button(_("Release IP"), "ghost", 30)
         self.btn_renew.clicked.connect(lambda: self.run_quick_action("renew_ip"))
         self.btn_flush.clicked.connect(lambda: self.run_quick_action("flush_dns"))
         self.btn_release.clicked.connect(lambda: self.run_quick_action("release_ip"))
@@ -190,7 +194,7 @@ class DashboardPage(Page):
         # Recent tests
         recent_card = Card(margins=(0, 0, 0, 0), spacing=0)
         recent_head = QWidget()
-        recent_head.setLayout(hbox(section_label("Recent tests"), margins=(16, 12, 16, 10)))
+        recent_head.setLayout(hbox(section_label(_("Recent tests")), margins=(16, 12, 16, 10)))
         recent_card.body.addWidget(recent_head)
         self.recent_rows = QVBoxLayout()
         self.recent_rows.setSpacing(0)
@@ -216,20 +220,27 @@ class DashboardPage(Page):
     # ------------------------------------------------------------ lifecycle
     def showEvent(self, event):
         super().showEvent(event)
-        if not self.pinger.isRunning():
-            self.pinger.start()
+        pinger = getattr(self, "pinger", None)
+        if pinger is not None and not pinger.isRunning():
+            pinger.start()
 
     def hideEvent(self, event):
         super().hideEvent(event)
-        self.pinger.stop()
+        pinger = getattr(self, "pinger", None)
+        if pinger is not None:
+            pinger.stop()
 
     def cleanup(self):
-        self.timer.stop()
-        self.ago_timer.stop()
-        self.pinger.stop()
-        finish_thread(self.pinger, 3000)
-        finish_thread(self.info_thread, 3000)   # read-only lookups, safe to abandon
-        finish_thread(self.task_thread, 10000)  # may be writing a report
+        for name in ("timer", "ago_timer"):
+            timer = getattr(self, name, None)
+            if timer is not None:
+                timer.stop()
+        pinger = getattr(self, "pinger", None)
+        if pinger is not None:
+            pinger.stop()
+            finish_thread(pinger, 3000)
+        finish_thread(getattr(self, "info_thread", None), 3000)   # read-only lookups, safe to abandon
+        finish_thread(getattr(self, "task_thread", None), 10000)  # may be writing a report
 
     # ------------------------------------------------------------ refresh
     def refresh_info(self):
@@ -241,12 +252,12 @@ class DashboardPage(Page):
 
     def update_ui(self, info):
         if info.get('error'):
-            self.header.set_subtitle(f"Error: {info['error']}")
+            self.header.set_subtitle(_("Error: {error}").format(error=info['error']))
             self.overall_status.emit("offline", "", "")
             return
 
         self.hostname = info.get('hostname', '')
-        self.header.set_subtitle(f"{self.hostname} · auto-refresh 10 s")
+        self.header.set_subtitle(_("{host} · auto-refresh 10 s").format(host=self.hostname))
         gateways = [g for g in info.get('gateway', []) if g not in ('N/A', '0.0.0.0')]
         self.pinger.gateway = gateways[0] if gateways else None
 
@@ -271,7 +282,7 @@ class DashboardPage(Page):
         clear_layout(self.issues_rows)
         self.issues_card.setVisible(bool(self.issues))
         count = len(self.issues)
-        self.issues_title.setText(f"{count} ISSUE{'S' if count != 1 else ''}")
+        self.issues_title.setText((_("{count} ISSUE") if count == 1 else _("{count} ISSUES")).format(count=count))
         self.issues_changed.emit(count)
         dns = [d for d in info.get('dns', []) if d != 'N/A']
 
@@ -280,25 +291,26 @@ class DashboardPage(Page):
             critical = issue.get('severity') == 'critical'
             title, description, actions = issue.get('message', ''), issue.get('solution', ''), []
             if kind == 'dns_failure':
-                title = "DNS resolution failed"
-                server = dns[0] if dns else "Your DNS server"
-                description = f"{server} did not answer. Flush the cache, or switch to 8.8.8.8 / 1.1.1.1."
-                flush = button("Flush DNS", "danger", 28)
+                title = _("DNS resolution failed")
+                server = dns[0] if dns else _("Your DNS server")
+                description = _("{server} did not answer. Flush the cache, or switch to 8.8.8.8 / 1.1.1.1.").format(server=server)
+                flush = button(_("Flush DNS"), "danger", 28)
                 flush.clicked.connect(lambda: self.run_quick_action("flush_dns"))
                 actions = [flush, self._troubleshoot_button()]
             elif kind == 'apipa_address':
                 adapter = issue.get('adapter', '')
-                title = f"{adapter}: APIPA address"
-                description = f"{issue.get('address', '')} is self-assigned. DHCP server not responding."
-                renew = button(f"Renew IP · {adapter}", "warn", 30)
+                title = _("{adapter}: APIPA address").format(adapter=adapter)
+                description = _("{address} is self-assigned. DHCP server not responding.").format(
+                    address=issue.get('address', ''))
+                renew = button(_("Renew IP · {adapter}").format(adapter=adapter), "warn", 30)
                 renew.clicked.connect(lambda _=False, a=adapter: self.run_quick_action("renew_ip", a))
                 actions = [renew]
             elif kind == 'gateway_unreachable':
-                title = "Gateway unreachable"
+                title = _("Gateway unreachable")
                 actions = [self._troubleshoot_button()]
             elif kind == 'no_gateway':
-                title = "No default gateway"
-                renew = button("Renew IP", "warn", 30)
+                title = _("No default gateway")
+                renew = button(_("Renew IP"), "warn", 30)
                 renew.clicked.connect(lambda: self.run_quick_action("renew_ip"))
                 actions = [renew]
 
@@ -320,7 +332,7 @@ class DashboardPage(Page):
             self.issues_rows.addWidget(row)
 
     def _troubleshoot_button(self):
-        btn = button("Troubleshoot", "secondary", 28)
+        btn = button(_("Troubleshoot"), "secondary", 28)
         btn.clicked.connect(lambda: self.navigate.emit('trouble', {'action': 'run'}))
         return btn
 
@@ -352,9 +364,9 @@ class DashboardPage(Page):
             name = Label(iface.get('name', ''), 12.5, color=Colors.TEXT_STRONG if state != 'inactive' else Colors.TEXT)
             name.setFixedWidth(140)
             status_text, status_color = {
-                'active': ("● Active", Colors.GREEN),
-                'apipa': ("● Limited", Colors.YELLOW),
-                'inactive': ("○ Inactive", Colors.TEXT_MUTED),
+                'active': (_("● Active"), Colors.GREEN),
+                'apipa': (_("● Limited"), Colors.YELLOW),
+                'inactive': (_("○ Inactive"), Colors.TEXT_MUTED),
             }[state]
             status = Label(status_text, 11.5, 600, status_color)
             status.setFixedWidth(96)
@@ -373,7 +385,7 @@ class DashboardPage(Page):
         current = self.adapter_combo.currentText()
         self.adapter_combo.blockSignals(True)
         self.adapter_combo.clear()
-        self.adapter_combo.addItem("All adapters")
+        self.adapter_combo.addItem(_("All adapters"))
         for iface in active:
             self.adapter_combo.addItem(iface.get('name', ''))
         index = self.adapter_combo.findText(current)
@@ -385,28 +397,28 @@ class DashboardPage(Page):
         self.sparkline.add(ms)
         data = [v for v in self.sparkline.values if v is not None]
         if ms is None:
-            self.latency_now.setText("timeout")
+            self.latency_now.setText(_("timeout"))
             self.latency_now.set_color(Colors.RED)
         else:
             self.latency_now.setText(f"{ms:.1f} ms")
             self.latency_now.set_color(Colors.TEXT_STRONG)
         if len(data) >= 2:
             p95 = statistics.quantiles(data, n=20)[-1] if len(data) >= 3 else max(data)
-            self.latency_stats.setText(f"p95 {p95:.1f} · max {max(data):.1f}")
+            self.latency_stats.setText(_("p95 {p95:.1f} · max {max:.1f}").format(p95=p95, max=max(data)))
 
     # ------------------------------------------------------------ last speed test
     def update_last_speed(self):
         clear_layout(self.speed_values)
         entry = recent_store().latest('speed')
         if not entry:
-            self.speed_title.setText("LAST SPEED TEST")
-            self.speed_values.addWidget(Label("No speed test yet.", 12.5, color=Colors.TEXT_MUTED))
+            self.speed_title.setText(_("LAST SPEED TEST"))
+            self.speed_values.addWidget(Label(_("No speed test yet."), 12.5, color=Colors.TEXT_MUTED))
             return
-        self.speed_title.setText(f"LAST SPEED TEST · {relative_time(entry['time']).upper()}")
+        self.speed_title.setText(_("LAST SPEED TEST · {when}").format(when=i18n.upper(relative_time(entry['time']))))
         data = entry.get('data', {})
         for title, color, value, unit in (
-                ("Download", Colors.SERIES_DOWN, data.get('download_speed'), "Mbps"),
-                ("Upload", Colors.SERIES_UP, data.get('upload_speed'), "Mbps"),
+                (_("Download"), Colors.SERIES_DOWN, data.get('download_speed'), "Mbps"),
+                (_("Upload"), Colors.SERIES_UP, data.get('upload_speed'), "Mbps"),
                 ("Ping", Colors.YELLOW, data.get('ping'), "ms")):
             column = QVBoxLayout()
             column.setSpacing(2)
@@ -422,8 +434,8 @@ class DashboardPage(Page):
         if not entries:
             row = QFrame()
             row.setProperty("row", "true")
-            row.setLayout(hbox(Label("No tests yet. Results from Diagnose host, Port scanner, Speed test and "
-                                     "iPerf3 appear here.", 12.5, color=Colors.TEXT_MUTED), margins=(16, 10, 16, 12)))
+            row.setLayout(hbox(Label(_("No tests yet. Results from Diagnose host, Port scanner, Speed test and "
+                                       "iPerf3 appear here."), 12.5, color=Colors.TEXT_MUTED), margins=(16, 10, 16, 12)))
             self.recent_rows.addWidget(row)
             return
         for entry in entries:
@@ -434,7 +446,7 @@ class DashboardPage(Page):
             layout = QHBoxLayout(row)
             layout.setContentsMargins(16, 0, 16, 0)
             layout.setSpacing(10)
-            kind = Label(KIND_TITLES.get(entry_kind, entry_kind), 12.5, color=Colors.TEXT_STRONG)
+            kind = Label(_(KIND_TITLES.get(entry_kind, entry_kind)), 12.5, color=Colors.TEXT_STRONG)
             kind.setFixedWidth(130)
             target = Label(str(entry.get('target') or ''), 12, color=Colors.TEXT, mono=True)
             target.setFixedWidth(220)
@@ -448,7 +460,7 @@ class DashboardPage(Page):
             page = {'diagnose': 'diagnose', 'port': 'port', 'speed': 'speed', 'iperf': 'iperf',
                     'monitor': 'health'}.get(entry_kind)
             if page and entry.get('id'):
-                open_link = link_button("Open")
+                open_link = link_button(_("Open"))
                 open_link.clicked.connect(lambda _=False, p=page, e=entry['id']: self.navigate.emit(p, {'open': e}))
                 layout.addWidget(open_link)
             self.recent_rows.addWidget(row)
@@ -458,16 +470,17 @@ class DashboardPage(Page):
         if self.task_thread and self.task_thread.isRunning():
             return
         selected = adapter or self.adapter_combo.currentText()
-        adapter_arg = None if selected == "All adapters" else selected
+        adapter_arg = None if selected == _("All adapters") else selected
         if action_name == "release_ip":
-            target = adapter_arg or "all adapters"
-            answer = QMessageBox.question(self, "Release IP",
-                                          f"Release the IP address of {target}? The connection drops until it is "
-                                          "renewed.")
+            target = adapter_arg or _("all adapters")
+            answer = QMessageBox.question(self, _("Release IP"),
+                                          _("Release the IP address of {target}? The connection drops until it is "
+                                            "renewed.").format(target=target))
             if answer != QMessageBox.Yes:
                 return
-        descriptions = {"renew_ip": f"Renew IP ({selected})", "flush_dns": "Flush DNS",
-                        "release_ip": f"Release IP ({selected})"}
+        descriptions = {"renew_ip": _("Renew IP ({adapter})").format(adapter=selected),
+                        "flush_dns": _("Flush DNS"),
+                        "release_ip": _("Release IP ({adapter})").format(adapter=selected)}
         funcs = {"renew_ip": lambda: self.system_tools.renew_ip(adapter_arg),
                  "flush_dns": self.system_tools.flush_dns,
                  "release_ip": lambda: self.system_tools.release_ip(adapter_arg)}
@@ -484,36 +497,39 @@ class DashboardPage(Page):
         for btn in (self.btn_renew, self.btn_flush, self.btn_release):
             btn.setEnabled(True)
         if isinstance(result, Exception):
-            QMessageBox.critical(self, "Error", f"An error occurred: {result}")
+            QMessageBox.critical(self, _("Error"), _("An error occurred: {error}").format(error=result))
             return
         success, output = result
         if success:
-            QMessageBox.information(self, "Success", f"{description} completed successfully.\n\nOutput:\n{output}")
+            QMessageBox.information(self, _("Success"),
+                                    _("{action} completed successfully.\n\nOutput:\n{output}").format(
+                                        action=description, output=output))
             self.refresh_info()
         else:
-            QMessageBox.warning(self, "Failed", f"{description} failed.\n\nError:\n{output}")
+            QMessageBox.warning(self, _("Failed"),
+                                _("{action} failed.\n\nError:\n{output}").format(action=description, output=output))
 
     def generate_report(self):
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        file_path = get_save_file_name(self, "Save Network Report", f"network_report_{timestamp}.txt",
-                                       "Text Files (*.txt);;All Files (*)")
+        file_path = get_save_file_name(self, _("Save Network Report"), f"network_report_{timestamp}.txt",
+                                       _("Text Files (*.txt);;All Files (*)"))
         if not file_path:
             return
         self.report_btn.setEnabled(False)
-        self.report_btn.setText("Generating…")
+        self.report_btn.setText(_("Generating…"))
         self.task_thread = TaskThread(lambda: ReportGenerator().generate_text_report(file_path), self)
         self.task_thread.done.connect(self.on_report_done)
         self.task_thread.start()
 
     def on_report_done(self, result):
         self.report_btn.setEnabled(True)
-        self.report_btn.setText("Generate report")
+        self.report_btn.setText(_("Generate report"))
         if isinstance(result, Exception):
-            QMessageBox.critical(self, "Error", f"Failed to generate report: {result}")
+            QMessageBox.critical(self, _("Error"), _("Failed to generate report: {error}").format(error=result))
             return
         msg = QMessageBox(self)
-        msg.setWindowTitle("Report Generated")
-        msg.setText(f"Report saved successfully:\n{result}")
+        msg.setWindowTitle(_("Report Generated"))
+        msg.setText(_("Report saved successfully:\n{path}").format(path=result))
         msg.setStandardButtons(QMessageBox.Open | QMessageBox.Ok)
-        if msg.exec_() == QMessageBox.Open:
-            QDesktopServices.openUrl(QUrl.fromLocalFile(result))
+        if msg.exec() == QMessageBox.Open:
+            open_local_file(result)

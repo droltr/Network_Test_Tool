@@ -1,0 +1,14 @@
+msgid "Possibly double NAT"
+msgstr "Olası çift NAT"
+
+msgid "A private address was seen right behind your router. That can be a second router in your home, but it can also be your provider's internal network, which is common on PPPoE and fiber lines. To check, open your router's status page and look at its WAN or Internet address: if it is the same as the public address shown here, there is no double NAT and nothing needs to change. Only if the router's WAN address is private, a second router or modem translates your traffic: then put it in bridge or access-point mode, or forward the ports on both."
+msgstr "Yönlendiricinizin hemen arkasında özel bir adres görüldü. Bu, evinizdeki ikinci bir yönlendirici olabilir; ancak sağlayıcınızın iç ağı da olabilir ve PPPoE ile fiber hatlarda yaygındır. Denetlemek için yönlendiricinin durum sayfasını açıp WAN veya İnternet adresine bakın: burada gösterilen genel adresle aynıysa çift NAT yoktur ve bir şey değiştirmeniz gerekmez. Yalnızca yönlendiricinin WAN adresi özelse trafiğinizi ikinci bir yönlendirici veya modem çeviriyordur: o zaman onu köprü veya erişim noktası kipine alın ya da portları ikisinde de yönlendirin."
+
+msgid "Hop {number} is {address}, a private address behind the gateway{gateway}."
+msgstr "{number}. atlama {address}, ağ geçidinin{gateway} arkasında özel bir adres."
+
+msgid "Addresses in {range} are often used inside the provider's own network."
+msgstr "{range} aralığındaki adresler çoğunlukla sağlayıcının kendi iç ağında kullanılır."
+
+msgid "This alone does not prove a second router at home."
+msgstr "Bu tek başına evde ikinci bir yönlendirici olduğunu kanıtlamaz."

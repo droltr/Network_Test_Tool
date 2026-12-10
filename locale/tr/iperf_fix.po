@@ -1,0 +1,10 @@
+# Turkish catalog: iPerf3 socket error messages.
+
+msgid "The server closed the connection during the test (connection reset). Try another server."
+msgstr "Sunucu test sırasında bağlantıyı kapattı (bağlantı sıfırlandı). Başka bir sunucu deneyin."
+
+msgid "The connection was aborted during the test (connection aborted). Try another server."
+msgstr "Bağlantı test sırasında iptal edildi (bağlantı kesildi). Başka bir sunucu deneyin."
+
+msgid "Network error ({error})."
+msgstr "Ağ hatası ({error})."

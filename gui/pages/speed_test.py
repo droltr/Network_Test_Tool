@@ -1,28 +1,45 @@
 """Speed test: gauge and live throughput while running, hero numbers and charts afterwards."""
+import logging
+import re
 from datetime import datetime
 
-from PyQt5.QtCore import QThread, pyqtSignal
-from PyQt5.QtWidgets import QWidget, QFrame, QHBoxLayout, QVBoxLayout, QStackedWidget
+from PySide6.QtCore import QThread, Signal
+from PySide6.QtWidgets import QWidget, QFrame, QHBoxLayout, QVBoxLayout, QStackedWidget
 
 from gui.pages.base import Page, finish_thread
 from gui.recent import recent_store
+from utils.i18n import _, N_
 from gui.styles.modern_theme import Colors, fill_color
 from gui.pages.diagnose import PingThread
 from gui.widgets.charts import LatencyChart, SpeedGauge, ThroughputChart
 from gui.widgets.common import (Card, Label, EmptyPane, ErrorCard, StatStrip, section_label, button, hbox,
                                 set_prop, relative_time)
+from network import targets
+from network.bufferbloat import describe as describe_bufferbloat, EXPLANATIONS, FIX_HINT
 from network.detector import NetworkDetector
 from network.speed_test import SpeedTester
 
-LATENCY_HOST = "8.8.8.8"
 LATENCY_COUNT = 10
-STEPS = [("server", "Server"), ("ping", "Ping"), ("download", "Download"), ("upload", "Upload")]
+STEPS = [("server", N_("Server")), ("ping", N_("Ping")), ("download", N_("Download")), ("upload", N_("Upload"))]
+
+
+def bufferbloat_texts(letter, headline, explanation):
+    """Translate the bufferbloat headline and explanation of network.bufferbloat.describe for display."""
+    if letter is None:
+        return _("not measured"), _("Not measured: too few latency samples were collected.")
+    match = re.search(r"\d+", headline)
+    if match:
+        headline = _("+{ms} ms under load").format(ms=match.group(0))
+    hint = FIX_HINT.strip()
+    if letter in EXPLANATIONS:
+        explanation = _(EXPLANATIONS[letter]) + (" " + _(hint) if explanation.endswith(hint) else "")
+    return headline, explanation
 
 
 class SpeedTestThread(QThread):
-    progress_update = pyqtSignal(int, str)
-    info = pyqtSignal(str, object)
-    test_complete = pyqtSignal(dict)
+    progress_update = Signal(int, str)
+    info = Signal(str, object)
+    test_complete = Signal(dict)
 
     def __init__(self, test_type, host=None, parent=None):
         super().__init__(parent)
@@ -32,10 +49,15 @@ class SpeedTestThread(QThread):
 
     def run(self):
         if self.test_type == "full":
-            results = self.speed_tester.perform_speed_test(progress_callback=self.progress_update.emit,
-                                                           info_callback=self.info.emit)
-            if results.get('error'):
-                results['checks'] = connectivity_checks()
+            try:
+                results = self.speed_tester.perform_speed_test(progress_callback=self.progress_update.emit,
+                                                               info_callback=self.info.emit)
+                if results.get('error'):
+                    results['checks'] = connectivity_checks()
+            except Exception as exc:
+                # Same path as a failed test: the page shows its error card
+                logging.getLogger(__name__).exception("Speed test failed")
+                results = {'error': str(exc) or exc.__class__.__name__}
             self.test_complete.emit(results)
 
     def stop(self):
@@ -47,9 +69,9 @@ def connectivity_checks():
     detector = NetworkDetector()
     checks = []
     gateways = [g for g in detector.get_default_gateway() if g != 'N/A']
-    for label, host in ([("Gateway", gateways[0])] if gateways else []) + [("Internet", "8.8.8.8")]:
+    for label, host in ([(_("Gateway"), gateways[0])] if gateways else []) + [(_("Internet"), targets.get('internet_ping_host'))]:
         ms = detector._ping_time(host)
-        checks.append((f"{label} {host}", f"reachable · {ms:.1f} ms" if ms is not None else "no reply",
+        checks.append((f"{label} {host}", _("reachable · {ms} ms").format(ms=f"{ms:.1f}") if ms is not None else _("no reply"),
                        ms is not None))
     return checks
 
@@ -59,7 +81,7 @@ class StepCell(QFrame):
 
     def __init__(self, title, first=False, parent=None):
         super().__init__(parent)
-        self.title = title
+        self.title = _(title)
         self.setProperty("cell", "true")
         self.setProperty("first", "true" if first else "false")
         layout = QVBoxLayout(self)
@@ -87,7 +109,7 @@ class StepCell(QFrame):
             self.value.setText(value)
             self.value.set_color(Colors.TEXT_STRONG)
         elif state == "pending":
-            self.value.setText("waiting")
+            self.value.setText(_("waiting"))
             self.value.set_color(Colors.TEXT_MUTED)
         set_prop(self, "active", "true" if state == "active" else "false")
 
@@ -118,39 +140,40 @@ class ChartCard(Card):
         self.chart.set_samples(samples)
         peak = max((m for _t, m in samples), default=0)
         # Peak is the interface rate (0.5 s samples); the result is speedtest.net's own measurement
-        self.footer.setText(f"interface peak {peak:.1f} · result {final:.1f} Mbps" if samples else
-                            f"result {final:.1f} Mbps" if final else "")
+        self.footer.setText(_("interface peak {peak} · result {final} Mbps").format(peak=f"{peak:.1f}", final=f"{final:.1f}")
+                            if samples else
+                            _("result {final} Mbps").format(final=f"{final:.1f}") if final else "")
 
 
 class SpeedTestPage(Page):
     def __init__(self):
-        super().__init__("Speed test", "Best server is picked automatically")
+        super().__init__(_("Speed test"), _("Best server is picked automatically"))
         self.test_thread = None
         self.stopped = False
         self.result = {}
         self.samples = {'download': [], 'upload': []}
         self.log = []
 
-        self.latency_btn = button("Latency test", "secondary")
+        self.latency_btn = button(_("Latency test"), "secondary")
         self.latency_btn.clicked.connect(self.start_latency_test)
-        self.export_btn = button("Export", "secondary")
+        self.export_btn = button(_("Export"), "secondary")
         self.export_btn.clicked.connect(self.export_log)
-        self.again_btn = button("Run again", "primary")
+        self.again_btn = button(_("Run again"), "primary")
         self.again_btn.clicked.connect(self.run_again)
-        self.full_btn = button("Speed test", "secondary")
+        self.full_btn = button(_("Speed test"), "secondary")
         self.full_btn.clicked.connect(self.start_full_test)
         self.last_mode = "full"
         self.ping_thread = None
-        self.stop_btn = button("Stop", "stop")
+        self.stop_btn = button(_("Stop"), "stop")
         self.stop_btn.clicked.connect(self.stop_test)
 
         # Start bar
         self.bar = Card(margins=(12, 12, 12, 12))
-        self.bar_latency = button("Latency only", "secondary", 34)
+        self.bar_latency = button(_("Latency only"), "secondary", 34)
         self.bar_latency.clicked.connect(self.start_latency_test)
-        self.start_btn = button("Start speed test", "primary", 34)
+        self.start_btn = button(_("Start speed test"), "primary", 34)
         self.start_btn.clicked.connect(self.start_full_test)
-        self.bar.body.addLayout(hbox(Label("Download, upload and ping · best server is picked automatically",
+        self.bar.body.addLayout(hbox(Label(_("Download, upload and ping · best server is picked automatically"),
                                            12.5, color=Colors.TEXT_MUTED), "stretch", self.bar_latency,
                                      self.start_btn))
         self.body.addWidget(self.bar)
@@ -184,7 +207,7 @@ class SpeedTestPage(Page):
         gauge_card.body.addWidget(self.gauge, 1)
         panes.addWidget(gauge_card)
         live_card = Card(margins=(16, 14, 16, 12))
-        live_card.body.addWidget(section_label("Throughput"))
+        live_card.body.addWidget(section_label(_("Throughput")))
         self.live_chart = ThroughputChart(Colors.SERIES_DOWN)
         live_card.body.addWidget(self.live_chart, 1)
         panes.addWidget(live_card, 1)
@@ -199,9 +222,9 @@ class SpeedTestPage(Page):
         sl.setSpacing(12)
         heroes = QHBoxLayout()
         heroes.setSpacing(12)
-        self.hero_down = HeroCard("Download", Colors.SERIES_DOWN, "Mbps")
-        self.hero_up = HeroCard("Upload", Colors.SERIES_UP, "Mbps")
-        self.hero_ping = HeroCard("Ping", Colors.YELLOW, "ms")
+        self.hero_down = HeroCard(_("Download"), Colors.SERIES_DOWN, "Mbps")
+        self.hero_up = HeroCard(_("Upload"), Colors.SERIES_UP, "Mbps")
+        self.hero_ping = HeroCard(_("Ping"), Colors.YELLOW, "ms")
         for hero in (self.hero_down, self.hero_up, self.hero_ping):
             heroes.addWidget(hero, 1)
         sl.addLayout(heroes)
@@ -209,8 +232,8 @@ class SpeedTestPage(Page):
         charts = QHBoxLayout(self.charts_row)
         charts.setContentsMargins(0, 0, 0, 0)
         charts.setSpacing(12)
-        self.down_chart = ChartCard("Download throughput", Colors.SERIES_DOWN)
-        self.up_chart = ChartCard("Upload throughput", Colors.SERIES_UP)
+        self.down_chart = ChartCard(_("Download throughput"), Colors.SERIES_DOWN)
+        self.up_chart = ChartCard(_("Upload throughput"), Colors.SERIES_UP)
         charts.addWidget(self.down_chart, 1)
         charts.addWidget(self.up_chart, 1)
         sl.addWidget(self.charts_row, 1)
@@ -218,8 +241,8 @@ class SpeedTestPage(Page):
         server_layout = QHBoxLayout()
         server_layout.setSpacing(0)
         self.server_values = {}
-        for index, (key, title) in enumerate((("name", "Server"), ("sponsor", "Sponsor"),
-                                             ("country", "Location"), ("distance", "Distance"))):
+        for index, (key, title) in enumerate((("name", _("Server")), ("sponsor", _("Sponsor")),
+                                             ("country", _("Location")), ("distance", _("Distance")))):
             cell = QFrame()
             cell.setProperty("cell", "true")
             cell.setProperty("first", "true" if index == 0 else "false")
@@ -230,6 +253,14 @@ class SpeedTestPage(Page):
             self.server_values[key] = value
         self.server_row.body.addLayout(server_layout)
         sl.addWidget(self.server_row)
+        self.bloat_row = Card(margins=(16, 9, 16, 9), spacing=0)
+        self.bloat_grade = Label("—", 15, 600, Colors.TEXT_FAINT, mono=True)
+        self.bloat_value = Label("", 12.5, color=Colors.TEXT_STRONG, mono=True)
+        self.bloat_text = Label("", 12, color=Colors.TEXT_MUTED)
+        self.bloat_text.setWordWrap(True)
+        self.bloat_row.body.addLayout(hbox(Label("Bufferbloat", 12.5, color=Colors.TEXT_MUTED), self.bloat_grade,
+                                           self.bloat_value, self.bloat_text, "stretch", spacing=12))
+        sl.addWidget(self.bloat_row)
         self.views.addWidget(results)
         self.results_view = results
 
@@ -239,8 +270,8 @@ class SpeedTestPage(Page):
         ll.setContentsMargins(0, 0, 0, 0)
         ll.setSpacing(12)
         latency_card = Card(margins=(0, 0, 0, 12), spacing=0)
-        self.latency_strip = StatStrip([("sent", "Sent"), ("received", "Received"), ("lost", "Lost"),
-                                        ("min", "Min"), ("avg", "Avg"), ("max", "Max")])
+        self.latency_strip = StatStrip([("sent", _("Sent")), ("received", _("Received")), ("lost", _("Lost")),
+                                        ("min", _("Min")), ("avg", _("Avg")), ("max", _("Max"))])
         self.latency_strip.set_embedded(True)
         latency_card.body.addWidget(self.latency_strip)
         self.latency_chart = LatencyChart()
@@ -265,17 +296,19 @@ class SpeedTestPage(Page):
         entry = recent_store().latest('speed')
         if entry:
             data = entry.get('data', {})
-            self.empty.set_text(f"Last result · {relative_time(entry['time'])}",
-                                f"{data.get('download_speed', 0):.1f} Mbps down · "
-                                f"{data.get('upload_speed', 0):.1f} Mbps up · {data.get('ping', 0):.1f} ms ping · "
-                                f"{data.get('server', {}).get('name', '')}")
+            self.empty.set_text(_("Last result · {time}").format(time=relative_time(entry['time'])),
+                                _("{down} Mbps down · {up} Mbps up · {ping} ms ping · {server}").format(
+                                    down=f"{data.get('download_speed', 0):.1f}",
+                                    up=f"{data.get('upload_speed', 0):.1f}",
+                                    ping=f"{data.get('ping', 0):.1f}",
+                                    server=data.get('server', {}).get('name', '')))
         else:
-            self.empty.set_text("No speed test yet", "Download, upload and ping · best server is picked "
-                                                     "automatically")
+            self.empty.set_text(_("No speed test yet"),
+                                _("Download, upload and ping · best server is picked automatically"))
 
     def show_idle(self):
         self.bar.setVisible(True)
-        self.header.set_subtitle("Best server is picked automatically")
+        self.header.set_subtitle(_("Best server is picked automatically"))
         self.header.set_actions()
         self.update_empty()
         self.views.setCurrentWidget(self.empty)
@@ -313,7 +346,7 @@ class SpeedTestPage(Page):
         self.set_running(True)
         self.set_buttons_enabled(False)
         self.bar.setVisible(False)
-        self.header.set_subtitle("Finding the best server…")
+        self.header.set_subtitle(_("Finding the best server…"))
         self.header.set_actions(self.stop_btn)
         for key, cell in self.steps.items():
             cell.set_state("pending")
@@ -330,11 +363,12 @@ class SpeedTestPage(Page):
 
     def on_progress(self, progress, message):
         self.log.append(message)
-        if "download" in message.lower():
+        # The messages come from network/speed_test.py already translated: compare with the translation
+        if message == _("Testing download speed..."):
             self.steps["download"].set_state("active", percent=max(0, min(100, (progress - 40) * 100 // 30)))
-        elif "upload" in message.lower():
+        elif message == _("Testing upload speed..."):
             self.steps["upload"].set_state("active", percent=max(0, min(100, (progress - 70) * 100 // 25)))
-        elif "ping" in message.lower():
+        elif message == _("Testing ping..."):
             self.steps["ping"].set_state("active")
 
     def on_info(self, kind, value):
@@ -347,7 +381,7 @@ class SpeedTestPage(Page):
         elif kind == "ping":
             self.steps["ping"].set_state("done", f"{value:.1f} ms", Colors.YELLOW)
             self.steps["download"].set_state("active", percent=0)
-            self.gauge.set_value(None, Colors.SERIES_DOWN, "Download", "Mbps ↓")
+            self.gauge.set_value(None, Colors.SERIES_DOWN, _("Download"), "Mbps ↓")
         elif kind == "sample":
             phase, seconds, mbps = value
             self.samples[phase].append((seconds, mbps))
@@ -355,13 +389,13 @@ class SpeedTestPage(Page):
             if self.live_chart.color != color:
                 self.live_chart.reset(color)
             self.live_chart.add(seconds, mbps)
-            self.gauge.set_value(mbps, color, phase.capitalize(), "Mbps ↓" if phase == "download" else "Mbps ↑")
+            self.gauge.set_value(mbps, color, _(phase.capitalize()), "Mbps ↓" if phase == "download" else "Mbps ↑")
             self.steps[phase].value.setText(f"{mbps:.1f} Mbps")
             self.steps[phase].value.set_color(Colors.TEXT_STRONG)
         elif kind == "download":
             self.steps["download"].set_state("done", f"{value:.1f} Mbps", Colors.SERIES_DOWN)
             self.steps["upload"].set_state("active", percent=0)
-            self.gauge.set_value(None, Colors.SERIES_UP, "Upload", "Mbps ↑")
+            self.gauge.set_value(None, Colors.SERIES_UP, _("Upload"), "Mbps ↑")
         elif kind == "upload":
             self.steps["upload"].set_state("done", f"{value:.1f} Mbps", Colors.SERIES_UP)
 
@@ -372,14 +406,14 @@ class SpeedTestPage(Page):
         if self.test_thread and self.test_thread.isRunning():
             self.stopped = True
             self.stop_btn.setEnabled(False)
-            self.stop_btn.setText("Stopping…")
+            self.stop_btn.setText(_("Stopping…"))
             self.test_thread.stop()
 
     def on_test_complete(self, result):
         self.set_running(False)
         self.set_buttons_enabled(True)
         self.stop_btn.setEnabled(True)
-        self.stop_btn.setText("Stop")
+        self.stop_btn.setText(_("Stop"))
         self.bar.setVisible(True)
         if self.stopped:
             self.log.append("Test stopped by user.")
@@ -399,8 +433,8 @@ class SpeedTestPage(Page):
     def show_results(self, completed):
         result = self.result
         self.bar.setVisible(False)
-        self.header.set_subtitle(f"Completed {completed:%H:%M}")
-        self.again_btn.setText("Run speed test again")
+        self.header.set_subtitle(_("Completed {time}").format(time=f"{completed:%H:%M}"))
+        self.again_btn.setText(_("Run speed test again"))
         self.header.set_actions(self.latency_btn, self.export_btn, self.again_btn)
         self.hero_down.set_value(result.get('download_speed'))
         self.hero_up.set_value(result.get('upload_speed'))
@@ -412,24 +446,32 @@ class SpeedTestPage(Page):
         for key, label in self.server_values.items():
             value = server.get(key)
             label.setText("—" if value in (None, "") else f"{value:.1f} km" if key == "distance" else str(value))
+        letter, headline, explanation = describe_bufferbloat(result.get('bufferbloat'))
+        self.bloat_grade.setText(letter or "—")
+        self.bloat_grade.set_color({"A": Colors.GREEN, "B": Colors.GREEN, "C": Colors.YELLOW}.get(
+            letter, Colors.RED if letter else Colors.TEXT_FAINT))
+        headline, explanation = bufferbloat_texts(letter, headline, explanation)
+        self.bloat_value.setText(headline)
+        self.bloat_text.setText(explanation)
+        self.bloat_row.setToolTip(explanation)
         self.charts_row.setVisible(True)
         self.server_row.setVisible(True)
         self.views.setCurrentWidget(self.results_view)
 
     def show_error(self, result):
-        retry = button("Retry", "primary", 32)
+        retry = button(_("Retry"), "primary", 32)
         retry.clicked.connect(self.start_full_test)
-        latency = button("Latency test only", "secondary", 32)
+        latency = button(_("Latency test only"), "secondary", 32)
         latency.clicked.connect(self.start_latency_test)
         checks = result.get('checks') or []
         online = checks and all(ok for _text, _value, ok in checks)
-        help_text = ("The speed test servers did not respond. Your connection looks fine; a firewall or proxy may "
-                     "be blocking speedtest.net." if online else
-                     "Your connection is not reaching the internet. Run the troubleshooter to find the failing link.")
-        self.error_card.show_error("Speed test failed", result['error'], checks, help_text, [retry, latency])
-        self.header.set_subtitle("Best server is picked automatically")
+        help_text = (_("The speed test servers did not respond. Your connection looks fine; a firewall or proxy may "
+                      "be blocking speedtest.net.") if online else
+                     _("Your connection is not reaching the internet. Run the troubleshooter to find the failing link."))
+        self.error_card.show_error(_("Speed test failed"), result['error'], checks, help_text, [retry, latency])
+        self.header.set_subtitle(_("Best server is picked automatically"))
         self.header.set_actions()
-        self.log.append(f"Error: {result['error']}")
+        self.log.append(_("Error: {error}").format(error=result['error']))
         self.views.setCurrentWidget(self.error_card)
 
     # ------------------------------------------------------------ latency only
@@ -438,17 +480,17 @@ class SpeedTestPage(Page):
             return
         self.last_mode = "latency"
         self.latency_replies = []
-        self.log = [f"Starting latency test to {LATENCY_HOST} ({LATENCY_COUNT} pings)..."]
+        self.log = [f"Starting latency test to {targets.get('internet_ping_host')} ({LATENCY_COUNT} pings)..."]
         self.set_running(True)
         self.set_buttons_enabled(False)
         self.bar.setVisible(False)
-        self.header.set_subtitle_parts(LATENCY_HOST, f"latency · {LATENCY_COUNT} pings")
+        self.header.set_subtitle_parts(targets.get('internet_ping_host'), _("latency · {count} pings").format(count=LATENCY_COUNT))
         self.header.set_actions(self.stop_btn)
         self.latency_chart.reset(LATENCY_COUNT)
         self.latency_strip.reset()
-        self.latency_legend.setText("ms per reply · live")
+        self.latency_legend.setText(_("ms per reply · live"))
         self.views.setCurrentWidget(self.latency_view)
-        self.ping_thread = PingThread(LATENCY_HOST, LATENCY_COUNT, self)
+        self.ping_thread = PingThread(targets.get('internet_ping_host'), LATENCY_COUNT, self)
         self.ping_thread.reply.connect(self.on_latency_reply)
         self.ping_thread.result_ready.connect(self.on_latency_complete)
         self.ping_thread.start()
@@ -457,8 +499,8 @@ class SpeedTestPage(Page):
         seq, ms = response['sequence'], response['time']
         self.latency_replies.append((seq, ms))
         self.latency_chart.add_reply(seq, ms)
-        self.log.append(f"Reply from {LATENCY_HOST}: seq={seq} time={ms:.1f}ms" if ms is not None
-                        else f"Request timeout for {LATENCY_HOST}: seq={seq}")
+        self.log.append(f"Reply from {targets.get('internet_ping_host')}: seq={seq} time={ms:.1f}ms" if ms is not None
+                        else f"Request timeout for {targets.get('internet_ping_host')}: seq={seq}")
         self.update_latency_strip()
 
     def update_latency_strip(self):
@@ -479,7 +521,7 @@ class SpeedTestPage(Page):
         self.set_buttons_enabled(True)
         self.bar.setVisible(True)
         if result.get('error'):
-            self.show_error({'error': f"Latency test error: {result['error']}", 'checks': []})
+            self.show_error({'error': _("Latency test error: {error}").format(error=result['error']), 'checks': []})
             return
         times = self.update_latency_strip()
         stopped = result.get('stopped')
@@ -487,22 +529,24 @@ class SpeedTestPage(Page):
             avg = sum(times) / len(times)
             self.latency_chart.set_avg(avg)
             lost = [seq for seq, ms in self.latency_replies if ms is None]
-            legend = f"ms per reply   - - avg {avg:.1f}"
+            legend = _("ms per reply   - - avg {avg}").format(avg=f"{avg:.1f}")
             if lost:
-                legend += f"   ¦ seq {', '.join(map(str, lost[:5]))} lost"
+                legend += _("   ¦ seq {seqs} lost").format(seqs=', '.join(map(str, lost[:5])))
             self.latency_legend.setText(legend)
-            self.log += ["=" * 40, "LATENCY TEST RESULTS", "=" * 40, f"Host: {LATENCY_HOST}",
+            self.log += ["=" * 40, "LATENCY TEST RESULTS", "=" * 40, f"Host: {targets.get('internet_ping_host')}",
                          f"Average Latency: {avg:.2f} ms", f"Min Latency: {min(times):.2f} ms",
                          f"Max Latency: {max(times):.2f} ms",
                          f"Packet Loss: {len(lost) * 100 / len(self.latency_replies):.0f}%"]
         else:
-            self.latency_legend.setText("No replies")
+            self.latency_legend.setText(_("No replies"))
         if stopped:
             self.log.append("Test stopped by user.")
         self.bar.setVisible(False)
-        state = "stopped" if stopped else "completed"
-        self.header.set_subtitle_parts(LATENCY_HOST, f"latency · {state} {datetime.now():%H:%M}")
-        self.again_btn.setText("Run latency test again")
+        now = f"{datetime.now():%H:%M}"
+        self.header.set_subtitle_parts(targets.get('internet_ping_host'),
+                                       _("latency · stopped {time}").format(time=now) if stopped else
+                                       _("latency · completed {time}").format(time=now))
+        self.again_btn.setText(_("Run latency test again"))
         self.header.set_actions(self.full_btn, self.export_btn, self.again_btn)
 
     # ------------------------------------------------------------ export
@@ -517,8 +561,10 @@ class SpeedTestPage(Page):
                       f"Server: {server.get('name', 'Unknown')} ({server.get('sponsor', '')})",
                       f"Location: {server.get('country', '')}",
                       f"Distance: {server.get('distance', '')} km"]
+            letter, headline, explanation = describe_bufferbloat(self.result.get('bufferbloat'))
+            lines += [f"Bufferbloat: {letter + ' · ' if letter else ''}{headline}", f"  {explanation}"]
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        self.save_text("Save Log File", f"speed_test_results_{timestamp}.txt", "\n".join(lines) + "\n")
+        self.save_text(_("Save Log File"), f"speed_test_results_{timestamp}.txt", "\n".join(lines) + "\n")
 
     def cleanup(self):
         if self.ping_thread and self.ping_thread.isRunning():

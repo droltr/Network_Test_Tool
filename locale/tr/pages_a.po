@@ -1,0 +1,382 @@
+# Turkish catalog: Dashboard, History and Troubleshooter pages.
+
+msgid "Text Files (*.txt);;All Files (*)"
+msgstr "Metin dosyaları (*.txt);;Tüm dosyalar (*)"
+
+msgid "Refresh"
+msgstr "Yenile"
+
+msgid "Generate report"
+msgstr "Rapor oluştur"
+
+msgid "Last speed test"
+msgstr "Son hız testi"
+
+msgid "Run"
+msgstr "Çalıştır"
+
+msgid "All adapters"
+msgstr "Tüm bağdaştırıcılar"
+
+msgid "Select target adapter for IP operations"
+msgstr "IP işlemleri için hedef ağ bağdaştırıcısını seçin"
+
+msgid "Renew IP"
+msgstr "IP yenile"
+
+msgid "Flush DNS"
+msgstr "DNS temizle"
+
+msgid "Release IP"
+msgstr "IP bırak"
+
+msgid "Troubleshoot"
+msgstr "Sorun gider"
+
+msgid "Save Network Report"
+msgstr "Ağ raporunu kaydet"
+
+msgid "Generating…"
+msgstr "Oluşturuluyor…"
+
+msgid "Report Generated"
+msgstr "Rapor oluşturuldu"
+
+msgid "Quick actions"
+msgstr "Hızlı işlemler"
+
+msgid "DNS resolution failed"
+msgstr "DNS çözümleme başarısız"
+
+msgid "timeout"
+msgstr "zaman aşımı"
+
+msgid "LAST SPEED TEST"
+msgstr "SON HIZ TESTİ"
+
+msgid "Download"
+msgstr "İndirme"
+
+msgid "Upload"
+msgstr "Yükleme"
+
+msgid "all adapters"
+msgstr "tüm bağdaştırıcılar"
+
+msgid "Error"
+msgstr "Hata"
+
+msgid "Success"
+msgstr "Başarılı"
+
+msgid "Failed"
+msgstr "Başarısız"
+
+msgid "Gateway latency · last 10 min"
+msgstr "Ağ geçidi gecikmesi · son 10 dk"
+
+msgid "Adapters"
+msgstr "Ağ bağdaştırıcıları"
+
+msgid "Recent tests"
+msgstr "Son testler"
+
+msgid "{host} · auto-refresh 10 s"
+msgstr "{host} · 10 sn'de bir otomatik yenileme"
+
+msgid "Your DNS server"
+msgstr "DNS sunucunuz"
+
+msgid "No speed test yet."
+msgstr "Henüz hız testi yok."
+
+msgid "LAST SPEED TEST · {when}"
+msgstr "SON HIZ TESTİ · {when}"
+
+msgid "Open"
+msgstr "Aç"
+
+msgid "Renew IP ({adapter})"
+msgstr "IP yenile ({adapter})"
+
+msgid "Release IP ({adapter})"
+msgstr "IP bırak ({adapter})"
+
+msgid "Report saved successfully:\n{path}"
+msgstr "Rapor kaydedildi:\n{path}"
+
+msgid "Error: {error}"
+msgstr "Hata: {error}"
+
+msgid "{count} ISSUE"
+msgstr "{count} SORUN"
+
+msgid "{count} ISSUES"
+msgstr "{count} SORUN"
+
+msgid "{server} did not answer. Flush the cache, or switch to 8.8.8.8 / 1.1.1.1."
+msgstr "{server} yanıt vermedi. Önbelleği temizleyin veya 8.8.8.8 / 1.1.1.1 adresine geçin."
+
+msgid "Gateway unreachable"
+msgstr "Ağ geçidine ulaşılamıyor"
+
+msgid "● Active"
+msgstr "● Etkin"
+
+msgid "● Limited"
+msgstr "● Sınırlı"
+
+msgid "○ Inactive"
+msgstr "○ Etkin değil"
+
+msgid "p95 {p95:.1f} · max {max:.1f}"
+msgstr "p95 {p95:.1f} · en çok {max:.1f}"
+
+msgid "No tests yet. Results from Diagnose host, Port scanner, Speed test and iPerf3 appear here."
+msgstr "Henüz test yok. Sunucu tanılama, Port tarayıcı, Hız testi ve iPerf3 sonuçları burada görünür."
+
+msgid "Release the IP address of {target}? The connection drops until it is renewed."
+msgstr "{target} için IP adresi bırakılsın mı? Yenilenene kadar bağlantı kesilir."
+
+msgid "An error occurred: {error}"
+msgstr "Bir hata oluştu: {error}"
+
+msgid "{action} completed successfully.\n\nOutput:\n{output}"
+msgstr "{action} başarıyla tamamlandı.\n\nÇıktı:\n{output}"
+
+msgid "{action} failed.\n\nError:\n{output}"
+msgstr "{action} başarısız oldu.\n\nHata:\n{output}"
+
+msgid "Failed to generate report: {error}"
+msgstr "Rapor oluşturulamadı: {error}"
+
+msgid "{adapter}: APIPA address"
+msgstr "{adapter}: APIPA adresi"
+
+msgid "{address} is self-assigned. DHCP server not responding."
+msgstr "{address} kendiliğinden atanmış. DHCP sunucusu yanıt vermiyor."
+
+msgid "No default gateway"
+msgstr "Varsayılan ağ geçidi yok"
+
+msgid "Renew IP · {adapter}"
+msgstr "IP yenile · {adapter}"
+
+msgid "Unknown"
+msgstr "Bilinmiyor"
+
+msgid "Port scan"
+msgstr "Port taraması"
+
+msgid "Monitor session"
+msgstr "İzleme oturumu"
+
+msgid "Could not save the file:\n{path}\n\n{reason}"
+msgstr "Dosya kaydedilemedi:\n{path}\n\n{reason}"
+
+msgid "Hops"
+msgstr "Atlama sayısı"
+
+msgid "Target"
+msgstr "Hedef"
+
+msgid "Download (Mbps)"
+msgstr "İndirme (Mbps)"
+
+msgid "Upload (Mbps)"
+msgstr "Yükleme (Mbps)"
+
+msgid "Bufferbloat, added delay (ms)"
+msgstr "Bufferbloat, eklenen gecikme (ms)"
+
+msgid "Average latency (ms)"
+msgstr "Ortalama gecikme (ms)"
+
+msgid "Packet loss (%)"
+msgstr "Paket kaybı (%)"
+
+msgid "Open ports"
+msgstr "Açık portlar"
+
+msgid "Ports scanned"
+msgstr "Taranan portlar"
+
+msgid "All"
+msgstr "Tümü"
+
+msgid "7 days"
+msgstr "7 gün"
+
+msgid "30 days"
+msgstr "30 gün"
+
+msgid "1 year"
+msgstr "1 yıl"
+
+msgid "Results kept on this computer"
+msgstr "Bu bilgisayarda tutulan sonuçlar"
+
+msgid "Export CSV"
+msgstr "CSV dışa aktar"
+
+msgid "Clear history"
+msgstr "Geçmişi temizle"
+
+msgid "Back to Dashboard"
+msgstr "Panoya dön"
+
+msgid "No history yet"
+msgstr "Henüz geçmiş yok"
+
+msgid "Results of speed tests, host diagnoses, iPerf3 runs and port scans appear here after they finish."
+msgstr "Hız testi, sunucu tanılama, iPerf3 ve port taraması sonuçları bittikten sonra burada görünür."
+
+msgid "Export history"
+msgstr "Geçmişi dışa aktar"
+
+msgid "CSV Files (*.csv);;All Files (*)"
+msgstr "CSV dosyaları (*.csv);;Tüm dosyalar (*)"
+
+msgid "Delete all saved results from the history database? This cannot be undone.\nThe recent results on the Dashboard are not affected."
+msgstr "Geçmiş veritabanındaki tüm kayıtlı sonuçlar silinsin mi? Bu işlem geri alınamaz.\nPanodaki son sonuçlar etkilenmez."
+
+msgid "No values for this metric in the selected range"
+msgstr "Seçilen aralıkta bu ölçüm için değer yok"
+
+msgid "Type"
+msgstr "Tür"
+
+msgid "Range"
+msgstr "Aralık"
+
+msgid "Trend"
+msgstr "Eğilim"
+
+msgid "Time"
+msgstr "Saat"
+
+msgid "Summary"
+msgstr "Özet"
+
+msgid "Nothing in this range"
+msgstr "Bu aralıkta kayıt yok"
+
+msgid "Pick another type or a longer range."
+msgstr "Başka bir tür veya daha uzun bir aralık seçin."
+
+msgid "Speed test"
+msgstr "Hız testi"
+
+msgid "Diagnose host"
+msgstr "Sunucu tanılama"
+
+msgid "iPerf3"
+msgstr "iPerf3"
+
+msgid "Port scanner"
+msgstr "Port tarayıcı"
+
+msgid "Run again"
+msgstr "Yeniden çalıştır"
+
+msgid "Save Log File"
+msgstr "Günlük dosyasını kaydet"
+
+msgid "Log"
+msgstr "Günlük"
+
+msgid "Device and network info"
+msgstr "Cihaz ve ağ bilgisi"
+
+msgid "Ping gateway"
+msgstr "Ağ geçidine ping"
+
+msgid "Ping primary DNS"
+msgstr "Birincil DNS'e ping"
+
+msgid "Ping external host"
+msgstr "Dış sunucuya ping"
+
+msgid "Traceroute 1.1.1.1"
+msgstr "Traceroute 1.1.1.1"
+
+msgid "device information"
+msgstr "cihaz bilgisi"
+
+msgid "connectivity tests"
+msgstr "bağlantı testleri"
+
+msgid "traceroute"
+msgstr "traceroute"
+
+msgid "Device checks, connectivity tests and a traceroute"
+msgstr "Cihaz denetimleri, bağlantı testleri ve traceroute"
+
+msgid "Export log"
+msgstr "Günlüğü dışa aktar"
+
+msgid "Running…"
+msgstr "Çalışıyor…"
+
+msgid "Start troubleshooting"
+msgstr "Sorun gidermeyi başlat"
+
+msgid "Suggestions"
+msgstr "Öneriler"
+
+msgid "Flushing…"
+msgstr "Temizleniyor…"
+
+msgid "pending"
+msgstr "bekliyor"
+
+msgid "running"
+msgstr "çalışıyor"
+
+msgid "done"
+msgstr "tamamlandı"
+
+msgid "failed"
+msgstr "başarısız"
+
+msgid "partial"
+msgstr "kısmi"
+
+msgid "skipped"
+msgstr "atlandı"
+
+msgid "not found"
+msgstr "bulunamadı"
+
+msgid "Three checks, about 30 seconds"
+msgstr "Üç denetim, yaklaşık 30 saniye"
+
+msgid "1. Device and network information · 2. Ping gateway, DNS and 8.8.8.8 · 3. Traceroute to 1.1.1.1"
+msgstr "1. Cihaz ve ağ bilgisi · 2. Ağ geçidi, DNS ve 8.8.8.8 ping · 3. 1.1.1.1 için traceroute"
+
+msgid "Step {step} of 3 · {name}"
+msgstr "Adım {step}/3 · {name}"
+
+msgid "Completed {time} · {count} check failed"
+msgstr "Tamamlandı {time} · {count} denetim başarısız"
+
+msgid "Completed {time} · {count} checks failed"
+msgstr "Tamamlandı {time} · {count} denetim başarısız"
+
+msgid "Completed {time} · all checks passed"
+msgstr "Tamamlandı {time} · tüm denetimler başarılı"
+
+msgid "Stopped {time} · the run failed"
+msgstr "Durdu {time} · çalıştırma başarısız oldu"
+
+msgid "The traceroute did not reach 1.1.1.1. Open Diagnose host to trace a different target."
+msgstr "Traceroute 1.1.1.1 adresine ulaşmadı. Başka bir hedefi izlemek için Sunucu tanılama'yı açın."
+
+msgid "Open Diagnose host"
+msgstr "Sunucu tanılamayı aç"
+
+msgid "DNS flushed"
+msgstr "DNS temizlendi"
+
+msgid "Flush failed"
+msgstr "Temizleme başarısız"

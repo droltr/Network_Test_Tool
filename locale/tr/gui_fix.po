@@ -1,0 +1,23 @@
+msgid "Troubleshooting failed: {message}"
+msgstr "Sorun giderme başarısız oldu: {message}"
+
+msgid "DNS cache flushed."
+msgstr "DNS önbelleği temizlendi."
+
+msgid "Testing download speed..."
+msgstr "İndirme hızı test ediliyor..."
+
+msgid "Testing upload speed..."
+msgstr "Yükleme hızı test ediliyor..."
+
+msgid "cancelled"
+msgstr "iptal edildi"
+
+msgid "untested: no public target is known to answer this probe"
+msgstr "test edilmedi: bu yoklamaya yanıt verdiği bilinen genel bir hedef yok"
+
+msgid "Trying the next port of this server…"
+msgstr "Bu sunucunun sonraki portu deneniyor…"
+
+msgid "No reply"
+msgstr "Yanıt yok"

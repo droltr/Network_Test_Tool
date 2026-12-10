@@ -1,10 +1,28 @@
 # Game connection
 
-Finds the Counter-Strike 2 server you are playing on and shows **where** on the way to it
+Finds the Valve server you are playing on and shows **where** on the way to it
 lag, rubber-banding or packet loss comes from: your home network, your internet provider,
 the networks between your provider and Valve, or Valve's own server network.
 
 The page has three steps. Step 1 or step 2 picks the server; step 3 measures the path to it.
+
+## Choosing the game
+
+The **Game** list at the top of the page offers Counter-Strike 2, Dota 2 and Deadlock. The choice
+is remembered and cannot be changed while a detection, scan or diagnosis is running. Changing it
+clears the server, scan and diagnosis of the previous game, because they belong to that game.
+
+- **Counter-Strike 2** is the verified profile: it was checked on a real match.
+- **Dota 2** and **Deadlock** are marked **Experimental**. The server list comes from Steam for
+  that game, but the tick rate and the process name the app uses for them were not confirmed on a
+  real match. The detection and the "Gaps" figures can therefore be wrong for them, and the game
+  may not be found as running. The scan and the path diagnosis only ping Valve's relays and routers,
+  so they do not depend on those two values.
+- The gap limit in the table below follows the game's tick rate, so it differs per game.
+- Each game has its own relay list, which is downloaded from Steam when you scan or detect and
+  kept in a separate cache file per game (see [Privacy and security](Security.md)).
+
+The rest of this page describes Counter-Strike 2; the other games work the same way.
 
 ## Safe with Valve Anti-Cheat
 
@@ -20,7 +38,7 @@ The page is built so that it cannot look like a cheat:
 
 ## 1. Your game
 
-The card shows whether Counter-Strike 2 is running. It is checked when you open the page;
+The card shows whether the chosen game is running. It is checked when you open the page;
 **Refresh** checks again.
 
 **Detect server** works while you are in a match:
@@ -37,8 +55,8 @@ The card shows whether Counter-Strike 2 is running. It is checked when you open 
 |---|---|
 | Inbound / s | Update bursts per second that arrived from the server. |
 | Expected / s | What the server sends when everything is fine (64 for Counter-Strike 2). |
-| Max gap | The longest pause between two updates. Above 40 ms you can feel it. |
-| Gaps > 40 ms | How many such pauses happened in the 10 seconds. |
+| Max gap | The longest pause between two updates. For Counter-Strike 2, above 40 ms you can feel it. |
+| Gaps > 40 ms | How many pauses longer than the game's gap limit happened in the 10 seconds. The title shows the limit of the chosen game; it is 40 ms for Counter-Strike 2. |
 
 The tag next to the address sums this up: **Smooth**, **Hiccups** (a few late updates or a
 slightly low rate) or **Unstable** (much lower rate or long pauses).
@@ -165,3 +183,9 @@ package that **Ask AI agent** prepares.
   answer; it can take about 25 seconds before probing starts.
 - **Many hops show `no ping reply` or `* no reply`.** Those routers ignore pings. It does not
   affect your game as long as the later hops and the server answer.
+
+- **A Valve location shows "No reply" in the scan.** That relay did not answer any of the
+  pings; many relays filter them. It is not packet loss on your connection, so it is left out of
+  the ranking and the best-location choice. If every location shows "No reply", a firewall is
+  probably blocking the probes or there is no connection. Partial loss (some replies missing) is
+  real loss and is still shown as a percentage.

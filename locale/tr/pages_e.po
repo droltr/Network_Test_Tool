@@ -1,0 +1,439 @@
+# Turkish catalog: Office apps page.
+
+msgid "Stop"
+msgstr "Durdur"
+
+msgid "no answer"
+msgstr "yanıt yok"
+
+msgid "Open report"
+msgstr "Raporu aç"
+
+msgid "Stopping…"
+msgstr "Durduruluyor…"
+
+msgid "Could not save the report: {error}"
+msgstr "Rapor kaydedilemedi: {error}"
+
+msgid "Time"
+msgstr "Saat"
+
+msgid "OK"
+msgstr "Tamam"
+
+msgid "Info"
+msgstr "Bilgi"
+
+msgid "Check"
+msgstr "Kontrol"
+
+msgid "Problem"
+msgstr "Sorun"
+
+msgid "Internet"
+msgstr "İnternet"
+
+msgid "Router"
+msgstr "Yönlendirici"
+
+msgid "Microsoft 365, Teams and Zoom · find where call and app problems come from"
+msgstr "Microsoft 365, Teams ve Zoom · görüşme ve uygulama sorunlarının nereden geldiğini bulun"
+
+msgid "No check yet"
+msgstr "Henüz kontrol yok"
+
+msgid "Run a quick check now, or record your next meeting to catch problems while they happen."
+msgstr "Şimdi hızlı kontrol çalıştırın veya sorunları anında yakalamak için bir sonraki toplantınızı kaydedin."
+
+msgid "Checks each part of the path an office app uses: your Wi-Fi, the router, the internet connection and the Microsoft 365, Teams and Zoom servers. It tells you where a problem is and what to do about it. Nothing is changed on your computer."
+msgstr "Bir ofis uygulamasının kullandığı yolun her bölümünü kontrol eder: Wi-Fi, yönlendirici, internet bağlantısı ve Microsoft 365, Teams ve Zoom sunucuları. Sorunun nerede olduğunu ve ne yapılacağını söyler. Bilgisayarınızda hiçbir şey değiştirilmez."
+
+msgid "optional, e.g. contoso"
+msgstr "isteğe bağlı, örn. contoso"
+
+msgid "Adds your company's SharePoint and OneDrive addresses to the checks. Leave it empty if you do not know it."
+msgstr "Şirketinizin SharePoint ve OneDrive adreslerini kontrollere ekler. Bilmiyorsanız boş bırakın."
+
+msgid "Connection: checking…"
+msgstr "Bağlantı: denetleniyor…"
+
+msgid "unknown"
+msgstr "bilinmiyor"
+
+msgid "About 10 to 30 seconds (longer when the router does not answer ping). Measures the Wi-Fi, router and internet, and tests every Microsoft 365, Teams and Zoom address once."
+msgstr "Yaklaşık 10 ila 30 saniye (yönlendirici ping yanıtlamazsa daha uzun). Wi-Fi, yönlendirici ve interneti ölçer, her Microsoft 365, Teams ve Zoom adresini bir kez dener."
+
+msgid "Run quick check"
+msgstr "Hızlı kontrolü çalıştır"
+
+msgid "Starting…"
+msgstr "Başlatılıyor…"
+
+msgid "Start before a call and stop after it. Logs Wi-Fi drops, roams, outages and service failures with their times."
+msgstr "Görüşmeden önce başlatın, sonra durdurun. Wi-Fi kopmalarını, dolaşmaları, kesintileri ve hizmet hatalarını saatleriyle kaydeder."
+
+msgid "Label (optional), e.g. weekly team call"
+msgstr "Etiket (isteğe bağlı), örn. haftalık ekip görüşmesi"
+
+msgid "Start recording"
+msgstr "Kaydı başlat"
+
+msgid "Live · recording"
+msgstr "Canlı · kayıt sürüyor"
+
+msgid "Stop recording"
+msgstr "Kaydı durdur"
+
+msgid "Finishing the recording and building the report…"
+msgstr "Kayıt bitiriliyor ve rapor hazırlanıyor…"
+
+msgid "Live · last recording"
+msgstr "Canlı · son kayıt"
+
+msgid "Save the report (HTML, Markdown, JSON) and open it in your browser"
+msgstr "Raporu (HTML, Markdown, JSON) kaydedip tarayıcıda açar"
+
+msgid "Open log folder"
+msgstr "Günlük klasörünü aç"
+
+msgid "Copy summary"
+msgstr "Özeti kopyala"
+
+msgid "Copy the report as Markdown, e.g. for a ticket to IT"
+msgstr "Raporu Markdown olarak kopyalar, örn. BT destek kaydı için"
+
+msgid "Windows is hiding Wi-Fi details (network name, access point, link rate) from this app because location access is off for desktop apps. Turn on “Let desktop apps access your location”, then run the check again."
+msgstr "Masaüstü uygulamaları için konum erişimi kapalı olduğundan Windows, Wi-Fi ayrıntılarını (ağ adı, erişim noktası, bağlantı hızı) bu uygulamadan gizliyor. “Masaüstü uygulamalarının konumunuza erişmesine izin ver” seçeneğini açın, sonra kontrolü yeniden çalıştırın."
+
+msgid "Open location settings"
+msgstr "Konum ayarlarını aç"
+
+msgid "Meeting recording"
+msgstr "Toplantı kaydı"
+
+msgid "Quick check"
+msgstr "Hızlı kontrol"
+
+msgid "Local network"
+msgstr "Yerel ağ"
+
+msgid " (still down when the recording stopped)"
+msgstr " (kayıt durduğunda hâlâ kesikti)"
+
+msgid "Last recording"
+msgstr "Son kayıt"
+
+msgid "Copied"
+msgstr "Kopyalandı"
+
+msgid "{service} relay"
+msgstr "{service} aktarım sunucusu"
+
+msgid "Waiting for the first samples…"
+msgstr "İlk örnekler bekleniyor…"
+
+msgid "Best guess"
+msgstr "En olası"
+
+msgid "An upstream measurement is missing, so this layer is the most likely one, not a certain one."
+msgstr "Önceki bir ölçüm eksik olduğundan bu katman kesin değil, en olası katmandır."
+
+msgid "Organization domain"
+msgstr "Kuruluş alan adı"
+
+msgid "The organization domain is not valid. Use a name like contoso or contoso.sharepoint.com."
+msgstr "Kuruluş alan adı geçerli değil. contoso veya contoso.sharepoint.com gibi bir ad kullanın."
+
+msgid "Stopped early. The results below are partial."
+msgstr "Erken durduruldu. Aşağıdaki sonuçlar kısmidir."
+
+msgid "Record a meeting"
+msgstr "Toplantı kaydet"
+
+msgid "Events"
+msgstr "Olaylar"
+
+msgid "Event"
+msgstr "Olay"
+
+msgid "Layer"
+msgstr "Katman"
+
+msgid "What happened at the same time"
+msgstr "Aynı anda olanlar"
+
+msgid "Findings"
+msgstr "Bulgular"
+
+msgid "Not used"
+msgstr "Kullanılmıyor"
+
+msgid "This computer is on a network cable, so Wi-Fi is not part of the path."
+msgstr "Bu bilgisayar ağ kablosuna bağlı, bu yüzden Wi-Fi yolun parçası değil."
+
+msgid "Not measured"
+msgstr "Ölçülmedi"
+
+msgid "Details blocked"
+msgstr "Ayrıntılar engelli"
+
+msgid "Windows hides the network name, access point and link rate until location access is on (see the notice above)."
+msgstr "Konum erişimi açılana kadar Windows ağ adını, erişim noktasını ve bağlantı hızını gizler (yukarıdaki nota bakın)."
+
+msgid "Network"
+msgstr "Ağ"
+
+msgid "Signal"
+msgstr "Sinyal"
+
+msgid "Band"
+msgstr "Bant"
+
+msgid "Link rate"
+msgstr "Bağlantı hızı"
+
+msgid "Channel congestion"
+msgstr "Kanal yoğunluğu"
+
+msgid "Roams"
+msgstr "Dolaşmalar"
+
+msgid "Packet loss"
+msgstr "Paket kaybı"
+
+msgid "Average"
+msgstr "Ortalama"
+
+msgid "Jitter"
+msgstr "Jitter"
+
+msgid "Ping replies"
+msgstr "Ping yanıtları"
+
+msgid "No ping reply"
+msgstr "Ping yanıtı yok"
+
+msgid "The internet connection was not measured."
+msgstr "İnternet bağlantısı ölçülmedi."
+
+msgid "Follows router"
+msgstr "Yönlendiriciyi izliyor"
+
+msgid "This loss starts on the link to the router; fix that first."
+msgstr "Bu kayıp yönlendiriciye giden bağlantıda başlıyor; önce onu düzeltin."
+
+msgid "Not tested"
+msgstr "Test edilmedi"
+
+msgid "No outages, and no loss that lined up with a Wi-Fi event."
+msgstr "Kesinti yok ve bir Wi-Fi olayıyla örtüşen kayıp yok."
+
+msgid "The Office apps measurements are not available in this build."
+msgstr "Ofis uygulamaları ölçümleri bu sürümde kullanılamıyor."
+
+msgid "Ethernet (cable)"
+msgstr "Ethernet (kablo)"
+
+msgid " · Wi-Fi is checked too"
+msgstr " · Wi-Fi de kontrol ediliyor"
+
+msgid "{count} event"
+msgstr "{count} olay"
+
+msgid "{count} events"
+msgstr "{count} olay"
+
+msgid "{count} outage"
+msgstr "{count} kesinti"
+
+msgid "{count} outages"
+msgstr "{count} kesinti"
+
+msgid "Recording {elapsed} · {events} · {outages}"
+msgstr "Kayıt {elapsed} · {events} · {outages}"
+
+msgid "Recorded {elapsed} · {events} event(s) · {outages} outage(s)."
+msgstr "Kaydedildi {elapsed} · {events} olay · {outages} kesinti."
+
+msgid "Wi-Fi signal"
+msgstr "Wi-Fi sinyali"
+
+msgid "Call relays"
+msgstr "Görüşme aktarıcıları"
+
+msgid "Outages"
+msgstr "Kesintiler"
+
+msgid "not probed"
+msgstr "denenmedi"
+
+msgid "lost"
+msgstr "kayıp"
+
+msgid "Result"
+msgstr "Sonuç"
+
+msgid "No Wi-Fi connection was found."
+msgstr "Wi-Fi bağlantısı bulunamadı."
+
+msgid "hidden network"
+msgstr "gizli ağ"
+
+msgid "Disconnects"
+msgstr "Kopmalar"
+
+msgid "The default gateway changed during the recording ({addresses}). These figures cover the current gateway only."
+msgstr "Varsayılan ağ geçidi kayıt sırasında değişti ({addresses}). Bu değerler yalnızca güncel ağ geçidini kapsar."
+
+msgid "Gateways seen"
+msgstr "Görülen ağ geçitleri"
+
+msgid "DNS lookup"
+msgstr "DNS sorgusu"
+
+msgid "No checks ran for this service."
+msgstr "Bu hizmet için kontrol çalışmadı."
+
+msgid "The checks did not run."
+msgstr "Kontroller çalışmadı."
+
+msgid "Outage: {outage}"
+msgstr "Kesinti: {outage}"
+
+msgid " for {seconds} s"
+msgstr " {seconds} sn boyunca"
+
+msgid "Outage at {start}{length}: {what}"
+msgstr "Kesinti {start}{length}: {what}"
+
+msgid "Looks fine"
+msgstr "Sorun görünmüyor"
+
+msgid "No findings: too little was measured."
+msgstr "Bulgu yok: çok az şey ölçüldü."
+
+msgid "Stop the recording first"
+msgstr "Önce kaydı durdurun"
+
+msgid "Wait for the quick check to finish"
+msgstr "Hızlı kontrolün bitmesini bekleyin"
+
+msgid "<b>Fix:</b> {fix}"
+msgstr "<b>Çözüm:</b> {fix}"
+
+msgid "Connection: {kind}"
+msgstr "Bağlantı: {kind}"
+
+msgid "Finished {time}."
+msgstr "{time} tarihinde tamamlandı."
+
+msgid "Could not format the report: {error}"
+msgstr "Rapor biçimlendirilemedi: {error}"
+
+msgid "Some measurements could not run: "
+msgstr "Bazı ölçümler çalışamadı: "
+
+msgid "organization {tenant}"
+msgstr "kuruluş {tenant}"
+
+msgid "\nMicrosoft category: {category} (Microsoft's current address list)"
+msgstr "\nMicrosoft kategorisi: {category} (Microsoft'un güncel adres listesi)"
+
+msgid "untested"
+msgstr "test edilmedi"
+
+msgid "Call relay"
+msgstr "Görüşme aktarıcısı"
+
+msgid "Call relay RTT"
+msgstr "Görüşme aktarıcısı RTT"
+
+msgid "Call relay jitter"
+msgstr "Görüşme aktarıcısı jitter"
+
+msgid "Call relay loss"
+msgstr "Görüşme aktarıcısı kaybı"
+
+msgid "Call quality (estimate)"
+msgstr "Görüşme kalitesi (tahmin)"
+
+msgid "Estimated from network numbers only (simplified ITU-T G.107 E-model)"
+msgstr "Yalnızca ağ ölçümlerinden tahmin edilir (basitleştirilmiş ITU-T G.107 E-modeli)"
+
+msgid "{name} stopped answering"
+msgstr "{name} yanıt vermeyi bıraktı"
+
+msgid "connection"
+msgstr "bağlantı"
+
+msgid "The check failed: {error}"
+msgstr "Kontrol başarısız: {error}"
+
+msgid "Could not finish the recording: {error}"
+msgstr "Kayıt tamamlanamadı: {error}"
+
+msgid "Could not start recording: {error}"
+msgstr "Kayıt başlatılamadı: {error}"
+
+msgid "failed"
+msgstr "başarısız"
+
+msgid "DNS server: {server}"
+msgstr "DNS sunucusu: {server}"
+
+msgid "Microsoft 365 address list: {listing}"
+msgstr "Microsoft 365 adres listesi: {listing}"
+
+msgid "Saved in {folder}: "
+msgstr "Kaydedilen klasör {folder}: "
+
+msgid "The router (default gateway) was not measured."
+msgstr "Yönlendirici (varsayılan ağ geçidi) ölçülmedi."
+
+msgid "The router does not answer ping. This is normal for many routers; the path beyond it is fine."
+msgstr "Yönlendirici ping yanıtlamıyor. Birçok yönlendirici için bu normaldir; ötesindeki yol sorunsuz."
+
+msgid "system resolver"
+msgstr "sistem çözümleyicisi"
+
+msgid "{quality} · MOS {mos}"
+msgstr "{quality} · MOS {mos}"
+
+msgid "channel {channel}"
+msgstr "kanal {channel}"
+
+msgid "No problem found"
+msgstr "Sorun bulunamadı"
+
+msgid "Local network / router"
+msgstr "Yerel ağ / yönlendirici"
+
+msgid "Internet provider"
+msgstr "İnternet sağlayıcı"
+
+msgid "Company network (VPN, proxy, firewall)"
+msgstr "Şirket ağı (VPN, proxy, güvenlik duvarı)"
+
+msgid "Service (Microsoft 365, Teams, Zoom)"
+msgstr "Hizmet (Microsoft 365, Teams, Zoom)"
+
+msgid "This computer"
+msgstr "Bu bilgisayar"
+
+msgid "Inconclusive"
+msgstr "Sonuçsuz"
+
+msgid "Good"
+msgstr "İyi"
+
+msgid "Fair"
+msgstr "Orta"
+
+msgid "Poor"
+msgstr "Zayıf"
+
+msgid "Bad"
+msgstr "Kötü"
+
+msgid "Unknown"
+msgstr "Bilinmiyor"

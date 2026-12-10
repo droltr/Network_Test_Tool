@@ -1,6 +1,8 @@
 # Dashboard
 
-The Dashboard is the overview page. It refreshes every 10 seconds.
+The Dashboard is the overview page. It refreshes every 10 seconds; **Refresh** in the header does it at
+once. **Generate report** saves a text report and **History** opens the [History](User-Guide-History.md)
+page. The page is also the one the **User guide** (F1) opens first.
 
 ## Connection path
 
@@ -51,8 +53,9 @@ These change your system, so they may ask for your password.
 
 ## Last speed test and recent tests
 
-The last speed test result and the latest results of every tool. **Open** shows a stored
-result on its page.
+The last speed test result (with its bufferbloat grade when it was measured) and the latest 30 results
+of Diagnose host, Port scanner, Speed test, iPerf3 and monitor sessions. **Open** shows a stored
+result on its page. The list stays on this computer.
 
 ## Generate report
 

@@ -3,6 +3,8 @@ import threading
 import ipaddress
 from typing import List, Dict, Optional, Callable
 import time
+import queue
+from concurrent.futures import ThreadPoolExecutor
 
 from network.ping import ping_reply
 
@@ -50,34 +52,63 @@ class PortScanner:
                 'error': str(e)
             }
     
-    def scan_ports(self, host: str, ports: List[int], timeout: float = 1.0, 
+    def scan_ports(self, host: str, ports: List[int], timeout: float = 1.0,
                    progress_callback: Optional[Callable] = None,
-                   result_callback: Optional[Callable] = None):
-        """Scan multiple ports on a host with progress tracking."""
+                   result_callback: Optional[Callable] = None,
+                   max_workers: int = 64):
+        """Scan multiple ports on a host concurrently with progress tracking.
+
+        Blocks until the scan is done or stopped. The callbacks are invoked
+        only from the calling thread, in completion order. The returned list
+        (also stored in ``self.results``) is sorted by port.
+        """
         self.is_scanning = True
         self.progress_callback = progress_callback
         self.result_callback = result_callback
         self.results = []
-        
+
+        ports = list(ports)
         total_ports = len(ports)
-        
-        for i, port in enumerate(ports):
-            if not self.is_scanning:
-                break
-                
-            result = self.scan_port(host, port, timeout)
-            self.results.append(result)
-            
-            # Update progress
-            if self.progress_callback:
-                progress = int((i + 1) / total_ports * 100)
-                self.progress_callback(progress)
-            
-            # Report result if callback provided
-            if self.result_callback:
-                self.result_callback(result)
-                
-        self.is_scanning = False
+        if total_ports == 0:
+            self.is_scanning = False
+            return self.results
+
+        workers = max(1, min(int(max_workers), total_ports))
+        done_queue = queue.Queue()
+        executor = ThreadPoolExecutor(max_workers=workers)
+        futures = []
+        try:
+            for port in ports:
+                future = executor.submit(self.scan_port, host, port, timeout)
+                # The callback only enqueues; it runs in a pool thread or here.
+                future.add_done_callback(done_queue.put)
+                futures.append(future)
+
+            completed = 0
+            while completed < total_ports:
+                if not self.is_scanning:
+                    break
+                try:
+                    future = done_queue.get(timeout=0.1)
+                except queue.Empty:
+                    continue
+                completed += 1
+                if future.cancelled():
+                    continue
+                result = future.result()
+                self.results.append(result)
+
+                if self.progress_callback:
+                    self.progress_callback(int(completed / total_ports * 100))
+                if self.result_callback:
+                    self.result_callback(result)
+        finally:
+            for future in futures:
+                future.cancel()
+            executor.shutdown(wait=True)
+            self.results.sort(key=lambda r: r['port'])
+            self.is_scanning = False
+        return self.results
     
     def scan_ports_threaded(self, host: str, ports: List[int], timeout: float = 1.0,
                            progress_callback: Optional[Callable] = None,

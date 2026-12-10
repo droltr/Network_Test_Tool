@@ -1,0 +1,592 @@
+# Turkish catalog: Game connection and Network health pages.
+
+msgid "Safe with Valve Anti-Cheat: reads only Windows network tables and passive packet headers; never touches the game process or its files."
+msgstr "Valve Anti-Cheat ile güvenli: yalnızca Windows ağ tablolarını ve pasif paket başlıklarını okur; oyun işlemine veya dosyalarına hiç dokunmaz."
+
+msgid "No notable packet loss"
+msgstr "Dikkate değer paket kaybı yok"
+
+msgid "Your home network"
+msgstr "Ev ağınız"
+
+msgid "Your internet provider"
+msgstr "İnternet sağlayıcınız"
+
+msgid "Between your provider and Valve"
+msgstr "Sağlayıcınız ile Valve arasında"
+
+msgid "Valve server / its network"
+msgstr "Valve sunucusu / ağı"
+
+msgid "Smooth"
+msgstr "Akıcı"
+
+msgid "No traffic"
+msgstr "Trafik yok"
+
+msgid "Unstable"
+msgstr "Kararsız"
+
+msgid "Hiccups"
+msgstr "Takılmalar"
+
+msgid "Your router"
+msgstr "Yönlendiriciniz"
+
+msgid "Counter-Strike 2 · find where lag and packet loss come from"
+msgstr "Counter-Strike 2 · gecikme ve paket kaybının nereden geldiğini bulun"
+
+msgid "Save report"
+msgstr "Raporu kaydet"
+
+msgid "Run a path diagnosis first"
+msgstr "Önce bir yol tanılaması çalıştırın"
+
+msgid "Checking whether Counter-Strike 2 is running…"
+msgstr "Counter-Strike 2 çalışıyor mu kontrol ediliyor…"
+
+msgid "Detect server"
+msgstr "Sunucuyu bul"
+
+msgid "Needs administrator permission; Windows will ask."
+msgstr "Yönetici izni gerekir; Windows soracaktır."
+
+msgid "Looking for the game…"
+msgstr "Oyun aranıyor…"
+
+msgid "Scan Valve servers"
+msgstr "Valve sunucularını tara"
+
+msgid "Server IP address, e.g. 155.133.248.34"
+msgstr "Sunucu IP adresi, örn. 155.133.248.34"
+
+msgid "Use address"
+msgstr "Adresi kullan"
+
+msgid "Loading Valve's server list and pinging every location…"
+msgstr "Valve sunucu listesi yükleniyor ve her konum yokleniyor…"
+
+msgid "Stop scan"
+msgstr "Taramayı durdur"
+
+msgid "Scan cancelled."
+msgstr "Tarama iptal edildi."
+
+msgid "No target yet: detect the server, choose a scanned location or type an address."
+msgstr "Henüz hedef yok: sunucuyu bulun, taranan bir konumu seçin veya bir adres yazın."
+
+msgid "Start diagnosis"
+msgstr "Tanılamayı başlat"
+
+msgid "Traces the route to the server, then pings every hop once a second. Play while it runs so the problem can show up."
+msgstr "Sunucuya giden yolu izler, ardından her atlamayı saniyede bir yoklar. Sorunun ortaya çıkması için çalışırken oynayın."
+
+msgid "Loss at a middle hop alone is not a problem: many routers do not answer pings when busy. Only loss that continues to the last hop reaches your game."
+msgstr "Yalnızca ara bir atlamadaki kayıp sorun değildir: birçok yönlendirici meşgulken ping yanıtlamaz. Oyununuza yalnızca son atlamaya kadar süren kayıp ulaşır."
+
+msgid "Open the HTML report in your browser"
+msgstr "HTML raporunu tarayıcıda aç"
+
+msgid "Open report folder"
+msgstr "Rapor klasörünü aç"
+
+msgid "Save the diagnosis as an HTML report, Markdown and JSON"
+msgstr "Tanılamayı HTML raporu, Markdown ve JSON olarak kaydet"
+
+msgid "Diagnosis cancelled."
+msgstr "Tanılama iptal edildi."
+
+msgid "1 · Your game"
+msgstr "1 · Oyununuz"
+
+msgid "Not a known Valve location"
+msgstr "Bilinen bir Valve konumu değil"
+
+msgid "Cancelled."
+msgstr "İptal edildi."
+
+msgid "2 · No game running? Scan Valve servers"
+msgstr "2 · Oyun çalışmıyor mu? Valve sunucularını tarayın"
+
+msgid "Loss %"
+msgstr "Kayıp %"
+
+msgid "No results."
+msgstr "Sonuç yok."
+
+msgid "Use"
+msgstr "Kullan"
+
+msgid "Scan again"
+msgstr "Yeniden tara"
+
+msgid "3 · Path diagnosis"
+msgstr "3 · Yol tanılaması"
+
+msgid "Hop"
+msgstr "Atlama"
+
+msgid "Address"
+msgstr "Adres"
+
+msgid "Owner / ASN"
+msgstr "Sahip / ASN"
+
+msgid "no ping reply"
+msgstr "ping yanıtı yok"
+
+msgid "Saved in {folder}:"
+msgstr "Kaydedildi, klasör {folder}:"
+
+msgid "Finding the game server needs Windows (pktmon)."
+msgstr "Oyun sunucusunu bulmak için Windows (pktmon) gerekir."
+
+msgid "Counter-Strike 2 is not running. Start the game and join a match first."
+msgstr "Counter-Strike 2 çalışmıyor. Önce oyunu başlatın ve bir maça katılın."
+
+msgid "Counter-Strike 2 has no network connection open yet. Join a match first."
+msgstr "Counter-Strike 2 henüz bir ağ bağlantısı açmadı. Önce bir maça katılın."
+
+msgid "No incoming game traffic was seen. Make sure you are in a match, not in the menu."
+msgstr "Gelen oyun trafiği görülmedi. Menüde değil, bir maçta olduğunuzdan emin olun."
+
+msgid "Valve's server list is empty."
+msgstr "Valve sunucu listesi boş."
+
+msgid "Join a match, then press Detect server. It watches the game's traffic for {seconds} seconds."
+msgstr "Bir maça katılın, sonra Sunucuyu bul düğmesine basın. Oyun trafiğini {seconds} saniye izler."
+
+msgid "Inbound / s"
+msgstr "Gelen / sn"
+
+msgid "Expected / s"
+msgstr "Beklenen / sn"
+
+msgid "Max gap"
+msgstr "En uzun ara"
+
+msgid "Counter-Strike 2 is not running. You can still scan Valve servers."
+msgstr "Counter-Strike 2 çalışmıyor. Yine de Valve sunucularını tarayabilirsiniz."
+
+msgid "It becomes the diagnosis target when the current run ends."
+msgstr "Geçerli çalıştırma bitince tanılama hedefi olur."
+
+msgid "It is now the diagnosis target."
+msgstr "Artık tanılama hedefi."
+
+msgid "Pings every Valve location for {seconds} seconds. No administrator permission needed."
+msgstr "Her Valve konumunu {seconds} saniye yoklar. Yönetici izni gerekmez."
+
+msgid "Or type an address"
+msgstr "Veya bir adres yazın"
+
+msgid "detected game server"
+msgstr "bulunan oyun sunucusu"
+
+msgid "scanned location"
+msgstr "taranan konum"
+
+msgid "typed address"
+msgstr "yazılan adres"
+
+msgid "Tracing the route to {ip}… This can take about 25 seconds before probing starts."
+msgstr "{ip} adresine giden yol izleniyor… Yoklama başlamadan önce yaklaşık 25 saniye sürebilir."
+
+msgid "Save the report to keep it."
+msgstr "Saklamak için raporu kaydedin."
+
+msgid "Best: {location} · {latency}. Press Use on a row to diagnose that path."
+msgstr "En iyi: {location} · {latency}. Bu yolu tanılamak için bir satırda Kullan düğmesine basın."
+
+msgid "Next target: {ip}"
+msgstr "Sonraki hedef: {ip}"
+
+msgid "Probing {hops} hops · {elapsed} of {total}. Keep playing; the verdict comes at the end."
+msgstr "{hops} atlama yoklanıyor · {elapsed} / {total}. Oynamaya devam edin; sonuç sonunda gelir."
+
+msgid "Route found: {hops} hops. Starting to probe…"
+msgstr "Yol bulundu: {hops} atlama. Yoklama başlıyor…"
+
+msgid "* no reply"
+msgstr "* yanıt yok"
+
+msgid "The route trace reported a problem: {error}"
+msgstr "Yol izleme bir sorun bildirdi: {error}"
+
+msgid "Problem area: {zone}"
+msgstr "Sorunlu alan: {zone}"
+
+msgid "Could not check for the game: {error}"
+msgstr "Oyun kontrol edilemedi: {error}"
+
+msgid "Watching game traffic for {seconds} seconds…"
+msgstr "Oyun trafiği {seconds} saniye izleniyor…"
+
+msgid "Windows asks for administrator permission now. After you allow it, the game traffic is watched for {seconds} seconds…"
+msgstr "Windows şimdi yönetici izni isteyecek. İzin verdikten sonra oyun trafiği {seconds} saniye izlenir…"
+
+msgid "Detection failed: {error}"
+msgstr "Algılama başarısız: {error}"
+
+msgid "Scan failed: {error}"
+msgstr "Tarama başarısız: {error}"
+
+msgid "Diagnosis failed: {error}"
+msgstr "Tanılama başarısız: {error}"
+
+msgid "Gaps > {limit} ms"
+msgstr "Ara > {limit} ms"
+
+msgid "Counter-Strike 2 is running · {count} network port open"
+msgstr "Counter-Strike 2 çalışıyor · {count} ağ portu açık"
+
+msgid "Counter-Strike 2 is running · {count} network ports open"
+msgstr "Counter-Strike 2 çalışıyor · {count} ağ portu açık"
+
+msgid "Found the game server from {packets} packets in {seconds} s."
+msgstr "Oyun sunucusu {seconds} sn içinde {packets} paketten bulundu."
+
+msgid "Could not start: {error}"
+msgstr "Başlatılamadı: {error}"
+
+msgid "(from hop {hop})"
+msgstr "({hop}. atlamadan itibaren)"
+
+msgid "Finished {time} for {ip}"
+msgstr "{ip} için {time} tamamlandı"
+
+msgid "Interface"
+msgstr "Ağ bağdaştırıcısı"
+
+msgid "Custom host"
+msgstr "Özel sunucu"
+
+msgid "now"
+msgstr "şimdi"
+
+msgid "Monitor session report"
+msgstr "İzleme oturumu raporu"
+
+msgid "Copy report"
+msgstr "Raporu kopyala"
+
+msgid "Looks for problems that ping tests miss: routes or DNS servers left by a removed VPN, virtual adapters, proxies, MTU black holes, broken IPv6."
+msgstr "Ping testlerinin kaçırdığı sorunları arar: kaldırılmış bir VPN'den kalan yollar veya DNS sunucuları, sanal bağdaştırıcılar, proxy'ler, MTU kara delikleri, bozuk IPv6."
+
+msgid "Run scan"
+msgstr "Taramayı çalıştır"
+
+msgid "No scan yet"
+msgstr "Henüz tarama yok"
+
+msgid "About 5–15 seconds. Nothing is changed on your system."
+msgstr "Yaklaşık 5–15 saniye. Sisteminizde hiçbir şey değiştirilmez."
+
+msgid "Scanning…"
+msgstr "Taranıyor…"
+
+msgid "Run scan again"
+msgstr "Taramayı yeniden çalıştır"
+
+msgid "Network health scan"
+msgstr "Ağ sağlığı taraması"
+
+msgid "Working…"
+msgstr "Çalışıyor…"
+
+msgid "optional, e.g. a game or work server"
+msgstr "isteğe bağlı, örn. bir oyun veya iş sunucusu"
+
+msgid "Start monitor"
+msgstr "İzlemeyi başlat"
+
+msgid "Log folder"
+msgstr "Günlük klasörü"
+
+msgid "Stopped. The monitor keeps running when you switch pages."
+msgstr "Durduruldu. Sayfa değiştirseniz de izleme çalışmaya devam eder."
+
+msgid "Session label (optional), e.g. \"video call\" or \"evening drops\""
+msgstr "Oturum etiketi (isteğe bağlı), örn. \"görüntülü görüşme\" veya \"akşam kopmaları\""
+
+msgid "Record a session to get a report for just that time window. The monitor keeps logging either way."
+msgstr "Yalnızca o zaman aralığı için rapor almak üzere bir oturum kaydedin. İzleme her durumda günlüğe yazmaya devam eder."
+
+msgid "Choose log folder"
+msgstr "Günlük klasörünü seçin"
+
+msgid "Stop monitor"
+msgstr "İzlemeyi durdur"
+
+msgid "Start the monitor to see availability over time"
+msgstr "Zaman içindeki erişilebilirliği görmek için izlemeyi başlatın"
+
+msgid "Open file"
+msgstr "Dosyayı aç"
+
+msgid "Open the Markdown report"
+msgstr "Markdown raporunu aç"
+
+msgid "Health scan"
+msgstr "Sağlık taraması"
+
+msgid "Connection monitor"
+msgstr "Bağlantı izleme"
+
+msgid "checking…"
+msgstr "kontrol ediliyor…"
+
+msgid "waiting"
+msgstr "bekliyor"
+
+msgid "The scan could not be completed."
+msgstr "Tarama tamamlanamadı."
+
+msgid "1 failed probe"
+msgstr "1 başarısız yoklama"
+
+msgid "2 failed probes"
+msgstr "2 başarısız yoklama"
+
+msgid "3 failed probes"
+msgstr "3 başarısız yoklama"
+
+msgid "Availability"
+msgstr "Erişilebilirlik"
+
+msgid "Session"
+msgstr "Oturum"
+
+msgid "Verdict"
+msgstr "Karar"
+
+msgid "Report"
+msgstr "Rapor"
+
+msgid "−{count} probes"
+msgstr "−{count} yoklama"
+
+msgid "ok"
+msgstr "tamam"
+
+msgid "Saved:"
+msgstr "Kaydedildi:"
+
+msgid "no problems found"
+msgstr "sorun bulunamadı"
+
+msgid "Scan failed at {time}"
+msgstr "Tarama {time} saatinde başarısız oldu"
+
+msgid "Run the scan again to check the result."
+msgstr "Sonucu görmek için taramayı yeniden çalıştırın."
+
+msgid "Failed."
+msgstr "Başarısız."
+
+msgid "Probe every"
+msgstr "Yoklama aralığı"
+
+msgid "Outage after"
+msgstr "Kesinti eşiği"
+
+msgid "Extra host"
+msgstr "Ek sunucu"
+
+msgid "Save CSV log to"
+msgstr "CSV günlüğü şuraya kaydet"
+
+msgid "ongoing"
+msgstr "sürüyor"
+
+msgid "Recording {time} · {rounds} rounds · {outages} outage(s) · {loss}% loss"
+msgstr "Kayıt {time} · {rounds} tur · {outages} kesinti · %{loss} kayıp"
+
+msgid "{loss}% lost · {count} outage"
+msgstr "%{loss} kayıp · {count} kesinti"
+
+msgid "{loss}% lost · {count} outages"
+msgstr "%{loss} kayıp · {count} kesinti"
+
+msgid "Fix:"
+msgstr "Çözüm:"
+
+msgid "Done."
+msgstr "Tamamlandı."
+
+msgid "{count} item(s) to check"
+msgstr "kontrol edilecek {count} öğe"
+
+msgid "log {name}"
+msgstr "günlük {name}"
+
+msgid "Running for {time} · {rounds} rounds"
+msgstr "{time} süredir çalışıyor · {rounds} tur"
+
+msgid "{target} stopped answering"
+msgstr "{target} yanıt vermeyi bıraktı"
+
+msgid "Stopped after {rounds} rounds · {outages} outage(s)"
+msgstr "{rounds} tur sonra durdu · {outages} kesinti"
+
+msgid "Monitor stopped after an error: {error}"
+msgstr "İzleme bir hata sonrası durdu: {error}"
+
+msgid "Last session: {verdict}"
+msgstr "Son oturum: {verdict}"
+
+msgid "{target} is back"
+msgstr "{target} geri geldi"
+
+msgid "Completed {time}"
+msgstr "Tamamlandı {time}"
+
+msgid "Routing table"
+msgstr "Yönlendirme tablosu"
+
+msgid "DNS servers"
+msgstr "DNS sunucuları"
+
+msgid "VPN and virtual adapters"
+msgstr "VPN ve sanal bağdaştırıcılar"
+
+msgid "Proxy settings"
+msgstr "Proxy ayarları"
+
+msgid "Packet size (MTU)"
+msgstr "Paket boyutu (MTU)"
+
+msgid "IPv6 connectivity"
+msgstr "IPv6 bağlantısı"
+
+msgid "No data"
+msgstr "Veri yok"
+
+msgid "Packet loss without full outages"
+msgstr "Tam kesinti olmadan paket kaybı"
+
+msgid "Stable but with high latency spikes"
+msgstr "Kararlı ama yüksek gecikme sıçramaları var"
+
+msgid "Stable: no outages and no notable loss"
+msgstr "Kararlı: kesinti ve dikkate değer kayıp yok"
+
+msgid "Weak"
+msgstr "Zayıf"
+
+msgid "The Wi-Fi status could not be read, so the walk was not started."
+msgstr "Wi-Fi durumu okunamadığı için yürüyüş başlatılmadı."
+
+msgid "Walk around with this computer and press Mark spot in each room. You get the signal for every spot and the places where the computer switched access points. Nothing is saved unless you export it."
+msgstr "Bu bilgisayarla dolaşın ve her odada Noktayı işaretle düğmesine basın. Her nokta için sinyali ve bilgisayarın erişim noktası değiştirdiği yerleri görürsünüz. Dışa aktarmadıkça hiçbir şey kaydedilmez."
+
+msgid "Start walk"
+msgstr "Yürüyüşü başlat"
+
+msgid "Spot name, e.g. Kitchen"
+msgstr "Nokta adı, örn. Mutfak"
+
+msgid "Mark spot"
+msgstr "Noktayı işaretle"
+
+msgid "Not started."
+msgstr "Başlatılmadı."
+
+msgid "Checking the Wi-Fi connection…"
+msgstr "Wi-Fi bağlantısı denetleniyor…"
+
+msgid "Start the walk to see the signal over time"
+msgstr "Sinyali zaman içinde görmek için yürüyüşü başlatın"
+
+msgid "Wi-Fi walk test"
+msgstr "Wi-Fi yürüyüş testi"
+
+msgid "Access point"
+msgstr "Erişim noktası"
+
+msgid "Signal over time"
+msgstr "Zaman içinde sinyal"
+
+msgid "Weakest"
+msgstr "En zayıf"
+
+msgid "Quality"
+msgstr "Kalite"
+
+msgid "Access points"
+msgstr "Erişim noktaları"
+
+msgid "Samples"
+msgstr "Örnekler"
+
+msgid "From"
+msgstr "Kaynak"
+
+msgid "To"
+msgstr "Hedef"
+
+msgid "Spot"
+msgstr "Nokta"
+
+msgid "Windows is blocking Wi-Fi details, so the walk was not started."
+msgstr "Windows Wi-Fi ayrıntılarını engellediği için yürüyüş başlatılmadı."
+
+msgid "No Wi-Fi adapter was found on this computer, so the walk was not started."
+msgstr "Bu bilgisayarda Wi-Fi bağdaştırıcısı bulunamadığı için yürüyüş başlatılmadı."
+
+msgid "This computer is not connected to a Wi-Fi network. Connect to the network you want to test, then start the walk."
+msgstr "Bu bilgisayar bir Wi-Fi ağına bağlı değil. Test etmek istediğiniz ağa bağlanın, sonra yürüyüşü başlatın."
+
+msgid "Not connected"
+msgstr "Bağlı değil"
+
+msgid "Walking for {time} · {count} samples · current spot: {spot}"
+msgstr "Yürüyüş süresi {time} · {count} örnek · geçerli nokta: {spot}"
+
+msgid "Marked spot: {name}"
+msgstr "İşaretlenen nokta: {name}"
+
+msgid "Stopped."
+msgstr "Durduruldu."
+
+msgid "channel {number}"
+msgstr "kanal {number}"
+
+msgid "Walk finished: {time}, {spots} spot(s), {roams} roam(s)"
+msgstr "Yürüyüş bitti: {time}, {spots} nokta, {roams} geçiş"
+
+msgid "The walk reached the 2 hour limit and was stopped."
+msgstr "Yürüyüş 2 saatlik sınıra ulaştı ve durduruldu."
+
+msgid "{game} · find where lag and packet loss come from"
+msgstr "{game} · gecikme ve paket kaybının nereden geldiğini bulun"
+
+msgid "Checking whether {game} is running…"
+msgstr "{game} çalışıyor mu kontrol ediliyor…"
+
+msgid "{game} is not running. Start the game and join a match first."
+msgstr "{game} çalışmıyor. Önce oyunu başlatın ve bir maça katılın."
+
+msgid "{game} has no network connection open yet. Join a match first."
+msgstr "{game} henüz bir ağ bağlantısı açmadı. Önce bir maça katılın."
+
+msgid "{game} is running · {count} network port open"
+msgstr "{game} çalışıyor · {count} ağ portu açık"
+
+msgid "{game} is running · {count} network ports open"
+msgstr "{game} çalışıyor · {count} ağ portu açık"
+
+msgid "{game} is not running. You can still scan Valve servers."
+msgstr "{game} çalışmıyor. Yine de Valve sunucularını tarayabilirsiniz."
+
+msgid "Choose the game. It cannot be changed while a detection, scan or diagnosis is running."
+msgstr "Oyunu seçin. Tespit, tarama veya tanılama sürerken değiştirilemez."
+
+msgid "Experimental"
+msgstr "Deneysel"
+
+msgid "Game"
+msgstr "Oyun"
+
+msgid "Experimental: the server list comes from Steam for this game, but the tick rate and process name were not confirmed on a real match."
+msgstr "Deneysel: bu oyunun sunucu listesi Steam'den gelir, ancak tick hızı ve işlem adı gerçek bir maçta doğrulanmadı."

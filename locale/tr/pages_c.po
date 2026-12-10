@@ -1,0 +1,349 @@
+# Turkish catalog: speed test and iPerf3 pages.
+
+msgid "Server"
+msgstr "Sunucu"
+
+msgid "Ping"
+msgstr "Ping"
+
+msgid "Download"
+msgstr "İndirme"
+
+msgid "Upload"
+msgstr "Yükleme"
+
+msgid "not measured"
+msgstr "ölçülemedi"
+
+msgid "Not measured: too few latency samples were collected."
+msgstr "Ölçülemedi: yeterli gecikme örneği toplanamadı."
+
+msgid "Best server is picked automatically"
+msgstr "En iyi sunucu otomatik seçilir"
+
+msgid "Latency test"
+msgstr "Gecikme testi"
+
+msgid "Export"
+msgstr "Dışa aktar"
+
+msgid "Run again"
+msgstr "Yeniden çalıştır"
+
+msgid "Stop"
+msgstr "Durdur"
+
+msgid "Latency only"
+msgstr "Yalnızca gecikme"
+
+msgid "Start speed test"
+msgstr "Hız testini başlat"
+
+msgid "Download throughput"
+msgstr "İndirme verimi"
+
+msgid "Upload throughput"
+msgstr "Yükleme verimi"
+
+msgid "Finding the best server…"
+msgstr "En iyi sunucu aranıyor…"
+
+msgid "Run speed test again"
+msgstr "Hız testini yeniden çalıştır"
+
+msgid "Retry"
+msgstr "Yeniden dene"
+
+msgid "Latency test only"
+msgstr "Yalnızca gecikme testi"
+
+msgid "The speed test servers did not respond. Your connection looks fine; a firewall or proxy may be blocking speedtest.net."
+msgstr "Hız testi sunucuları yanıt vermedi. Bağlantınız sağlıklı görünüyor; bir güvenlik duvarı veya proxy speedtest.net'i engelliyor olabilir."
+
+msgid "Your connection is not reaching the internet. Run the troubleshooter to find the failing link."
+msgstr "Bağlantınız internete ulaşmıyor. Sorunlu halkayı bulmak için sorun gidericiyi çalıştırın."
+
+msgid "Speed test failed"
+msgstr "Hız testi başarısız"
+
+msgid "ms per reply · live"
+msgstr "yanıt başına ms · canlı"
+
+msgid "Run latency test again"
+msgstr "Gecikme testini yeniden çalıştır"
+
+msgid "Save Log File"
+msgstr "Günlük dosyasını kaydet"
+
+msgid "+{ms} ms under load"
+msgstr "Yük altında +{ms} ms"
+
+msgid "Internet"
+msgstr "İnternet"
+
+msgid "Throughput"
+msgstr "Verim"
+
+msgid "No speed test yet"
+msgstr "Henüz hız testi yok"
+
+msgid "Download, upload and ping · best server is picked automatically"
+msgstr "İndirme, yükleme ve ping · en iyi sunucu otomatik seçilir"
+
+msgid "Stopping…"
+msgstr "Durduruluyor…"
+
+msgid "No replies"
+msgstr "Yanıt yok"
+
+msgid "Gateway"
+msgstr "Ağ geçidi"
+
+msgid "no reply"
+msgstr "yanıt yok"
+
+msgid "waiting"
+msgstr "bekliyor"
+
+msgid "Sponsor"
+msgstr "Sponsor"
+
+msgid "Location"
+msgstr "Konum"
+
+msgid "Distance"
+msgstr "Mesafe"
+
+msgid "Sent"
+msgstr "Gönderilen"
+
+msgid "Received"
+msgstr "Alınan"
+
+msgid "Lost"
+msgstr "Kayıp"
+
+msgid "Min"
+msgstr "Min"
+
+msgid "Avg"
+msgstr "Ort."
+
+msgid "Max"
+msgstr "Maks"
+
+msgid "Completed {time}"
+msgstr "Tamamlandı {time}"
+
+msgid "latency · {count} pings"
+msgstr "gecikme · {count} ping"
+
+msgid "ms per reply   - - avg {avg}"
+msgstr "yanıt başına ms   - - ort. {avg}"
+
+msgid "interface peak {peak} · result {final} Mbps"
+msgstr "arayüz tepesi {peak} · sonuç {final} Mbps"
+
+msgid "Last result · {time}"
+msgstr "Son sonuç · {time}"
+
+msgid "{down} Mbps down · {up} Mbps up · {ping} ms ping · {server}"
+msgstr "{down} Mbps indirme · {up} Mbps yükleme · {ping} ms ping · {server}"
+
+msgid "   ¦ seq {seqs} lost"
+msgstr "   ¦ sıra {seqs} kayıp"
+
+msgid "latency · stopped {time}"
+msgstr "gecikme · durduruldu {time}"
+
+msgid "latency · completed {time}"
+msgstr "gecikme · tamamlandı {time}"
+
+msgid "reachable · {ms} ms"
+msgstr "erişilebilir · {ms} ms"
+
+msgid "result {final} Mbps"
+msgstr "sonuç {final} Mbps"
+
+msgid "Latency test error: {error}"
+msgstr "Gecikme testi hatası: {error}"
+
+msgid "Both"
+msgstr "Her ikisi"
+
+msgid "Copy command"
+msgstr "Komutu kopyala"
+
+msgid "Public servers"
+msgstr "Herkese açık sunucular"
+
+msgid "Refresh list"
+msgstr "Listeyi yenile"
+
+msgid "Filter city, country or provider"
+msgstr "Şehir, ülke veya sağlayıcıya göre süz"
+
+msgid "host or IP"
+msgstr "sunucu veya IP"
+
+msgid "A port or a range such as 5201-5209. Busy ports are skipped."
+msgstr "Bir port veya 5201-5209 gibi bir aralık. Meşgul portlar atlanır."
+
+msgid "Run test"
+msgstr "Testi çalıştır"
+
+msgid "Same test in a terminal:"
+msgstr "Aynı test terminalde:"
+
+msgid "Pick a server and run a test"
+msgstr "Bir sunucu seçip test çalıştırın"
+
+msgid "Download measures server → you (iperf3 -R), upload measures you → server. Several streams fill fast links better. Public servers allow one test at a time; busy ports are skipped automatically."
+msgstr "İndirme sunucu → siz yönünü (iperf3 -R), yükleme siz → sunucu yönünü ölçer. Birden çok akış hızlı bağlantıları daha iyi doldurur. Herkese açık sunucular aynı anda tek teste izin verir; meşgul portlar otomatik atlanır."
+
+msgid "Log"
+msgstr "Günlük"
+
+msgid "Refreshing…"
+msgstr "Yenileniyor…"
+
+msgid "Server is stopped"
+msgstr "Sunucu durdu"
+
+msgid "Start server"
+msgstr "Sunucuyu başlat"
+
+msgid "Run one of these commands on the other device (iperf3 or this app). Without -R the other device uploads to this one; with -R this computer sends. If nothing connects, allow the port in your firewall, e.g. sudo firewall-cmd --add-port=5201/tcp"
+msgstr "Bu komutlardan birini diğer cihazda çalıştırın (iperf3 veya bu uygulama). -R olmadan diğer cihaz bu bilgisayara yükler; -R ile bu bilgisayar gönderir. Bağlantı kurulmazsa portu güvenlik duvarında açın, ör. sudo firewall-cmd --add-port=5201/tcp"
+
+msgid "Live throughput"
+msgstr "Canlı verim"
+
+msgid "Server log"
+msgstr "Sunucu günlüğü"
+
+msgid "Stop server"
+msgstr "Sunucuyu durdur"
+
+msgid "not run"
+msgstr "çalıştırılmadı"
+
+msgid "Client"
+msgstr "İstemci"
+
+msgid "Provider"
+msgstr "Sağlayıcı"
+
+msgid "Download · Mbps per second"
+msgstr "İndirme · saniyede Mbps"
+
+msgid "Upload · Mbps per second"
+msgstr "Yükleme · saniyede Mbps"
+
+msgid "Connect from another device"
+msgstr "Başka bir cihazdan bağlan"
+
+msgid "Time"
+msgstr "Saat"
+
+msgid "Direction"
+msgstr "Yön"
+
+msgid "Streams"
+msgstr "Akışlar"
+
+msgid " · retr {count}"
+msgstr " · yeniden iletim {count}"
+
+msgid "Port"
+msgstr "Port"
+
+msgid "Duration"
+msgstr "Süre"
+
+msgid "All regions"
+msgstr "Tüm bölgeler"
+
+msgid "{count} servers · updated {date} · from iperf3serverlist.net by R0GGER (MIT). Availability changes often."
+msgstr "{count} sunucu · güncellenme {date} · kaynak: iperf3serverlist.net, R0GGER (MIT). Kullanılabilirlik sık değişir."
+
+msgid "PUBLIC SERVERS · {count}"
+msgstr "HERKESE AÇIK SUNUCULAR · {count}"
+
+msgid "Server list updated: {count} servers."
+msgstr "Sunucu listesi güncellendi: {count} sunucu."
+
+msgid "Listen on TCP port"
+msgstr "Dinlenecek TCP portu"
+
+msgid "<this computer's IP>"
+msgstr "<bu bilgisayarın IP'si>"
+
+msgid "Copy"
+msgstr "Kopyala"
+
+msgid "this computer sends (-R)"
+msgstr "bu bilgisayar gönderir (-R)"
+
+msgid "client sends"
+msgstr "istemci gönderir"
+
+msgid "sender {mbps} · {gb} GB · port {port}"
+msgstr "gönderen {mbps} · {gb} GB · port {port}"
+
+msgid "Could not refresh the server list: {error}"
+msgstr "Sunucu listesi yenilenemedi: {error}"
+
+msgid "Listening on port {port} · waiting for a client"
+msgstr "{port} portu dinleniyor · istemci bekleniyor"
+
+msgid "Server listening on TCP port {port}"
+msgstr "Sunucu {port} TCP portunu dinliyor"
+
+msgid "Testing with {address}"
+msgstr "{address} ile test yapılıyor"
+
+msgid "LIVE · {address} · {direction}"
+msgstr "CANLI · {address} · {direction}"
+
+msgid "Accepted {address}: {streams} stream(s), {seconds} s, {direction}. Client: {version}"
+msgstr "{address} kabul edildi: {streams} akış, {seconds} sn, {direction}. İstemci: {version}"
+
+msgid "Finished with {address}: {mbps} Mbps over {seconds} s"
+msgstr "{address} ile bitti: {seconds} sn içinde {mbps} Mbps"
+
+msgid "Server stopped."
+msgstr "Sunucu durduruldu."
+
+msgid "Excellent: your connection stays responsive while it is busy."
+msgstr "Mükemmel: bağlantınız yoğunken de duyarlı kalıyor."
+
+msgid "Good: a busy line adds a small delay that rarely matters."
+msgstr "İyi: yoğun hat küçük bir gecikme ekler, nadiren fark edilir."
+
+msgid "Fair: games and calls may stutter while someone downloads or uploads."
+msgstr "Orta: biri indirme veya yükleme yaparken oyunlar ve görüşmeler takılabilir."
+
+msgid "Poor: a busy line makes everything else on the network lag noticeably."
+msgstr "Zayıf: yoğun hat, ağdaki her şeyi belirgin biçimde yavaşlatır."
+
+msgid "Very poor: a busy line makes the network almost unusable for calls and games."
+msgstr "Çok zayıf: yoğun hat, ağı görüşmeler ve oyunlar için neredeyse kullanılamaz hâle getirir."
+
+msgid "Enable SQM / Smart Queue / QoS on your router (for example fq_codel or CAKE) and set it a little below your line speed."
+msgstr "Yönlendiricinizde SQM / Smart Queue / QoS özelliğini etkinleştirin (örneğin fq_codel veya CAKE) ve hız sınırını hat hızınızın biraz altına ayarlayın."
+
+msgid "Protocol"
+msgstr "Protokol"
+
+msgid "Bitrate"
+msgstr "Bit hızı"
+
+msgid "Target rate of each stream, sent evenly spread (iperf3 -b)."
+msgstr "Her akışın hedef hızı, eşit aralıklarla gönderilir (iperf3 -b)."
+
+msgid "UDP · jitter {jitter} ms · lost {lost}/{total} datagrams ({percent}%)"
+msgstr "UDP · jitter {jitter} ms · kayıp {lost}/{total} datagram (%{percent})"
+
+msgid "UDP tests use the same port number: add -u -b 10M to the command."
+msgstr "UDP testleri aynı port numarasını kullanır: komuta -u -b 10M ekleyin."

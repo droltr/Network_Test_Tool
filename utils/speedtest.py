@@ -1,5 +1,11 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+# Modified by the Network Test Tool project:
+# - 2026-10-10: Bundled upstream master (2.1.4b1), with blank-line formatting.
+# - 2026-10-19: Catch AttributeError as well as OSError when wrapping stdout
+#   and stderr, allowing startup without console streams in windowed builds.
+# - 2026-11-14: Added this modification notice; no executable code changed.
+#
 # Copyright 2012 Matt Martz
 # All Rights Reserved.
 #

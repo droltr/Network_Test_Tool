@@ -1,0 +1,16 @@
+# Turkish catalog: relays that do not answer ping (Game connection relay scan).
+
+msgid "No reply"
+msgstr "Yanıt yok"
+
+msgid "No reply (does not answer ping)"
+msgstr "Yanıt yok (ping'e yanıt vermiyor)"
+
+msgid "No relay answered ping. The probes are probably blocked by a firewall, or there is no connection."
+msgstr "Hiçbir aktarma sunucusu ping'e yanıt vermedi. Yoklamalar büyük olasılıkla bir güvenlik duvarı tarafından engelleniyor ya da bağlantı yok."
+
+msgid "{count} relay(s) did not answer ping; this is normal for some relays and is not packet loss on your connection."
+msgstr "{count} aktarma sunucusu ping'e yanıt vermedi; bu bazı aktarma sunucuları için normaldir ve bağlantınızdaki paket kaybı değildir."
+
+msgid "One address per Valve location, pinged in parallel. A relay that does not answer ping is not down and is not counted as loss."
+msgstr "Her Valve konumu için bir adres, paralel olarak ping'lendi. Ping'e yanıt vermeyen bir aktarma sunucusu çökmüş değildir ve kayıp olarak sayılmaz."

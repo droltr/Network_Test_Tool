@@ -533,18 +533,6 @@
    "provider": "UZ Telecom"
   },
   {
-   "host": "185.180.12.40",
-   "ports": "5201",
-   "reverse": true,
-   "udp": true,
-   "ipv6": false,
-   "gbps": "2x10",
-   "continent": "Europe",
-   "country": "AT",
-   "site": "Vienna",
-   "provider": "DATAPACKET"
-  },
-  {
    "host": "iperf3-vie-at.alwyzon.net",
    "ports": "5201-5210",
    "reverse": true,
@@ -579,18 +567,6 @@
    "country": "BE",
    "site": "Liège",
    "provider": "VOO"
-  },
-  {
-   "host": "37.19.203.1",
-   "ports": "5201",
-   "reverse": true,
-   "udp": true,
-   "ipv6": false,
-   "gbps": "2x10",
-   "continent": "Europe",
-   "country": "BG",
-   "site": "Sofia",
-   "provider": "DATAPACKET"
   },
   {
    "host": "speedtest.shinternet.ch",

@@ -1,27 +1,36 @@
 """Port scanner: presets or a custom range, live port map, open ports table."""
+import logging
 import socket
 from datetime import datetime
 
-from PyQt5.QtCore import QLocale, QThread, QSettings, pyqtSignal
-from PyQt5.QtGui import QColor, QFontMetrics
-from PyQt5.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QStackedWidget, QComboBox,
+from PySide6.QtCore import QLocale, QThread, Signal
+from PySide6.QtGui import QColor, QFontMetrics
+from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QStackedWidget, QComboBox,
                              QDoubleSpinBox, QProgressBar, QCompleter, QApplication, QTableWidgetItem)
 
+from gui.app_settings import app_settings
 from gui.pages.base import Page, finish_thread
 from gui.recent import recent_store
 from gui.styles.modern_theme import Colors, mono_font, ui_font
 from gui.widgets.common import (Card, Label, LineInput, EmptyPane, ErrorCard, section_label, button,
                                 link_button, hbox, make_table, cell_widget, StatusDot, clear_layout)
 from gui.widgets.port_map import PortMap
+from network.quick_targets import KIND_PORT, detect_gateways, quick_targets
 from network.scanner import PortScanner
+from utils.i18n import _, N_
 
-CUSTOM = "Custom range…"
+CUSTOM = "Custom range…"   # data value of the last combo item; shown text is _(CUSTOM)
+
+# Preset names come from network.scanner (stored in history as data); marked here for the catalog
+PRESET_NAMES = (N_("Common"), N_("Web"), N_("FTP"), N_("Mail"), N_("Database"), N_("Remote"),
+                N_("All Common (1-1024)"), N_("Custom range…"))
 
 
 class PortScanThread(QThread):
-    progress_update = pyqtSignal(int)
-    result_ready = pyqtSignal(dict)
-    scan_complete = pyqtSignal(list)
+    progress_update = Signal(int)
+    result_ready = Signal(dict)
+    scan_complete = Signal(list)
+    failed = Signal(str)
 
     def __init__(self, host, ports, timeout, parent=None):
         super().__init__(parent)
@@ -31,13 +40,18 @@ class PortScanThread(QThread):
         self.scanner = PortScanner()
 
     def run(self):
-        self.scanner.scan_ports(
-            host=self.host,
-            ports=self.ports,
-            timeout=self.timeout,
-            progress_callback=self.progress_update.emit,
-            result_callback=self.result_ready.emit
-        )
+        try:
+            self.scanner.scan_ports(
+                host=self.host,
+                ports=self.ports,
+                timeout=self.timeout,
+                progress_callback=self.progress_update.emit,
+                result_callback=self.result_ready.emit
+            )
+        except Exception as exc:
+            logging.getLogger(__name__).exception("Port scan failed")
+            self.failed.emit(str(exc) or exc.__class__.__name__)
+            return
         self.scan_complete.emit(self.scanner.results)
 
     def stop(self):
@@ -46,26 +60,30 @@ class PortScanThread(QThread):
 
 class PortScannerPage(Page):
     def __init__(self):
-        super().__init__("Port scanner", "Only scan systems you are allowed to test")
-        self.settings = QSettings("NetworkTools", "PortScanner")
-        self.history = self.settings.value("host_history", [], type=list)
+        super().__init__(_("Port scanner"), _("Only scan systems you are allowed to test"))
+        self.settings = app_settings("PortScanner")
+        history = self.settings.value("host_history", [], type=list)
+        if isinstance(history, str):
+            history = [history]
+        self.history = list(history) if history else []
         self.port_presets = PortScanner.get_common_ports()
         self.scan_thread = None
+        self.quick_target_list = []
         self.results = []
         self.host = ""
         self.ports = []
         self.completed_at = None
 
-        self.export_btn = button("Export", "secondary")
+        self.export_btn = button(_("Export"), "secondary")
         self.export_btn.clicked.connect(self.export_results)
-        self.header_stop = button("Stop", "stop")
+        self.header_stop = button(_("Stop"), "stop")
         self.header_stop.clicked.connect(self.stop_scan)
 
         # Settings bar
         self.form = Card(margins=(12, 12, 12, 12))
         row = QHBoxLayout()
         row.setSpacing(10)
-        self.host_input = LineInput("Target host")
+        self.host_input = LineInput(_("Target host"))
         self.host_input.setText("127.0.0.1")
         self.host_input.setFixedWidth(220)
         self.host_input.returnPressed.connect(self.start_scan)
@@ -73,29 +91,31 @@ class PortScannerPage(Page):
         self.preset_combo = QComboBox()
         self.preset_combo.setFont(ui_font(12.5))
         self.preset_combo.setFixedSize(200, 34)
-        self.preset_combo.addItems(list(self.port_presets.keys()) + [CUSTOM])
-        self.preset_combo.currentTextChanged.connect(self.on_preset_changed)
-        self.range_start = LineInput("Start", height=34)
-        self.range_end = LineInput("End", height=34)
+        # Item data keeps the English preset name (used for logic and history); the text is translated
+        for name in list(self.port_presets.keys()) + [CUSTOM]:
+            self.preset_combo.addItem(_(name), name)
+        self.preset_combo.currentIndexChanged.connect(lambda _index: self.on_preset_changed(self.preset_name()))
+        self.range_start = LineInput(_("Start"), height=34)
+        self.range_end = LineInput(_("End"), height=34)
         self.range_start.setText("1")
         self.range_end.setText("1000")
         for field in (self.range_start, self.range_end):
             field.setFixedWidth(84)
-        self.range_to = Label("to", 12.5, color=Colors.TEXT_MUTED)
+        self.range_to = Label(_("to"), 12.5, color=Colors.TEXT_MUTED)
         self.timeout_input = QDoubleSpinBox()
         self.timeout_input.setRange(0.1, 10.0)
         self.timeout_input.setSingleStep(0.5)
         self.timeout_input.setValue(1.0)
         self.timeout_input.setDecimals(1)
-        self.timeout_input.setPrefix("timeout ")
+        self.timeout_input.setPrefix(_("timeout") + " ")
         self.timeout_input.setSuffix(" s")
         self.timeout_input.setFont(mono_font(12))
         self.timeout_input.setLocale(QLocale.c())
         # Room for the widest value; the spin box keeps some space for its hidden arrows
-        widest = QFontMetrics(self.timeout_input.font()).horizontalAdvance("timeout 10.0 s")
+        widest = QFontMetrics(self.timeout_input.font()).horizontalAdvance(self.timeout_input.prefix() + "10.0 s")
         self.timeout_input.setFixedSize(widest + 52, 34)
         self.timeout_input.setButtonSymbols(QDoubleSpinBox.NoButtons)
-        self.scan_btn = button("Scan", "primary", 34, width=66)
+        self.scan_btn = button(_("Scan"), "primary", 34, width=66)
         self.scan_btn.clicked.connect(self.start_scan)
         for widget in (self.host_input, self.preset_combo, self.range_start, self.range_to, self.range_end,
                        self.timeout_input):
@@ -103,6 +123,11 @@ class PortScannerPage(Page):
         row.addStretch(1)
         row.addWidget(self.scan_btn)
         self.form.body.addLayout(row)
+        self.default_placeholder = self.host_input.placeholderText()
+        self.quick_row = QHBoxLayout()
+        self.quick_row.setSpacing(8)
+        self.quick_label = section_label(_("Ready targets"))
+        self.form.body.addLayout(hbox(self.quick_label, self.quick_row, "stretch", spacing=12))
         self.body.addWidget(self.form)
 
         # Running bar
@@ -120,7 +145,7 @@ class PortScannerPage(Page):
         self.views = QStackedWidget()
         self.body.addWidget(self.views, 1)
 
-        self.empty = EmptyPane("No scan yet", "The port map fills in as ports are checked.")
+        self.empty = EmptyPane(_("No scan yet"), _("The port map fills in as ports are checked."))
         self.views.addWidget(self.empty)
 
         # Map + table view
@@ -129,14 +154,14 @@ class PortScannerPage(Page):
         rl.setContentsMargins(0, 0, 0, 0)
         rl.setSpacing(12)
         map_card = Card(margins=(16, 12, 16, 16), spacing=12)
-        self.map_title = section_label("Port map")
+        self.map_title = section_label(_("Port map"))
         self.legend = QHBoxLayout()
         self.legend.setSpacing(14)
         map_card.body.addLayout(hbox(self.map_title, "stretch", self.legend))
         self.port_map = PortMap()
         map_card.body.addWidget(self.port_map)
         rl.addWidget(map_card)
-        self.open_table = make_table(["Port", "Service", "State", ""], stretch_column=1)
+        self.open_table = make_table([_("Port"), _("Service"), _("State"), ""], stretch_column=1)
         self.open_table.horizontalHeader().resizeSection(0, 100)
         self.open_table.horizontalHeader().resizeSection(2, 120)
         self.open_table.horizontalHeader().resizeSection(3, 96)
@@ -148,10 +173,16 @@ class PortScannerPage(Page):
         self.error_card = ErrorCard()
         self.views.addWidget(self.error_card)
 
-        self.on_preset_changed(self.preset_combo.currentText())
+        self.on_preset_changed(self.preset_name())
+        self.refresh_quick_targets()
         self.show_idle()
 
     # ------------------------------------------------------------ form
+    def preset_name(self):
+        """English preset name of the selected combo item (the item text is translated)."""
+        data = self.preset_combo.currentData()
+        return data if data is not None else self.preset_combo.currentText()
+
     def on_preset_changed(self, preset_name):
         custom = preset_name == CUSTOM
         for widget in (self.range_start, self.range_to, self.range_end):
@@ -159,7 +190,7 @@ class PortScannerPage(Page):
 
     def get_ports_to_scan(self):
         """Get the list of ports to scan based on current selection."""
-        preset_name = self.preset_combo.currentText()
+        preset_name = self.preset_name()
         if preset_name in self.port_presets:
             return self.port_presets[preset_name]
         try:
@@ -179,25 +210,59 @@ class PortScannerPage(Page):
         low, high = min(self.ports), max(self.ports)
         if high - low + 1 == len(self.ports):
             return f"{low}–{high}"
-        return f"{len(self.ports)} ports"
+        return _("{count} ports").format(count=len(self.ports))
 
     def save_history(self):
         if self.host_input.text() not in self.history:
             self.history.insert(0, self.host_input.text())
             del self.history[10:]  # Keep last 10 entries
             self.settings.setValue("host_history", self.history)
-            self.host_input.setCompleter(QCompleter(self.history, self))
+            self.update_completer()
+
+    # ------------------------------------------------------------ ready targets
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.refresh_quick_targets()   # the network may have changed since the page was last shown
+
+    def refresh_quick_targets(self):
+        """Rebuild the "Ready targets" chips: the detected gateway(s) and this PC."""
+        self.quick_target_list = quick_targets(KIND_PORT, detect_gateways())
+        clear_layout(self.quick_row)
+        for item in self.quick_target_list:
+            text = "{label} · {host}".format(label=_(item['label']), host=item['host'])
+            chip = button(text, "chip", 26)
+            chip.setMinimumWidth(chip.fontMetrics().horizontalAdvance(text) + 28)
+            chip.setProperty("key", item['key'])
+            chip.clicked.connect(lambda _checked=False, host=item['host']: self.pick_quick_target(host))
+            self.quick_row.addWidget(chip)
+        self.update_completer()
+        gateway = next((item['host'] for item in self.quick_target_list if item['key'] == 'gateway'), None)
+        self.host_input.setPlaceholderText(gateway if gateway and not self.host_input.text() else self.default_placeholder)
+
+    def pick_quick_target(self, host):
+        """Fill the host field and move focus to Scan; the scan is not started."""
+        if self.running:
+            return
+        self.host_input.setText(host)
+        self.host_input.set_error(False)
+        self.scan_btn.setFocus()
+
+    def update_completer(self):
+        """History first, then the ready targets; only the history is stored."""
+        names = list(self.history)
+        names += [item['host'] for item in self.quick_target_list if item['host'] not in names]
+        self.host_input.setCompleter(QCompleter(names, self))
 
     # ------------------------------------------------------------ states
     def show_idle(self):
         self.form.setVisible(True)
         self.progress_card.setVisible(False)
-        self.header.set_subtitle("Only scan systems you are allowed to test")
+        self.header.set_subtitle(_("Only scan systems you are allowed to test"))
         self.header.set_actions()
         self.views.setCurrentWidget(self.empty)
 
     def show_error(self, kicker, message, help_text):
-        retry = button("Try again", "primary", 32)
+        retry = button(_("Try again"), "primary", 32)
         retry.clicked.connect(self.start_scan)
         self.error_card.show_error(kicker, message, None, help_text, [retry])
         self.header.set_actions()
@@ -219,15 +284,16 @@ class PortScannerPage(Page):
             return
         ports = self.get_ports_to_scan()
         if not ports:
-            self.show_error("Invalid range", "No valid ports to scan",
-                            "Enter a start and end port between 1 and 65535, with the start not above the end.")
+            self.show_error(_("Invalid range"), _("No valid ports to scan"),
+                            _("Enter a start and end port between 1 and 65535, with the start not above the end."))
             return
         try:
             socket.getaddrinfo(host, None, socket.AF_INET)
         except (OSError, UnicodeError):
             self.host_input.set_error(True)
-            self.show_error("Could not resolve host", f"{host} did not resolve to an address, so the scan was "
-                            "not started.", "Check the spelling, or scan an IP address instead.")
+            self.show_error(_("Could not resolve host"),
+                            _("{host} did not resolve to an address, so the scan was not started.").format(host=host),
+                            _("Check the spelling, or scan an IP address instead."))
             return
 
         self.host, self.ports, self.results = host, ports, []
@@ -243,7 +309,7 @@ class PortScannerPage(Page):
         self.port_map.set_ports(ports)
         self.port_map.set_probing(ports[0])
         self.open_table.setRowCount(0)
-        self.set_table_title("Open so far")
+        self.set_table_title(_("OPEN SO FAR"))
         self.update_legend(running=True)
         self.update_progress()
         self.views.setCurrentWidget(self.result_view)
@@ -251,6 +317,7 @@ class PortScannerPage(Page):
         self.scan_thread = PortScanThread(host, ports, self.timeout_input.value(), self)
         self.scan_thread.result_ready.connect(self.on_port_result)
         self.scan_thread.scan_complete.connect(self.on_scan_complete)
+        self.scan_thread.failed.connect(self.on_scan_failed)
         self.scan_thread.start()
 
     def stop_scan(self):
@@ -260,7 +327,7 @@ class PortScannerPage(Page):
     def update_progress(self):
         done, total = len(self.results), len(self.ports)
         current = self.ports[min(done, total - 1)] if total else 0
-        self.progress_label.setText(f"Scanning port {current}")
+        self.progress_label.setText(_("Scanning port {port}").format(port=current))
         self.progress_bar.setValue(done)
         self.progress_count.setText(f"{done} / {total} · {done * 100 // max(total, 1)}%")
 
@@ -276,6 +343,13 @@ class PortScannerPage(Page):
         if done % 8 == 0 or done == len(self.ports):
             self.update_progress()
 
+    def on_scan_failed(self, message):
+        self.set_running(False)
+        self.port_map.set_probing(None)
+        self.progress_card.setVisible(False)
+        self.form.setVisible(True)
+        self.show_error(_("Port scan failed"), message, _("Try again, or check that the target is reachable."))
+
     def on_scan_complete(self, results):
         self.results = results
         self.set_running(False)
@@ -283,9 +357,9 @@ class PortScannerPage(Page):
         self.completed_at = datetime.now()
         self.show_results()
         open_ports = [r for r in results if r.get('status') == 'Open']
-        recent_store().add('port', self.host, f"{len(open_ports)} open of {len(results)}", {
-            'ports': [self.ports[0], self.ports[-1]] if self.preset_combo.currentText() == CUSTOM else None,
-            'preset': self.preset_combo.currentText(),
+        recent_store().add('port', self.host, _("{open} open of {total}").format(open=len(open_ports), total=len(results)), {
+            'ports': [self.ports[0], self.ports[-1]] if self.preset_name() == CUSTOM else None,
+            'preset': self.preset_name(),
             'scanned': [[r['port'], r['status'], r.get('service')] for r in results
                         if r.get('status') != 'Closed'],
             'total': len(results),
@@ -297,7 +371,7 @@ class PortScannerPage(Page):
         self.form.setVisible(True)
         self.progress_card.setVisible(False)
         if self.completed_at:
-            self.header.set_subtitle_parts(self.host, f"completed {self.completed_at:%H:%M}")
+            self.header.set_subtitle_parts(self.host, _("completed {time}").format(time=f"{self.completed_at:%H:%M}"))
         else:
             self.header.set_subtitle(self.host, mono=True)
         self.header.set_actions(self.export_btn)
@@ -309,7 +383,7 @@ class PortScannerPage(Page):
                 self.add_open_row(result['port'], result.get('service'), copy=True)
         if not any(r.get('status') == 'Open' for r in self.results):
             self.open_table.setRowCount(1)
-            item = QTableWidgetItem("No open ports found.")
+            item = QTableWidgetItem(_("No open ports found."))
             item.setForeground(QColor(Colors.TEXT_MUTED))
             self.open_table.setItem(0, 0, item)
             self.open_table.setSpan(0, 0, 1, 4)
@@ -317,11 +391,11 @@ class PortScannerPage(Page):
 
     def set_table_title(self, running_title):
         if running_title:
-            self.open_table.setHorizontalHeaderLabels([running_title.upper(), "", "", ""])
+            self.open_table.setHorizontalHeaderLabels([running_title, "", "", ""])
             self.open_table.setColumnHidden(2, True)
             self.open_table.setColumnHidden(3, True)
         else:
-            self.open_table.setHorizontalHeaderLabels(["PORT", "SERVICE", "STATE", ""])
+            self.open_table.setHorizontalHeaderLabels([_("PORT"), _("SERVICE"), _("STATE"), ""])
             self.open_table.setColumnHidden(2, False)
             self.open_table.setColumnHidden(3, False)
         self.open_table.clearSpans()
@@ -330,15 +404,15 @@ class PortScannerPage(Page):
         row = self.open_table.rowCount()
         self.open_table.insertRow(row)
         cells = ((str(port), mono_font(12.5), Colors.TEXT_STRONG),
-                 (service if service and service != "Unknown" else "unknown", ui_font(12.5), Colors.TEXT),
-                 ("Open", ui_font(12.5), Colors.GREEN))
+                 (service if service and service != "Unknown" else _("unknown"), ui_font(12.5), Colors.TEXT),
+                 (_("open").capitalize(), ui_font(12.5), Colors.GREEN))
         for column, (text, font, color) in enumerate(cells):
             item = QTableWidgetItem(text)
             item.setFont(font)
             item.setForeground(QColor(color))
             self.open_table.setItem(row, column, item)
         if copy:
-            link = link_button("Copy")
+            link = link_button(_("Copy"))
             link.clicked.connect(lambda _=False, p=port, s=service: QApplication.clipboard().setText(
                 f"{self.host}:{p}" + (f" ({s})" if s and s != "Unknown" else "")))
             self.open_table.setCellWidget(row, 3, cell_widget(link))
@@ -349,18 +423,18 @@ class PortScannerPage(Page):
         for result in self.results:
             counts[result.get('status', 'Error')] = counts.get(result.get('status', 'Error'), 0) + 1
         span = self.range_text()
-        self.map_title.setText(f"PORT MAP · {span.replace('–', ' → ')}" if span else "PORT MAP")
+        self.map_title.setText(_("PORT MAP · {span}").format(span=span.replace('–', ' → ')) if span else _("PORT MAP"))
 
         def entry(color, style, text):
             return hbox(StatusDot(color, 8, style), Label(text, 12, color=Colors.TEXT), spacing=4)
 
-        self.legend.addLayout(entry(Colors.GREEN, "filled", f"open {counts['Open']}"))
+        self.legend.addLayout(entry(Colors.GREEN, "filled", _("open {count}").format(count=counts['Open'])))
         if running:
-            self.legend.addLayout(entry(Colors.SURFACE_2, "filled", "closed"))
-            self.legend.addLayout(entry(Colors.SURFACE_2, "hollow", "pending"))
+            self.legend.addLayout(entry(Colors.SURFACE_2, "filled", _("closed")))
+            self.legend.addLayout(entry(Colors.SURFACE_2, "hollow", _("pending")))
         else:
-            self.legend.addLayout(entry(Colors.SURFACE_2, "filled", f"closed {counts['Closed']}"))
-            self.legend.addWidget(Label(f"errors {counts['Error']}", 12, color=Colors.TEXT_MUTED))
+            self.legend.addLayout(entry(Colors.SURFACE_2, "filled", _("closed {count}").format(count=counts['Closed'])))
+            self.legend.addWidget(Label(_("errors {count}").format(count=counts['Error']), 12, color=Colors.TEXT_MUTED))
 
     def load_entry(self, entry):
         data = entry.get('data', {})
@@ -374,8 +448,8 @@ class PortScannerPage(Page):
             ports = self.port_presets[preset]
         else:
             ports = sorted(known)
-        if preset and self.preset_combo.findText(preset) >= 0:
-            self.preset_combo.setCurrentText(preset)
+        if preset and self.preset_combo.findData(preset) >= 0:
+            self.preset_combo.setCurrentIndex(self.preset_combo.findData(preset))
         self.ports = ports
         self.results = [{'port': port, 'status': known.get(port, ('Closed', None))[0],
                          'service': known.get(port, (None, None))[1]} for port in ports]
@@ -401,7 +475,7 @@ class PortScannerPage(Page):
                   f"Closed ports: {len(closed)}",
                   f"Errors: {len(errors)}"]
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        self.save_text("Save Log File", f"port_scan_results_{timestamp}.txt", "\n".join(lines) + "\n")
+        self.save_text(_("Save Log File"), f"port_scan_results_{timestamp}.txt", "\n".join(lines) + "\n")
 
     def cleanup(self):
         self.stop_scan()

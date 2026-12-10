@@ -6,6 +6,7 @@ import logging
 import psutil
 import socket
 
+from utils.i18n import _
 from utils.paths import run_command
 
 # arp -a section header, e.g. "Interface: 192.0.2.10 --- 0x9" (Turkish "Arabirim: 192.0.2.10 --- 0x9"):
@@ -172,7 +173,7 @@ class AdvancedDiagnostics:
         try:
             result = run_command(command, timeout=15)
         except subprocess.TimeoutExpired:
-            return {'ok': False, 'output': '', 'error': f"No response from {ip_address}"}
+            return {'ok': False, 'output': '', 'error': _("No response from {ip}").format(ip=ip_address)}
         except Exception as e:
             return {'ok': False, 'output': '', 'error': str(e)}
 
@@ -181,7 +182,7 @@ class AdvancedDiagnostics:
         # nbtstat exits with 0 and prints a translated "Host not found." for silent hosts.
         no_reply = result.returncode != 0 or not re.search(r'<[0-9A-Fa-f]{2}>', output)
         return {'ok': not no_reply, 'output': output,
-                'error': f"No response from {ip_address}" if no_reply else None}
+                'error': _("No response from {ip}").format(ip=ip_address) if no_reply else None}
 
     def get_netbios_info(self, ip_address):
         """Get NetBIOS info for a specific IP as text."""

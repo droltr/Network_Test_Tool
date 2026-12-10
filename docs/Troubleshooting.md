@@ -42,3 +42,38 @@ See [Reports, exports and log files](Reporting.md) and the file table in
 **The window does not fit my screen.**
 The minimum window size is 1200 × 760 pixels; on a smaller or portrait screen, use a
 landscape monitor or a higher screen resolution.
+
+**Is there a log file?**
+Yes. The app writes `network-test-tool.log` (rotating, 1 MB with three backups) to its state folder. It does not record MAC addresses. Set the environment variable `NTT_DEBUG=1` before starting the app to add debug detail.
+
+**On Linux the app does not start and the message mentions "xcb" or "Could not load the Qt platform plugin".**
+Qt 6.5 and newer need `libxcb-cursor0` (package `xcb-util-cursor` on Fedora) and a few
+other system libraries. See "Option 2: run from source" in [Installation and setup](Installation.md)
+for the full list. Starting the app from a terminal shows the exact missing library.
+
+**The ready targets show no default gateway.**
+The gateway is read from the system's routing table. When none is found (no network, or on macOS
+where the gateway lookup needs the optional `netifaces` package), only the fixed targets are offered;
+type the address yourself.
+
+**Scan local network does not list a device I know exists.**
+The scan pings the private /24 network of the active adapter, then reads the ARP table. A device that is switched off,
+on another network segment (a guest network, another VLAN) or outside the /24 that holds this computer's
+address will not appear. See [Diagnostic tools](User-Guide-Diagnostic-Tools.md).
+
+**A Valve relay shows "No reply" in the Game connection scan.**
+That relay filters ping. It is not packet loss on your connection and is left out of the ranking; see
+[Game connection](User-Guide-Game-Connection.md).
+
+**The History page is empty.**
+Results are kept only for finished tests, and only while **Keep test results in the local history** is on in
+**File > Settings**. See [History](User-Guide-History.md).
+
+**The window is in the wrong language.**
+Choose **System default**, **English** or **Türkçe** in **View > Language** or **File > Settings**. The window is rebuilt at once.
+
+**How do I know whether a newer version exists?**
+Choose **Help > Check for updates...**. The app never checks by itself; see [Privacy and security](Security.md).
+
+**I need to send logs to someone who helps me.**
+Choose **Help > Save support bundle...**, review the zip and send it; see [Reports, exports and log files](Reporting.md).

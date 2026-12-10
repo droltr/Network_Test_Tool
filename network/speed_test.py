@@ -7,10 +7,13 @@ from typing import Optional, Callable, Dict
 
 import psutil
 
+from network import targets
+from network.bufferbloat import LatencySampler, summarize
+from utils.i18n import _
 from utils.paths import run_command
 
 try:
-    # Bundled, unmodified copy of speedtest-cli by Matt Martz (Apache 2.0),
+    # Bundled copy of speedtest-cli by Matt Martz (Apache 2.0) with local modifications,
     # https://github.com/sivel/speedtest-cli - see THIRD_PARTY_NOTICES.md
     from utils import speedtest
 except ImportError:
@@ -44,33 +47,35 @@ class SpeedTester:
             'upload_speed': 0.0,
             'ping': 0.0,
             'server': {},
-            'error': None
+            'error': None,
+            'bufferbloat': None
         }
         
         try:
             if progress_callback:
-                progress_callback(10, "Initializing speed test...")
+                progress_callback(10, _("Initializing speed test..."))
             
             # Initialize speedtest
             st = speedtest.Speedtest(shutdown_event=self._shutdown_event)
             
         except speedtest.SpeedtestException as e:
-            results['error'] = f"Speedtest Error: {str(e)}"
+            results['error'] = _("Speedtest Error: {error}").format(error=str(e))
             if progress_callback:
-                progress_callback(100, f"Speedtest Error: {str(e)}")
+                progress_callback(100, _("Speedtest Error: {error}").format(error=str(e)))
             self.is_testing = False
             return results
         except Exception as e:
-            results['error'] = f"An unexpected error occurred: {str(e)}"
+            results['error'] = _("An unexpected error occurred: {error}").format(error=str(e))
             if progress_callback:
-                progress_callback(100, f"Error: {str(e)}")
+                progress_callback(100, _("Error: {error}").format(error=str(e)))
             self.is_testing = False
             return results
         
+        sampler = self._start_latency_sampler()
         try:
             
             if progress_callback:
-                progress_callback(20, "Finding best server...")
+                progress_callback(20, _("Finding best server..."))
             
             # Get best server. speedtest-cli's legacy server list can miss every nearby
             # server (it can offer one that is very far away), so prefer the
@@ -95,24 +100,26 @@ class SpeedTester:
                 return results
             
             if progress_callback:
-                progress_callback(30, "Testing ping...")
+                progress_callback(30, _("Testing ping..."))
             
             # Test ping
             ping_result = st.results.ping
             results['ping'] = round(ping_result, 2)
             self.ping_latency = results['ping']
             info('ping', results['ping'])
+            self._wait_for_idle_baseline(sampler)
             
             if not self.is_testing:
                 return results
             
             if progress_callback:
-                progress_callback(40, "Testing download speed...")
+                progress_callback(40, _("Testing download speed..."))
             
             # Test download with progress tracking
+            self._set_sampler_phase(sampler, 'download')
             with self._throughput_sampler('download', info):
                 download_result = st.download(callback=self._create_progress_callback(
-                    progress_callback, 40, 70, "Testing download speed..."
+                    progress_callback, 40, 70, _("Testing download speed...")
                 ))
             results['download_speed'] = round(download_result / 1_000_000, 2)  # Convert to Mbps
             self.download_speed = results['download_speed']
@@ -122,37 +129,83 @@ class SpeedTester:
                 return results
             
             if progress_callback:
-                progress_callback(70, "Testing upload speed...")
+                progress_callback(70, _("Testing upload speed..."))
             
             # Test upload with progress tracking
+            self._set_sampler_phase(sampler, 'upload')
             with self._throughput_sampler('upload', info):
                 # speedtest.net suggests 2 upload threads, too few for gigabit lines;
                 # use at least as many as the download (8)
                 upload_threads = max(8, st.config['threads']['upload'])
                 upload_result = st.upload(callback=self._create_progress_callback(
-                    progress_callback, 70, 95, "Testing upload speed..."
+                    progress_callback, 70, 95, _("Testing upload speed...")
                 ), threads=upload_threads)
             results['upload_speed'] = round(upload_result / 1_000_000, 2)  # Convert to Mbps
             self.upload_speed = results['upload_speed']
             info('upload', results['upload_speed'])
+            self._set_sampler_phase(sampler, 'done')
 
             if not self.is_testing:
                 return results
             
             if progress_callback:
-                progress_callback(100, "Speed test completed!")
+                progress_callback(100, _("Speed test completed!"))
                 
         except speedtest.SpeedtestException as e:
-            results['error'] = f"Speedtest Error: {str(e)}"
+            results['error'] = _("Speedtest Error: {error}").format(error=str(e))
             if progress_callback:
-                progress_callback(100, f"Speedtest Error: {str(e)}")
+                progress_callback(100, _("Speedtest Error: {error}").format(error=str(e)))
         except Exception as e:
-            results['error'] = f"An unexpected error occurred: {str(e)}"
+            results['error'] = _("An unexpected error occurred: {error}").format(error=str(e))
             if progress_callback:
-                progress_callback(100, f"Error: {str(e)}")
+                progress_callback(100, _("Error: {error}").format(error=str(e)))
+        finally:
+            results['bufferbloat'] = self._finish_latency_sampler(sampler)
         
         self.is_testing = False
         return results
+
+    @staticmethod
+    def _start_latency_sampler():
+        """Start the background latency sampler; None when it cannot be started."""
+        try:
+            sampler = LatencySampler()
+            sampler.start()
+            return sampler
+        except Exception:
+            return None
+
+    @staticmethod
+    def _set_sampler_phase(sampler, phase):
+        if sampler is not None:
+            try:
+                sampler.set_phase(phase)
+            except Exception:
+                pass
+
+    def _wait_for_idle_baseline(self, sampler, seconds=2.0):
+        """Wait (Stop-aware) until the idle baseline holds about `seconds` of samples.
+
+        Finding the server already took time, so this usually returns at once.
+        """
+        if sampler is None:
+            return
+        needed = int(seconds / sampler.interval)
+        deadline = time.monotonic() + seconds
+        while (sampler.count('idle') < needed and time.monotonic() < deadline
+               and self.is_testing and sampler.is_alive()):
+            self._shutdown_event.wait(0.1)
+
+    @staticmethod
+    def _finish_latency_sampler(sampler):
+        """Stop the sampler and return its summary; None when anything goes wrong."""
+        if sampler is None:
+            return None
+        try:
+            sampler.stop()
+            return summarize(sampler.samples())
+        except Exception:
+            return None
 
     def _throughput_sampler(self, phase: str, info: Callable):
         """Context manager that reports interface throughput (Mbps) while a phase runs.
@@ -236,7 +289,7 @@ class SpeedTester:
         """Name of the interface used to reach the internet, or None."""
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-                s.connect(("8.8.8.8", 53))
+                s.connect(targets.get("dns_probe_address"))
                 local_ip = s.getsockname()[0]
         except OSError:
             return None
@@ -292,8 +345,10 @@ class SpeedTester:
             "server": self.server_info
         }
     
-    def test_latency(self, host: str = "8.8.8.8", count: int = 4) -> Dict:
-        """Test network latency to a specific host."""
+    def test_latency(self, host: Optional[str] = None, count: int = 4) -> Dict:
+        """Test network latency to a specific host (default: the internet ping target)."""
+        if host is None:
+            host = targets.get("internet_ping_host")
         from network.ping import parse_ping_output, ping_command
 
         try:
@@ -315,7 +370,7 @@ class SpeedTester:
                 'max_latency': 0,
                 'packet_loss': 100,
                 'host': host,
-                'error': 'Failed to ping host'
+                'error': _('Failed to ping host')
             }
             
         except Exception as e:

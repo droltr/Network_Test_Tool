@@ -3,19 +3,21 @@
 Group headings are labels, never links: they look different from the clickable items in
 every theme (One Dark: small muted caps under a rule; Bauhaus: a numbered yellow tag).
 """
-from PyQt5.QtCore import Qt, QRectF, QPointF, pyqtSignal
-from PyQt5.QtGui import QPainter, QPainterPath, QColor, QFont, QFontMetrics, QPen
-from PyQt5.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QLabel, QWidget
+from PySide6.QtCore import Qt, QRectF, QPointF, Signal
+from PySide6.QtGui import QPainter, QPainterPath, QColor, QFont, QFontMetrics, QPen
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QLabel, QWidget
 
-from version import __version__
+from utils.i18n import _, N_
+from utils import i18n
+from version import __display_version__
 from gui.styles.modern_theme import Colors, Theme, ui_font, mono_font, section_font
 from gui.widgets.common import Label, section_label, PulseDot, StatusDot, Badge, set_prop, button
 
 NAV_GROUPS = [
-    ("Overview", [("dashboard", "Dashboard")]),
-    ("Tools", [("diagnose", "Diagnose host"), ("port", "Port scanner"), ("speed", "Speed test"),
-               ("iperf", "iPerf3"), ("game", "Game connection"), ("office", "Office apps")]),
-    ("System", [("health", "Network health"), ("advanced", "Advanced"), ("trouble", "Troubleshooter")]),
+    (N_("Overview"), [("dashboard", N_("Dashboard"))]),
+    (N_("Tools"), [("diagnose", N_("Diagnose host")), ("port", N_("Port scanner")), ("speed", N_("Speed test")),
+                   ("iperf", N_("iPerf3")), ("game", N_("Game connection")), ("office", N_("Office apps"))]),
+    (N_("System"), [("health", N_("Network health")), ("advanced", N_("Advanced")), ("trouble", N_("Troubleshooter"))]),
 ]
 
 
@@ -44,14 +46,17 @@ class AppMark(QWidget):
 
 
 class NavItem(QFrame):
-    clicked = pyqtSignal()
+    clicked = Signal()
+    step_requested = Signal(int)   # -1 / +1 from the Up / Down arrow keys; the Sidebar moves the focus
 
     def __init__(self, text, parent=None):
         super().__init__(parent)
         self.setObjectName("navItem")
         self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setAccessibleName(text)
         bauhaus = Theme.BAUHAUS
-        self.setFixedHeight(40 if bauhaus else 32)   # 40: twelve items still leave room for the status card at 760 px
+        self.setFixedHeight(40 if bauhaus else 32)   # 40: ten items still leave room for the status card at 760 px
         layout = QHBoxLayout(self)
         layout.setContentsMargins(16 if bauhaus else 10, 0, 12 if bauhaus else 10, 0)
         layout.setSpacing(12 if bauhaus else 6)
@@ -109,6 +114,53 @@ class NavItem(QFrame):
             path.addRoundedRect(QRectF(self.rect()), Theme.RADIUS_CONTROL, Theme.RADIUS_CONTROL)
             p.setClipPath(path)
             p.fillRect(QRectF(0, 0, 2, self.height()), QColor(Colors.BLUE))
+            p.end()   # one painter at a time on this widget
+        if self.hasFocus():
+            self._paint_focus_ring()
+
+    def _paint_focus_ring(self):
+        """Keyboard focus outline: 2 px wide, inset by 1 px; square in Bauhaus, rounded otherwise.
+
+        Bauhaus sidebars are dark in both themes, so the ring is the sidebar text colour (white on the
+        red active row); One Dark uses the blue accent that also marks the active row.
+        """
+        bauhaus = Theme.BAUHAUS
+        if bauhaus:
+            color = Colors.NAV_ACTIVE_TEXT if self.active else Colors.SIDEBAR_TEXT
+        else:
+            color = Colors.BLUE
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing, not bauhaus)
+        pen = QPen(QColor(color), 2)
+        pen.setJoinStyle(Qt.MiterJoin)
+        p.setPen(pen)
+        p.setBrush(Qt.NoBrush)
+        rect = QRectF(self.rect()).adjusted(2, 2, -2, -2)   # the 2 px pen spans 1..3 px from the edge
+        if bauhaus:
+            p.drawRect(rect)
+        else:
+            radius = max(Theme.RADIUS_CONTROL - 1, 0)
+            p.drawRoundedRect(rect, radius, radius)
+        p.end()
+
+    def focusInEvent(self, event):
+        super().focusInEvent(event)
+        self.update()
+
+    def focusOutEvent(self, event):
+        super().focusOutEvent(event)
+        self.update()
+
+    def keyPressEvent(self, event):
+        key = event.key()
+        if key in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+            self.clicked.emit()
+            event.accept()
+        elif key in (Qt.Key_Up, Qt.Key_Down):
+            self.step_requested.emit(-1 if key == Qt.Key_Up else 1)
+            event.accept()
+        else:
+            super().keyPressEvent(event)
 
     def set_running(self, running):
         self.running_dot.setVisible(running)
@@ -126,9 +178,9 @@ class StatusCard(QFrame):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.states = {
-            "online": ("Online", Colors.GREEN),
-            "local": ("Local only", Colors.YELLOW),
-            "offline": ("Offline", Colors.RED),
+            "online": (_("Online"), Colors.GREEN),
+            "local": (_("Local only"), Colors.YELLOW),
+            "offline": (_("Offline"), Colors.RED),
         }
         self.setObjectName("statusCard")
         layout = QVBoxLayout(self)
@@ -137,7 +189,7 @@ class StatusCard(QFrame):
         row = QHBoxLayout()
         row.setSpacing(6)
         self.dot = StatusDot(Colors.TEXT_FAINT, 8 if Theme.BAUHAUS else 6)
-        self.label = Label("Checking…", 13.5 if Theme.BAUHAUS else 12.5, 700 if Theme.BAUHAUS else 600,
+        self.label = Label(_("Checking…"), 13.5 if Theme.BAUHAUS else 12.5, 700 if Theme.BAUHAUS else 600,
                            Colors.TEXT_MUTED)
         row.addWidget(self.dot)
         row.addWidget(self.label)
@@ -151,7 +203,7 @@ class StatusCard(QFrame):
         self.dot.set_state(color)
         self.label.setText(text)
         self.label.set_color(color)
-        self.detail.setText(" · ".join(part for part in (iface, ip) if part) or "no connection")
+        self.detail.setText(" · ".join(part for part in (iface, ip) if part) or _("no connection"))
         set_prop(self, "status", status)
 
 
@@ -163,7 +215,7 @@ def _bauhaus_heading(number, text):
     tag.setFont(mono_font(11, 500))
     tag.setStyleSheet(f"background: {Colors.HEADING_BADGE_BG}; color: {Colors.HEADING_BADGE_TEXT}; "
                       "padding: 1px 5px;")
-    label = QLabel(text.upper())
+    label = QLabel(i18n.upper(text))
     font = section_font(11)
     label.setFont(font)
     label.setStyleSheet(f"color: {Colors.SIDEBAR_MUTED}; background: transparent;")
@@ -174,8 +226,8 @@ def _bauhaus_heading(number, text):
 
 
 class Sidebar(QFrame):
-    page_selected = pyqtSignal(str)
-    ask_ai = pyqtSignal()
+    page_selected = Signal(str)
+    ask_ai = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -193,18 +245,18 @@ class Sidebar(QFrame):
             title.addWidget(AppMark(30))
             name = QVBoxLayout()
             name.setSpacing(0)
-            heading = QLabel("NETWORK TEST")
+            heading = QLabel(_("NETWORK TEST"))
             # Tighter tracking than other section labels so the name fits beside the mark
             font = section_font(13.5)
             font.setLetterSpacing(QFont.AbsoluteSpacing, 13.5 * 0.1)
             heading.setFont(font)
             heading.setStyleSheet(f"color: {Colors.SIDEBAR_TEXT}; background: transparent;")
             name.addWidget(heading)
-            name.addWidget(Label(f"v{__version__}", 10.5, color=Colors.SIDEBAR_MUTED, mono=True))
+            name.addWidget(Label(f"v{__display_version__}", 10.5, color=Colors.SIDEBAR_MUTED, mono=True))
             title.addLayout(name)
         else:
-            title.addWidget(Label("Network Test", 14, 600, Colors.TEXT_STRONG))
-            version = Label(f"v{__version__}", 10.5, color=Colors.TEXT_MUTED, mono=True)
+            title.addWidget(Label(_("Network Test"), 14, 600, Colors.TEXT_STRONG))
+            version = Label(f"v{__display_version__}", 10.5, color=Colors.TEXT_MUTED, mono=True)
             title.addWidget(version, 0, Qt.AlignBottom)
         title.addStretch(1)
         layout.addLayout(title)
@@ -221,14 +273,15 @@ class Sidebar(QFrame):
                 rule_row.addWidget(rule)
                 layout.addLayout(rule_row)
             if bauhaus:
-                layout.addLayout(_bauhaus_heading(index + 1, group))
+                layout.addLayout(_bauhaus_heading(index + 1, _(group)))
             else:
-                heading = section_label(group, Colors.TEXT_MUTED, px=10)
+                heading = section_label(_(group), Colors.TEXT_MUTED, px=10)
                 heading.setContentsMargins(15, 10 if index else 4, 15, 4)
                 layout.addWidget(heading)
             for key, text in entries:
-                item = NavItem(text)
+                item = NavItem(_(text))
                 item.clicked.connect(lambda k=key: self.page_selected.emit(k))
+                item.step_requested.connect(lambda step, i=item: self.focus_neighbor(i, step))
                 wrapper = QHBoxLayout()
                 if bauhaus:
                     wrapper.setContentsMargins(0, 0, 0, 0)
@@ -239,14 +292,15 @@ class Sidebar(QFrame):
                 self.items[key] = item
 
         layout.addStretch(1)
-        ask = button("ASK AI AGENT" if bauhaus else "Ask AI agent", "ghost", 40 if bauhaus else 32)
+        ask = button(_("ASK AI AGENT") if bauhaus else _("Ask AI agent"), "ghost", 40 if bauhaus else 32)
         if bauhaus:
             ask.setFont(section_font(13))
             ask.setStyleSheet(f"QPushButton {{ background: transparent; color: {Colors.HEADING_BADGE_BG}; "
                               f"border: 2px solid {Colors.HEADING_BADGE_BG}; border-radius: 0; }}"
                               f"QPushButton:hover {{ background: {Colors.HEADING_BADGE_BG}; "
                               f"color: {Colors.HEADING_BADGE_TEXT}; }}")
-        ask.setToolTip("Prepare your system information and test results for your own AI assistant")
+        self.ask_button = ask
+        ask.setToolTip(_("Prepare your system information and test results for your own AI assistant"))
         ask.clicked.connect(self.ask_ai)
         ask_row = QHBoxLayout()
         ask_row.setContentsMargins(14 if bauhaus else 7, 0, 14 if bauhaus else 9, 10 if bauhaus else 8)
@@ -257,6 +311,23 @@ class Sidebar(QFrame):
         card_row.setContentsMargins(14 if bauhaus else 7, 0, 14 if bauhaus else 9, 4 if bauhaus else 0)
         card_row.addWidget(self.status_card)
         layout.addLayout(card_row)
+
+        # Tab follows the visual order: nav items top to bottom, then the Ask AI button
+        order = list(self.items.values()) + [ask]
+        for first, second in zip(order, order[1:]):
+            QWidget.setTabOrder(first, second)
+
+    def focus_neighbor(self, item, step):
+        """Move keyboard focus from `item` to the previous (-1) or next (+1) nav item; no wrap-around."""
+        items = list(self.items.values())
+        if item not in items:
+            return None
+        index = items.index(item) + step
+        if not 0 <= index < len(items):
+            return None
+        target = items[index]
+        target.setFocus(Qt.TabFocusReason)
+        return target
 
     def set_active(self, key):
         for item_key, item in self.items.items():

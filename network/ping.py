@@ -1,11 +1,14 @@
 import math
 import platform
 import re
+import ipaddress
+import socket
 import subprocess
 import time
 import statistics
 from datetime import datetime
 
+from utils.i18n import _
 from utils.paths import run_command
 
 # Ping output is translated on Windows ("time=21ms" is "süre=21ms" on Turkish systems, an unreachable
@@ -81,7 +84,21 @@ class PingTester:
             times = []
             sent = 0
             received = 0
-            
+
+            # A name that does not resolve would otherwise show up as plain timeouts
+            try:
+                try:
+                    ipaddress.ip_address(host)   # an address needs no lookup
+                except ValueError:
+                    socket.getaddrinfo(host, None)
+            except (socket.gaierror, UnicodeError):
+                results['unresolved'] = True
+                results['error'] = _("Could not resolve host {host}").format(host=host)
+                results['statistics'] = {'sent': 0, 'received': 0, 'lost': 0, 'success_rate': 0, 'times': []}
+                if progress_callback:
+                    progress_callback(results['error'])
+                return results
+
             for i in range(count):
                 if not self.is_running:
                     results['stopped'] = True
@@ -96,13 +113,13 @@ class PingTester:
                     ttl = ping_data.get('ttl')
                     times.append(response_time)
                     status = "Reply"
-                    message = f"Reply from {host}: time={response_time:.1f}ms"
+                    message = _("Reply from {host}: time={time:.1f}ms").format(host=host, time=response_time)
                     if ttl:
                         message += f" TTL={ttl}"
                 else:
                     response_time = None
                     status = "Timeout"
-                    message = f"Request timeout for {host}"
+                    message = _("Request timeout for {host}").format(host=host)
                 
                 response = {
                     'sequence': i + 1,
